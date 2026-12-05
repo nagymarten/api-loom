@@ -36,7 +36,7 @@
     "bootstrap": "^5.3.4",
     "chart.js": "^3.3.2",
     "highlight.js": "^11.11.1",
-    "i18next": "^24.2.3",
+    "i18next": "^26.3.4",
     "js-yaml": "^4.1.0",
     "keycloak-angular": "^19.0.2",
     "keycloak-js": "^26.1.4",
