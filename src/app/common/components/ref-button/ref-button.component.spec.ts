@@ -14,10 +14,21 @@ describe('RefButtonComponent', () => {
 
     fixture = TestBed.createComponent(RefButtonComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('rowData', { showReferenceButton: true, type: 'Pet' });
+    fixture.componentRef.setInput('col', { field: 'name' });
     fixture.detectChanges();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should emit the referenced type on click', () => {
+    const emitted: string[] = [];
+    component.onGoRefSchemeClick.subscribe((type) => emitted.push(type));
+
+    fixture.nativeElement.querySelector('button').click();
+
+    expect(emitted).toEqual(['Pet']);
   });
 });
