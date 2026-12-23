@@ -1,4 +1,10 @@
-import { Component, inject, ViewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  inject,
+  ViewChild,
+  OnInit,
+} from '@angular/core';
 import { TabsModule } from 'primeng/tabs';
 import { OverlayPanelModule } from 'primeng/overlaypanel';
 import { Popover, PopoverModule } from 'primeng/popover';
@@ -23,6 +29,29 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TooltipModule } from 'primeng/tooltip';
 import { ExtendedSwaggerSpec } from '../../../models/swagger.types';
+
+interface MethodRef {
+  method: string;
+}
+
+interface MethodSummary extends MethodRef {
+  summary?: string;
+  description?: string;
+  responses: string | object;
+}
+
+interface PathRef {
+  key: string;
+  value?: MethodSummary[];
+}
+
+interface ModelRef {
+  name: string;
+}
+
+type NewSpecDocument = Omit<ExtendedSwaggerSpec, 'paths'> & {
+  paths: Record<string, object>;
+};
 
 @Component({
   selector: 'app-drawer-menu',
@@ -50,8 +79,7 @@ import { ExtendedSwaggerSpec } from '../../../models/swagger.types';
   templateUrl: './drawer-menu.component.html',
   styleUrl: './drawer-menu.component.css',
 })
-export class DrawerMenuComponent {
-  [x: string]: any;
+export class DrawerMenuComponent implements OnInit {
   @ViewChild('drawerRef') drawerRef!: Drawer;
   @ViewChild('logOutPop') logOutPop!: Popover;
   @ViewChild('referencesContextMenu') referencesContextMenu!: ContextMenu;
@@ -78,56 +106,51 @@ export class DrawerMenuComponent {
     'trace',
   ];
   swaggerKeys: string[] = [];
-  newPathName: string = '';
-  renameEndpointDialogVisible: boolean = false;
+  newPathName = '';
+  renameEndpointDialogVisible = false;
   modelContextMenuItems: MenuItem[] = [];
-  newMethodKey: string = '';
-  renameModelDialogVisible: boolean = false;
-  newModelNameInput: string = '';
-  selectedPath: any = null;
-  selectedMethod: any = null;
+  newMethodKey = '';
+  renameModelDialogVisible = false;
+  newModelNameInput = '';
+  selectedPath: PathRef | null = null;
+  selectedMethod: MethodRef | null = null;
   pathEndpointItems: MenuItem[] = [];
   contextMenuItems: MenuItem[] = [];
-  visibleAddPath: boolean = false;
+  visibleAddPath = false;
   isDarkMode = false;
   selectedFormat: 'json' | 'yaml' = 'json';
-  selectedLanguage: any;
-  visibleAddModel: boolean = false;
+  selectedLanguage: { name: string; code: string } | undefined;
+  visibleAddModel = false;
   referencesHeaderMenuItems: MenuItem[] | undefined;
   referencesMenuItems: MenuItem[] = [];
-  isModelsExpanded: boolean = true;
-  selectedModel: any = null;
-  currentMenu: any = null;
-  isAddNewRefDialogVisible: boolean = false;
-  paths: { [key: string]: any } = {};
-  models: any[] = [];
-  selectedModelName: string = '';
+  isModelsExpanded = true;
+  selectedModel: ModelRef | null = null;
+  currentMenu: ContextMenu | null = null;
+  isAddNewRefDialogVisible = false;
+  paths: Record<string, MethodSummary[]> = {};
+  models: ModelRef[] = [];
+  selectedModelName = '';
   swaggerSubscription!: Subscription;
-  newOpenApiTitle: string = '';
+  newOpenApiTitle = '';
   selectedFileType: 'yaml' | 'json' = 'json';
   selectedVersion: 'v3.1' | 'v3.0' | 'v2.0' = 'v3.1';
   selectedSwaggerKey: string | null = null;
-  swaggerSpec: any = null;
-  selectedItem: any;
-  isExportDialogVisible: boolean = false;
+  swaggerSpec: ExtendedSwaggerSpec | null = null;
+  selectedItem: unknown;
+  isExportDialogVisible = false;
   editingPath: string | null = null;
-  newModelName: string = '';
-  selectedPathName: string = '';
-  newPathNameInput: string = '';
-  renamePathDialogVisible: boolean = false;
+  newModelName = '';
+  selectedPathName = '';
+  newPathNameInput = '';
+  renamePathDialogVisible = false;
   referenceContextMenuItems: MenuItem[] = [];
-  renameReferenceDialogVisible: boolean = false;
-  newReferenceNameInput: string = '';
+  renameReferenceDialogVisible = false;
+  newReferenceNameInput = '';
   selectedSection:
-    | 'home'
-    | 'reference'
-    | 'overview'
-    | 'method'
-    | 'model'
-    | null = null;
-  isPathsExpanded: boolean = true;
+    'home' | 'reference' | 'overview' | 'method' | 'model' | null = null;
+  isPathsExpanded = true;
   isMobile = false;
-  id: string = '';
+  id = '';
   swaggerSpecFromApi: ExtendedSwaggerSpec | null = null;
 
   private keycloak = inject(Keycloak);
@@ -214,8 +237,8 @@ export class DrawerMenuComponent {
             this.selectedSwaggerKey = selectedKey;
             this.swaggerSpec = allSpecs[selectedKey];
 
-            this.paths = this.getPaths(this.swaggerSpec);
-            this.models = this.getModels(this.swaggerSpec);
+            this.paths = this.getPaths(this.swaggerSpec!);
+            this.models = this.getModels(this.swaggerSpec!);
           }
         }
       });
@@ -251,7 +274,7 @@ export class DrawerMenuComponent {
   private initLanguage(): void {
     const savedLang = localStorage.getItem('language') || 'en';
     this.selectedLanguage = this.languages.find(
-      (lang) => lang.code === savedLang
+      (lang) => lang.code === savedLang,
     );
     this.translate.setDefaultLang(savedLang);
     this.translate.use(savedLang);
@@ -400,7 +423,7 @@ export class DrawerMenuComponent {
     this.newModelName = '';
   }
 
-  selectModel(model: any): void {
+  selectModel(model: ModelRef): void {
     this.selectedModel = model;
     this.selectedModelName = model.name;
     this.selectedSection = 'model';
@@ -462,7 +485,10 @@ export class DrawerMenuComponent {
     return 'https://flagcdn.com/unknown.svg'; // fallback
   }
 
-  onLanguageChange(event: any, selectRef: any) {
+  onLanguageChange(
+    event: { value: { code: string } },
+    selectRef: { el?: ElementRef<HTMLElement> },
+  ) {
     const langCode = event.value.code;
     this.translate.use(langCode);
     localStorage.setItem('language', langCode);
@@ -486,13 +512,13 @@ export class DrawerMenuComponent {
       redirectUri: window.location.origin,
     });
   }
-  toggleLogOutPop(event: any) {
+  toggleLogOutPop(event: Event) {
     this.logOutPop.toggle(event);
   }
 
   openAddNewRefDialog(
     fileType: 'yaml' | 'json',
-    version: 'v3.1' | 'v3.0' | 'v2.0'
+    version: 'v3.1' | 'v3.0' | 'v2.0',
   ): void {
     this.isAddNewRefDialogVisible = true;
     this.newOpenApiTitle = '';
@@ -506,25 +532,25 @@ export class DrawerMenuComponent {
     fileInput.accept = fileType === 'yaml' ? '.yaml,.yml' : '.json';
     fileInput.style.display = 'none';
 
-    fileInput.addEventListener('change', (event: any) =>
-      this.handleFileUpload(event, fileType)
+    fileInput.addEventListener('change', (event) =>
+      this.handleFileUpload(event, fileType),
     );
 
     fileInput.click();
   }
 
-  handleFileUpload(event: any, fileType?: string): void {
-    const files = event?.target?.files || [];
+  handleFileUpload(event: Event, fileType?: string): void {
+    const files = (event?.target as HTMLInputElement | null)?.files || [];
     if (files.length > 0) {
       (Array.from(files) as File[]).forEach((file: File) => {
         const reader = new FileReader();
         reader.onload = () => {
           try {
             const fileContent = reader.result as string;
-            let parsedContent;
-            let normalizedFileName = file.name.replace(
+            let parsedContent: ExtendedSwaggerSpec | undefined;
+            const normalizedFileName = file.name.replace(
               /\.(json|yaml|yml)$/i,
-              ''
+              '',
             );
 
             if (
@@ -536,7 +562,7 @@ export class DrawerMenuComponent {
               (!fileType || fileType === 'yaml') &&
               (file.name.endsWith('.yaml') || file.name.endsWith('.yml'))
             ) {
-              parsedContent = yaml.load(fileContent);
+              parsedContent = yaml.load(fileContent) as ExtendedSwaggerSpec;
             } else {
               return;
             }
@@ -548,18 +574,18 @@ export class DrawerMenuComponent {
               !parsedContent.paths
             ) {
               throw new Error(
-                `Invalid Swagger/OpenAPI file: Missing required fields in ${file.name}.`
+                `Invalid Swagger/OpenAPI file: Missing required fields in ${file.name}.`,
               );
             }
 
             this.apiDataService.storeSwaggerSpec(
               normalizedFileName,
-              parsedContent
+              parsedContent,
             );
 
             this.apiDataService.saveSwaggerToDatabase(
               normalizedFileName,
-              parsedContent
+              parsedContent,
             );
 
             this.initializeComponentState();
@@ -571,7 +597,7 @@ export class DrawerMenuComponent {
         reader.readAsText(file);
       });
 
-      event.target.value = '';
+      (event.target as HTMLInputElement).value = '';
     }
   }
 
@@ -596,8 +622,8 @@ export class DrawerMenuComponent {
     if (currentKey && allSpecs[currentKey]) {
       this.selectedSwaggerKey = currentKey;
       this.loadSwaggerSpec();
-      this.paths = this.getPaths(this.swaggerSpec);
-      this.models = this.getModels(this.swaggerSpec);
+      this.paths = this.getPaths(this.swaggerSpec!);
+      this.models = this.getModels(this.swaggerSpec!);
     }
   }
 
@@ -608,7 +634,7 @@ export class DrawerMenuComponent {
     this.router.navigate(['/reference', key]);
   }
 
-  getModels(swaggerSpec: any): any[] {
+  getModels(swaggerSpec: ExtendedSwaggerSpec): ModelRef[] {
     if (!swaggerSpec.components || !swaggerSpec.components.schemas) {
       return [];
     }
@@ -623,7 +649,7 @@ export class DrawerMenuComponent {
   private downloadFile(
     content: string,
     fileName: string,
-    fileType: string
+    fileType: string,
   ): void {
     const blob = new Blob([content], { type: fileType });
     const link = document.createElement('a');
@@ -683,13 +709,13 @@ export class DrawerMenuComponent {
     }
   }
 
-  getPaths(swaggerSpec: any): { [key: string]: any } {
+  getPaths(swaggerSpec: ExtendedSwaggerSpec): Record<string, MethodSummary[]> {
     if (!swaggerSpec || !swaggerSpec.paths) {
       console.warn('Swagger spec or paths is null.');
       return {};
     }
 
-    const apiPaths: { [key: string]: any } = {};
+    const apiPaths: Record<string, MethodSummary[]> = {};
 
     Object.keys(swaggerSpec.paths).forEach((pathKey) => {
       const methods = Object.keys(swaggerSpec.paths[pathKey])
@@ -714,7 +740,7 @@ export class DrawerMenuComponent {
   loadSwaggerSpec(): void {
     if (this.selectedSwaggerKey) {
       this.swaggerSpec = this.apiDataService.getSwaggerSpecByKey(
-        this.selectedSwaggerKey
+        this.selectedSwaggerKey,
       );
     }
   }
@@ -867,7 +893,7 @@ export class DrawerMenuComponent {
     });
   }
 
-  onModelRightClick(event: MouseEvent, model: any): void {
+  onModelRightClick(event: MouseEvent, model: ModelRef): void {
     event.preventDefault();
 
     if (this.currentMenu) {
@@ -885,7 +911,7 @@ export class DrawerMenuComponent {
   isTitleExisting(title: string): boolean {
     const allSpecs = this.apiDataService.getAllSwaggerSpecs();
     return Object.keys(allSpecs).some(
-      (key) => key.toLowerCase() === title.toLowerCase()
+      (key) => key.toLowerCase() === title.toLowerCase(),
     );
   }
 
@@ -923,7 +949,7 @@ export class DrawerMenuComponent {
     });
   }
 
-  onPathRightClick(event: MouseEvent, path: any): void {
+  onPathRightClick(event: MouseEvent, path: PathRef): void {
     event.preventDefault();
 
     if (this.currentMenu) {
@@ -932,8 +958,8 @@ export class DrawerMenuComponent {
     }
     this.currentMenu = this.pathMethodContextMenu;
 
-    const existingMethods = path.value.map((methods: any) =>
-      methods.method.toLowerCase()
+    const existingMethods = path.value!.map((methods) =>
+      methods.method.toLowerCase(),
     );
 
     const allMethods = [
@@ -948,7 +974,7 @@ export class DrawerMenuComponent {
     ];
 
     const availableMethods = allMethods.filter(
-      (method) => !existingMethods.includes(method)
+      (method) => !existingMethods.includes(method),
     );
 
     this.translate
@@ -1003,7 +1029,7 @@ export class DrawerMenuComponent {
       return;
     }
 
-    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
 
     if (!swaggerSpec.paths?.[this.selectedPathName]) {
       this.messageService.add({
@@ -1042,7 +1068,7 @@ export class DrawerMenuComponent {
   }
 
   addOperation(method: string, pathKey: string): void {
-    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
 
     if (swaggerSpec.paths[pathKey][method]) {
       this.translate
@@ -1091,7 +1117,7 @@ export class DrawerMenuComponent {
 
   createNewOpenApi(version: 'v3.1' | 'v3.0' | 'v2.0'): void {
     try {
-      let newSpec: any;
+      let newSpec: NewSpecDocument | undefined;
 
       if (version === 'v3.1') {
         newSpec = {
@@ -1197,9 +1223,15 @@ export class DrawerMenuComponent {
         };
       }
 
-      this.apiDataService.storeSwaggerSpec(this.newOpenApiTitle, newSpec);
+      this.apiDataService.storeSwaggerSpec(
+        this.newOpenApiTitle,
+        newSpec as ExtendedSwaggerSpec,
+      );
 
-      this.apiDataService.saveSwaggerToDatabase(this.newOpenApiTitle, newSpec);
+      this.apiDataService.saveSwaggerToDatabase(
+        this.newOpenApiTitle,
+        newSpec as ExtendedSwaggerSpec,
+      );
 
       this.initializeComponentState();
     } catch (error) {
@@ -1238,7 +1270,7 @@ export class DrawerMenuComponent {
             label: translations['SIDEBAR.REFERENCES.RIGHTMENU.RENAME'],
             icon: 'pi pi-pencil',
             command: () => {
-              this.newReferenceNameInput = this.selectedItem;
+              this.newReferenceNameInput = this.selectedItem as string;
               this.renameReferenceDialogVisible = true;
             },
           },
@@ -1326,7 +1358,7 @@ export class DrawerMenuComponent {
     } catch (error) {
       console.error(
         `Error renaming Swagger spec from "${oldKey}" to "${newKey}":`,
-        error
+        error,
       );
     }
   }
@@ -1335,12 +1367,12 @@ export class DrawerMenuComponent {
     const trimmedNewName = this.newReferenceNameInput.trim();
 
     if (trimmedNewName && trimmedNewName !== this.selectedItem) {
-      this.renameReference(this.selectedItem, trimmedNewName);
+      this.renameReference(this.selectedItem as string, trimmedNewName);
       this.renameReferenceDialogVisible = false;
     }
   }
 
-  deletePath(selectedPath: any): void {
+  deletePath(selectedPath: PathRef): void {
     this.confirmationService.confirm({
       message: this.translate.instant('SIDEBAR.PATHS.CONFIRM_DELETE.MESSAGE', {
         path: selectedPath.key,
@@ -1348,13 +1380,13 @@ export class DrawerMenuComponent {
       header: this.translate.instant('SIDEBAR.PATHS.CONFIRM_DELETE.HEADER'),
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: this.translate.instant(
-        'SIDEBAR.PATHS.CONFIRM_DELETE.ACCEPT'
+        'SIDEBAR.PATHS.CONFIRM_DELETE.ACCEPT',
       ),
       rejectLabel: this.translate.instant(
-        'SIDEBAR.PATHS.CONFIRM_DELETE.REJECT'
+        'SIDEBAR.PATHS.CONFIRM_DELETE.REJECT',
       ),
       accept: () => {
-        const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+        const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
 
         if (swaggerSpec.paths?.[selectedPath.key]) {
           delete swaggerSpec.paths[selectedPath.key];
@@ -1367,10 +1399,10 @@ export class DrawerMenuComponent {
         this.messageService.add({
           severity: 'success',
           summary: this.translate.instant(
-            'SIDEBAR.PATHS.CONFIRM_DELETE.SUCCESS_SUMMARY'
+            'SIDEBAR.PATHS.CONFIRM_DELETE.SUCCESS_SUMMARY',
           ),
           detail: this.translate.instant(
-            'SIDEBAR.PATHS.CONFIRM_DELETE.SUCCESS_DETAIL'
+            'SIDEBAR.PATHS.CONFIRM_DELETE.SUCCESS_DETAIL',
           ),
         });
         this.router.navigate(['/reference', this.selectedSwaggerKey]);
@@ -1378,7 +1410,11 @@ export class DrawerMenuComponent {
     });
   }
 
-  onPathEndpointRightClick(event: MouseEvent, path: any, method: any): void {
+  onPathEndpointRightClick(
+    event: MouseEvent,
+    path: PathRef,
+    method: MethodRef,
+  ): void {
     event.preventDefault();
 
     if (this.currentMenu) {
@@ -1403,7 +1439,7 @@ export class DrawerMenuComponent {
     ];
     this.contextMenu.show(event);
   }
-  openRenameEndpointDialog(path: any, method: any): void {
+  openRenameEndpointDialog(path: PathRef, method: MethodRef): void {
     this.selectedPath = path;
     this.selectedMethod = method;
     this.newMethodKey = '';
@@ -1417,28 +1453,32 @@ export class DrawerMenuComponent {
     }
 
     this.renameEndpoint(
-      this.selectedPath,
-      this.selectedMethod,
-      this.newMethodKey
+      this.selectedPath!,
+      this.selectedMethod!,
+      this.newMethodKey,
     );
     this.renameEndpointDialogVisible = false;
     this.selectedPath = null;
     this.selectedMethod = null;
   }
 
-  renameEndpoint(pathKey: any, methodKey: any, newSummary: string): void {
+  renameEndpoint(
+    pathKey: PathRef,
+    methodKey: MethodRef,
+    newSummary: string,
+  ): void {
     if (!pathKey || !methodKey || !newSummary.trim()) {
       this.messageService.add({
         severity: 'warn',
         summary: 'Warning',
         detail: this.translate.instant(
-          'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.INVALID_INPUT'
+          'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.INVALID_INPUT',
         ),
       });
       return;
     }
 
-    this.apiDataService.getSwaggerSpec().subscribe((swaggerSpec: any) => {
+    this.apiDataService.getSwaggerSpec().subscribe((swaggerSpec) => {
       if (swaggerSpec && swaggerSpec.paths) {
         const path = swaggerSpec.paths[pathKey.key];
 
@@ -1447,7 +1487,7 @@ export class DrawerMenuComponent {
             severity: 'error',
             summary: 'Error',
             detail: this.translate.instant(
-              'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.METHOD_NOT_FOUND'
+              'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.METHOD_NOT_FOUND',
             ),
           });
           return;
@@ -1456,7 +1496,7 @@ export class DrawerMenuComponent {
         path[methodKey.method].summary = newSummary;
 
         const endpointIndex = this.paths[pathKey.key]?.findIndex(
-          (endpoint: any) => endpoint.method === methodKey.method
+          (endpoint) => endpoint.method === methodKey.method,
         );
         if (endpointIndex !== -1) {
           this.paths[pathKey.key][endpointIndex].summary = newSummary;
@@ -1470,7 +1510,7 @@ export class DrawerMenuComponent {
           severity: 'success',
           summary: 'Success',
           detail: this.translate.instant(
-            'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.SUCCESS'
+            'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.SUCCESS',
           ),
         });
       } else {
@@ -1478,7 +1518,7 @@ export class DrawerMenuComponent {
           severity: 'error',
           summary: 'Error',
           detail: this.translate.instant(
-            'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.SWAGGER_FETCH_FAILED'
+            'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.SWAGGER_FETCH_FAILED',
           ),
         });
       }
@@ -1488,13 +1528,13 @@ export class DrawerMenuComponent {
   renamedModel(): void {
     if (!this.selectedModelName || !this.newModelNameInput.trim()) {
       console.warn(
-        'Model name missing or new input is empty. Aborting rename.'
+        'Model name missing or new input is empty. Aborting rename.',
       );
       return;
     }
     //TODO: Add toasts
-    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
-    const version = swaggerSpec?.openapi ?? swaggerSpec?.swagger;
+    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
+    const version = (swaggerSpec?.openapi ?? swaggerSpec?.swagger)!;
 
     if (version.startsWith('2.0')) {
       if (swaggerSpec.definitions?.[this.selectedModelName]) {
@@ -1528,7 +1568,7 @@ export class DrawerMenuComponent {
         severity: 'warn',
         summary: 'Warning',
         detail: this.translate.instant(
-          'SIDEBAR.MODELS.CONFIRM_DELETE.NO_MODEL_SELECTED'
+          'SIDEBAR.MODELS.CONFIRM_DELETE.NO_MODEL_SELECTED',
         ),
       });
       return;
@@ -1543,14 +1583,14 @@ export class DrawerMenuComponent {
       icon: 'pi pi-exclamation-triangle',
       acceptButtonStyleClass: 'p-button-danger',
       acceptLabel: this.translate.instant(
-        'SIDEBAR.MODELS.CONFIRM_DELETE.ACCEPT'
+        'SIDEBAR.MODELS.CONFIRM_DELETE.ACCEPT',
       ),
       rejectLabel: this.translate.instant(
-        'SIDEBAR.MODELS.CONFIRM_DELETE.REJECT'
+        'SIDEBAR.MODELS.CONFIRM_DELETE.REJECT',
       ),
       accept: () => {
-        const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
-        const version = swaggerSpec?.openapi ?? swaggerSpec?.swagger;
+        const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
+        const version = (swaggerSpec?.openapi ?? swaggerSpec?.swagger)!;
 
         if (version.startsWith('2.0')) {
           if (swaggerSpec.definitions?.[this.selectedModelName]) {
@@ -1569,37 +1609,37 @@ export class DrawerMenuComponent {
         this.messageService.add({
           severity: 'success',
           summary: this.translate.instant(
-            'SIDEBAR.MODELS.CONFIRM_DELETE.SUCCESS_SUMMARY'
+            'SIDEBAR.MODELS.CONFIRM_DELETE.SUCCESS_SUMMARY',
           ),
           detail: this.translate.instant(
-            'SIDEBAR.MODELS.CONFIRM_DELETE.SUCCESS_DETAIL'
+            'SIDEBAR.MODELS.CONFIRM_DELETE.SUCCESS_DETAIL',
           ),
         });
       },
     });
   }
 
-  deleteEndpoint(pathKey: any, methodKey: any): void {
+  deleteEndpoint(pathKey: PathRef, methodKey: MethodRef): void {
     this.confirmationService.confirm({
       message: this.translate.instant(
         'SIDEBAR.PATHS.CONFIRM_DELETE_ENDPOINT.MESSAGE',
         {
           method: methodKey.method.toUpperCase(),
           path: pathKey.key,
-        }
+        },
       ),
       header: this.translate.instant(
-        'SIDEBAR.PATHS.CONFIRM_DELETE_ENDPOINT.HEADER'
+        'SIDEBAR.PATHS.CONFIRM_DELETE_ENDPOINT.HEADER',
       ),
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: this.translate.instant(
-        'SIDEBAR.PATHS.CONFIRM_DELETE_ENDPOINT.ACCEPT'
+        'SIDEBAR.PATHS.CONFIRM_DELETE_ENDPOINT.ACCEPT',
       ),
       rejectLabel: this.translate.instant(
-        'SIDEBAR.PATHS.CONFIRM_DELETE_ENDPOINT.REJECT'
+        'SIDEBAR.PATHS.CONFIRM_DELETE_ENDPOINT.REJECT',
       ),
       accept: () => {
-        const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+        const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
 
         if (swaggerSpec.paths[pathKey.key][methodKey.method]) {
           delete swaggerSpec.paths[pathKey.key][methodKey.method];
@@ -1612,10 +1652,10 @@ export class DrawerMenuComponent {
         this.messageService.add({
           severity: 'success',
           summary: this.translate.instant(
-            'SIDEBAR.PATHS.CONFIRM_DELETE_ENDPOINT.SUCCESS_SUMMARY'
+            'SIDEBAR.PATHS.CONFIRM_DELETE_ENDPOINT.SUCCESS_SUMMARY',
           ),
           detail: this.translate.instant(
-            'SIDEBAR.PATHS.CONFIRM_DELETE_ENDPOINT.SUCCESS_DETAIL'
+            'SIDEBAR.PATHS.CONFIRM_DELETE_ENDPOINT.SUCCESS_DETAIL',
           ),
         });
       },

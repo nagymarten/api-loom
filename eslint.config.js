@@ -13,6 +13,11 @@ module.exports = tseslint.config(
     ],
     processor: angular.processInlineTemplates,
     rules: {
+      // A leading underscore marks a parameter that a signature needs but the body does not.
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_" },
+      ],
       "@angular-eslint/directive-selector": [
         "error",
         {

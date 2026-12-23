@@ -5,6 +5,7 @@ import {
   Input,
   Output,
   ViewChild,
+  OnInit,
 } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
@@ -19,6 +20,10 @@ interface FormatOption {
   label: string;
   value: string;
 }
+import {
+  SchemaObject,
+  ParameterObject,
+} from '../../../../models/swagger.types';
 
 @Component({
   selector: 'app-type-details-popcover',
@@ -37,14 +42,17 @@ interface FormatOption {
   templateUrl: './type-details-popcover.component.html',
   styleUrl: './type-details-popcover.component.css',
 })
-export class TypeDetailsPopcoverComponent {
-  @Input() contentType: any;
-  @Input() param: any;
-  @Input() specVersion: any;
+export class TypeDetailsPopcoverComponent implements OnInit {
+  private static instances = 0;
+  readonly uid = `parameter-popover-${TypeDetailsPopcoverComponent.instances++}`;
+
+  @Input() contentType: string | undefined;
+  @Input() param!: ParameterObject;
+  @Input() specVersion: string | undefined;
 
   @ViewChild('op') op!: Popover;
 
-  @Output() paramUpdateOnClose = new EventEmitter<any>();
+  @Output() paramUpdateOnClose = new EventEmitter<ParameterObject>();
 
   styles = [
     { label: 'None', value: 'none' },
@@ -69,35 +77,37 @@ export class TypeDetailsPopcoverComponent {
 
   format: FormatOption = { label: 'none', value: 'none' };
   enumValues: string[] = [];
-  newEnum: string = '';
-  defaultValue: string = '';
-  example: string = '';
-  uniqueItems: boolean = false;
-  deprecated: boolean = false;
-  allowEmptyValue: boolean = false;
-  allowReserved: boolean = false;
+  newEnum = '';
+  defaultValue = '';
+  example = '';
+  uniqueItems = false;
+  deprecated = false;
+  allowEmptyValue = false;
+  allowReserved = false;
   minItems: number | null = null;
   maxItems: number | null = null;
   minLength: number | null = null;
   maxLength: number | null = null;
-  explode: boolean = false;
-  pattern: string = '';
-  excusiveMinimum: boolean = false;
-  content: any;
-  style: string = '';
+  explode = false;
+  pattern = '';
+  excusiveMinimum = false;
+  content: SchemaObject | ParameterObject | undefined;
+  style = '';
   minimum: number | null = null;
-  exclusiveMinimum: boolean = false;
+  exclusiveMinimum = false;
   maximum: number | null = null;
-  exclusiveMaximum: boolean = false;
+  exclusiveMaximum = false;
   multipleOf: number | null = null;
 
   ngOnInit(): void {
     this.setFormatOptions();
 
-    const target = this.isV2 ? this.param : this.param?.schema || {};
+    const target = (
+      this.isV2 ? this.param : this.param?.schema || {}
+    ) as SchemaObject;
 
     this.deprecated = this.hasAnyDeprecated(target);
-    this.example = target.example || '';
+    this.example = (target.example as string) || '';
     this.multipleOf = target.multipleOf ?? null;
     this.pattern = target.pattern || '';
     this.minLength = target.minLength ?? null;
@@ -107,7 +117,7 @@ export class TypeDetailsPopcoverComponent {
       this.style = target.style || '';
     }
 
-    this.defaultValue = target.default ?? '';
+    this.defaultValue = (target.default as string) ?? '';
     this.format = this.formatOptions.find((opt) => opt.value === 'none')!;
     this.enumValues = Array.isArray(target.enum) ? [...target.enum] : [];
 
@@ -136,7 +146,7 @@ export class TypeDetailsPopcoverComponent {
     }
   }
 
-  get effectiveType(): string | undefined {
+  get effectiveType(): string | string[] | undefined {
     return this.specVersion === '2.0'
       ? this.param?.type
       : this.param?.schema?.type;
@@ -158,8 +168,10 @@ export class TypeDetailsPopcoverComponent {
     return this.effectiveType === 'string';
   }
 
-  get target(): any {
-    return this.isV2 ? this.param : (this.param.schema ||= {});
+  get target(): SchemaObject {
+    return (
+      this.isV2 ? this.param : (this.param.schema ||= {})
+    ) as SchemaObject;
   }
 
   get isBoolean(): boolean {
@@ -170,11 +182,13 @@ export class TypeDetailsPopcoverComponent {
     return this.effectiveType === 'any';
   }
 
-  hasAnyDeprecated(obj: any): boolean {
+  hasAnyDeprecated(obj: SchemaObject): boolean {
     if (!obj) return false;
 
     return Object.keys(obj).some(
-      (key) => key.toLowerCase().endsWith('deprecated') && !!obj[key]
+      (key) =>
+        key.toLowerCase().endsWith('deprecated') &&
+        !!(obj as Record<string, unknown>)[key],
     );
   }
 
@@ -213,10 +227,10 @@ export class TypeDetailsPopcoverComponent {
   setFormatOptions(): void {
     if (this.isV2) {
       this.content = this.param;
-      this.defaultValue = this.param?.default || '';
+      this.defaultValue = (this.param?.default as string) || '';
     } else {
       this.content = this.param?.schema;
-      this.defaultValue = this.param?.schema?.default || '';
+      this.defaultValue = (this.param?.schema?.default as string) || '';
     }
 
     if (this.content?.type === 'number' || this.content?.type === 'integer') {
@@ -237,7 +251,7 @@ export class TypeDetailsPopcoverComponent {
       if (this.isV2) {
         Object.assign(this.param, this.content);
       } else {
-        this.param.schema = { ...this.content };
+        this.param.schema = { ...this.content } as SchemaObject;
       }
       this.paramUpdateOnClose.emit(this.param);
     });

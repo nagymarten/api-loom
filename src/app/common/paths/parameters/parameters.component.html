@@ -56,7 +56,7 @@
       <p-select
         *ngIf="specVersion === '3.0.0' || specVersion === '3.1.0'"
         [options]="types"
-        [(ngModel)]="headerParam.schema.type"
+        [(ngModel)]="headerParam.schema!.type"
         optionLabel="name"
         optionValue="name"
         placeholder="Type"
@@ -116,7 +116,6 @@
         #popover
         [param]="headerParam"
         [specVersion]="specVersion"
-        (paramChange)="onPopoverClosed($event, i, 'header')"
         (paramUpdateOnClose)="onPopoverClosed($event, i, 'header')"
       ></app-type-details-popcover>
     </div>
@@ -182,7 +181,7 @@
           specVersion === '3.0'
         "
         [options]="types"
-        [(ngModel)]="queryParam.schema.type"
+        [(ngModel)]="queryParam.schema!.type"
         optionLabel="name"
         optionValue="name"
         placeholder="Type"
@@ -241,7 +240,6 @@
         #popover
         [param]="queryParam"
         [specVersion]="specVersion"
-        (paramChange)="onPopoverClosed($event, i, 'query')"
         (paramUpdateOnClose)="onPopoverClosed($event, i, 'query')"
       ></app-type-details-popcover>
     </div>
@@ -299,7 +297,7 @@
 
       <p-select
         [options]="types"
-        [(ngModel)]="cookieParam.schema.type"
+        [(ngModel)]="cookieParam.schema!.type"
         optionLabel="name"
         optionValue="name"
         placeholder="Type"
@@ -359,7 +357,6 @@
         #popover
         [param]="cookieParam"
         [specVersion]="specVersion"
-        (paramChange)="onPopoverClosed($event, i, 'cookie')"
         (paramUpdateOnClose)="onPopoverClosed($event, i, 'cookie')"
       ></app-type-details-popcover>
     </div>

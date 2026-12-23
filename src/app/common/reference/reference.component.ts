@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { InputTextModule } from 'primeng/inputtext';
 import { FormsModule } from '@angular/forms';
@@ -15,6 +15,13 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { PopoverModule } from 'primeng/popover';
 import { ChipModule } from 'primeng/chip';
 import { MultiSelectModule } from 'primeng/multiselect';
+import {
+  ExtendedSwaggerSpec,
+  ServerObject,
+  SecurityScheme,
+  OAuthFlow,
+  SecurityRequirement,
+} from '../../models/swagger.types';
 
 @Component({
   selector: 'app-reference',
@@ -38,7 +45,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
   templateUrl: './reference.component.html',
   styleUrls: ['./reference.component.css'],
 })
-export class ReferenceComponent {
+export class ReferenceComponent implements OnInit {
   version = '';
   title = '';
   checkedInternal = false;
@@ -51,17 +58,15 @@ export class ReferenceComponent {
   licenseName = '';
   licenseOptions: { name: string }[] | undefined;
   selectedLicense: { name: string } | undefined;
-  nameOfId: string = 'myappika';
+  nameOfId = 'myappika';
   licenseUrl = '';
-  selectedExtensions: any;
-  servers: any[] = [];
-  newEnumValue: string = '';
-  newEnumValues: { [serverId: string]: { [varKey: string]: string } } = {};
-  showVariablesMap: Map<number, boolean> = new Map();
-  editableVariableKeys: {
-    [serverIndex: number]: { [oldKey: string]: string };
-  } = {};
-  securitySchemes: Record<string, any> = {};
+  selectedExtensions!: ExtendedSwaggerSpec;
+  servers: ServerObject[] = [];
+  newEnumValue = '';
+  newEnumValues: Record<string, Record<string, string>> = {};
+  showVariablesMap = new Map<number, boolean>();
+  editableVariableKeys: Record<number, Record<string, string>> = {};
+  securitySchemes: Record<string, SecurityScheme> = {};
   types = [
     { label: 'API Key', value: 'apiKey' },
     { label: 'HTTP', value: 'http' },
@@ -93,10 +98,8 @@ export class ReferenceComponent {
     { label: 'clientCredentials', value: 'clientCredentials' },
     { label: 'authorizationCode', value: 'authorizationCode' },
   ];
-  selectedFlowsMap: { [key: string]: string[] } = {};
-  editableScopes: {
-    [key: string]: { [flow: string]: { [oldKey: string]: string } };
-  } = {};
+  selectedFlowsMap: Record<string, string[]> = {};
+  editableScopes: Record<string, Record<string, Record<string, string>>> = {};
   selectedFlows: string[] = [];
 
   private apiDataService = inject(ApiDataService);
@@ -173,7 +176,6 @@ export class ReferenceComponent {
   updateSwaggerSpec(): void {
     let swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
 
-
     swaggerSpec = this.selectedExtensions;
 
     this.apiDataService.updateSwaggerSpec(swaggerSpec);
@@ -185,9 +187,9 @@ export class ReferenceComponent {
   fetchReference(): void {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
 
-    this.selectedExtensions = swaggerSpec;
+    this.selectedExtensions = swaggerSpec!;
 
-    this.version = this.selectedExtensions.info?.version;
+    this.version = this.selectedExtensions.info?.version as string;
     this.title = this.selectedExtensions.info?.title || '';
     this.checkedInternal = this.selectedExtensions['x-internal'] || false;
     this.summary = this.selectedExtensions.info?.summary || '';
@@ -207,8 +209,8 @@ export class ReferenceComponent {
       });
     });
 
-    this.securitySchemes = this.selectedExtensions.components.securitySchemes =
-      this.selectedExtensions.components.securitySchemes || {};
+    this.securitySchemes = this.selectedExtensions.components!.securitySchemes =
+      this.selectedExtensions.components!.securitySchemes || {};
 
     Object.keys(this.securitySchemes).forEach((key) => {
       const flows = this.securitySchemes[key]?.flows || {};
@@ -219,7 +221,7 @@ export class ReferenceComponent {
     this.updateEditableScopes();
   }
 
-  getFlowObject(key: string, flow: string): any {
+  getFlowObject(key: string, flow: string): OAuthFlow {
     return this.securitySchemes[key]?.flows?.[flow] ?? {};
   }
 
@@ -233,17 +235,17 @@ export class ReferenceComponent {
     if (scopes) {
       scopes[`scope_${Object.keys(scopes).length + 1}`] = '';
     } else {
-      this.securitySchemes[key].flows[flow].scopes = {
+      this.securitySchemes[key].flows![flow].scopes = {
         scope_1: '',
       };
     }
   }
 
-  isEmptySecurity(entry: any): boolean {
+  isEmptySecurity(entry: SecurityRequirement): boolean {
     return Object.keys(entry || {}).length === 0;
   }
 
-  getSecurityKeys(entry: any): string[] {
+  getSecurityKeys(entry: SecurityRequirement): string[] {
     return Object.keys(entry || {});
   }
 
@@ -279,7 +281,9 @@ export class ReferenceComponent {
     }
 
     const usedKeys = new Set(
-      this.selectedExtensions.security.flatMap((s: any) => Object.keys(s))
+      this.selectedExtensions.security.flatMap((s: SecurityRequirement) =>
+        Object.keys(s),
+      ),
     );
 
     const allKeys = Object.keys(securitySchemes || {});
@@ -311,12 +315,12 @@ export class ReferenceComponent {
   }
 
   removeGlobalSecurity(index: number): void {
-    this.selectedExtensions.security.splice(index, 1);
+    this.selectedExtensions.security!.splice(index, 1);
     this.onReferenceChange(null);
   }
 
   addGlobalScope(index: number): void {
-    const security = this.selectedExtensions.security[index];
+    const security = this.selectedExtensions.security![index];
 
     const schemeKey = this.getSecuritySchemeKeys()[0];
     if (!schemeKey) return;
@@ -331,8 +335,6 @@ export class ReferenceComponent {
       this.onReferenceChange(null);
     }
   }
-
-  toggleEmptySecurity(): void {}
 
   get hasEmptySecurity(): boolean {
     return (
@@ -375,25 +377,25 @@ export class ReferenceComponent {
     const newKey = availableKeys[0];
 
     const newSecurityEntry = { [newKey]: [] }; // Empty scopes
-    this.selectedExtensions.security.splice(index + 1, 0, newSecurityEntry);
+    this.selectedExtensions.security!.splice(index + 1, 0, newSecurityEntry);
     this.onReferenceChange(null);
   }
 
-  deleteSecurity(security: any, key: string): void {
+  deleteSecurity(security: SecurityRequirement, key: string): void {
     delete security[key];
 
     if (Object.keys(security).length === 0) {
-      const index = this.selectedExtensions.security.indexOf(security);
+      const index = this.selectedExtensions.security!.indexOf(security);
 
       if (
         index > -1 &&
         !(
           index === 0 &&
           this.hasEmptySecurity &&
-          Object.keys(this.selectedExtensions.security[0]).length === 0
+          Object.keys(this.selectedExtensions.security![0]).length === 0
         )
       ) {
-        this.selectedExtensions.security.splice(index, 1);
+        this.selectedExtensions.security!.splice(index, 1);
       }
     }
 
@@ -401,7 +403,7 @@ export class ReferenceComponent {
   }
 
   AddSecurity(i: number): void {
-    const security = this.selectedExtensions.security[i];
+    const security = this.selectedExtensions.security![i];
     const unused = this.getUnusedSecuritySchemes(security, '');
     if (unused.length === 0) return;
 
@@ -411,8 +413,8 @@ export class ReferenceComponent {
   }
 
   getUnusedSecuritySchemes(
-    security: any,
-    currentKey: string
+    security: SecurityRequirement,
+    currentKey: string,
   ): { label: string; value: string }[] {
     const allKeys = Object.keys(this.securitySchemes || {});
     const usedKeys = new Set(Object.keys(security || {}));
@@ -422,7 +424,11 @@ export class ReferenceComponent {
       .map((k) => ({ label: k, value: k }));
   }
 
-  renameSecurityKey(security: any, oldKey: string, newKey: string): void {
+  renameSecurityKey(
+    security: SecurityRequirement,
+    oldKey: string,
+    newKey: string,
+  ): void {
     if (!newKey || oldKey === newKey || security[newKey]) return;
 
     security[newKey] = security[oldKey];
@@ -431,7 +437,9 @@ export class ReferenceComponent {
     this.onReferenceChange(null);
   }
 
-  getAvailableSchemeOptions(security: any): { label: string; value: string }[] {
+  getAvailableSchemeOptions(
+    security: SecurityRequirement,
+  ): { label: string; value: string }[] {
     const used = new Set(Object.keys(security));
     return Object.keys(this.securitySchemes || {})
       .filter((key) => !used.has(key))
@@ -455,7 +463,7 @@ export class ReferenceComponent {
   }
 
   removeGlobalScope(index: number, scheme: string, scope: string): void {
-    const security = this.selectedExtensions.security[index];
+    const security = this.selectedExtensions.security![index];
     const scopes = security[scheme];
     if (Array.isArray(scopes)) {
       const idx = scopes.indexOf(scope);
@@ -467,14 +475,14 @@ export class ReferenceComponent {
   }
 
   removeScope(key: string, flow: string, scopeKey: string): void {
-    delete this.securitySchemes[key].flows[flow].scopes[scopeKey];
+    delete this.securitySchemes[key].flows![flow].scopes![scopeKey];
   }
 
   renameScopeKey(
     secKey: string,
     flow: string,
     oldKey: string,
-    newKey?: string
+    newKey?: string,
   ): void {
     if (!newKey || oldKey === newKey) {
       return;
@@ -503,7 +511,7 @@ export class ReferenceComponent {
     editable[newKey] = newKey;
     delete editable[oldKey];
 
-    this.selectedExtensions.components.securitySchemes = this.securitySchemes;
+    this.selectedExtensions.components!.securitySchemes = this.securitySchemes;
 
     this.onReferenceChange(null);
   }
@@ -559,7 +567,7 @@ export class ReferenceComponent {
     const securitySchemes =
       this.selectedExtensions.components?.securitySchemes || {};
     const entries = Object.entries(securitySchemes);
-    const newEntries: [string, any][] = [];
+    const newEntries: [string, SecurityScheme][] = [];
 
     for (const [key, value] of entries) {
       if (key === oldKey) {
@@ -569,7 +577,7 @@ export class ReferenceComponent {
       }
     }
 
-    this.selectedExtensions.components.securitySchemes =
+    this.selectedExtensions.components!.securitySchemes =
       Object.fromEntries(newEntries);
     this.onReferenceChange(null);
   }
@@ -615,7 +623,7 @@ export class ReferenceComponent {
 
     scheme.flows = {};
     selectedFlows.forEach((flow) => {
-      scheme.flows[flow] = {
+      scheme.flows![flow] = {
         authorizationUrl: '',
         tokenUrl: '',
         scopes: {},
@@ -625,7 +633,7 @@ export class ReferenceComponent {
     this.onReferenceChange(null);
   }
 
-  onReferenceChange(_event: any): void {
+  onReferenceChange(_event: unknown): void {
     if (!this.selectedExtensions.info) {
       this.selectedExtensions.info = {};
     }
@@ -656,11 +664,11 @@ export class ReferenceComponent {
     this.updateSwaggerSpec();
   }
 
-  getVariableKeys(server: any): string[] {
+  getVariableKeys(server: ServerObject): string[] {
     return server.variables ? Object.keys(server.variables) : [];
   }
 
-  addVariable(server: any): void {
+  addVariable(server: ServerObject): void {
     if (!server.variables) {
       server.variables = {};
     }
@@ -682,14 +690,14 @@ export class ReferenceComponent {
     this.onReferenceChange(null);
   }
 
-  deleteVariable(server: any, key: string): void {
-    delete server.variables[key];
+  deleteVariable(server: ServerObject, key: string): void {
+    delete server.variables![key];
     this.onReferenceChange(null);
   }
 
-  getNextVariableKey(server: any): string {
+  getNextVariableKey(server: ServerObject): string {
     let i = 1;
-    while (server.variables[`var${i}`]) i++;
+    while (server.variables![`var${i}`]) i++;
     return `var${i}`;
   }
 
@@ -701,7 +709,7 @@ export class ReferenceComponent {
     return value.charAt(0).toUpperCase() + value.slice(1);
   }
 
-  getVariableDefault(server: any, key: string): string {
+  getVariableDefault(server: ServerObject, key: string): string {
     return server.variables?.[key]?.default ?? '';
   }
 
@@ -709,41 +717,41 @@ export class ReferenceComponent {
     return Object.keys(this.securitySchemes || {});
   }
 
-  setVariableDefault(server: any, key: string, value: string): void {
+  setVariableDefault(server: ServerObject, key: string, value: string): void {
     if (server.variables?.[key]) {
       server.variables[key].default = value;
       this.onReferenceChange(null);
     }
   }
 
-  addEnumValue(server: any, key: string): void {
-    if (!server.variables[key].enum) {
-      server.variables[key].enum = [];
+  addEnumValue(server: ServerObject, key: string): void {
+    if (!server.variables![key].enum) {
+      server.variables![key].enum = [];
     }
-    server.variables[key].enum.push('');
+    server.variables![key].enum!.push('');
   }
 
-  getNewEnumValue(server: any, key: string): string {
+  getNewEnumValue(server: ServerObject, key: string): string {
     const serverId = server.url || server.description || 'server';
     return this.newEnumValues[serverId]?.[key] || '';
   }
 
-  setEnumValue(server: any, key: string): void {
+  setEnumValue(server: ServerObject, key: string): void {
     const value = this.getNewEnumValue(server, key).trim();
     if (!value) return;
 
-    if (!server.variables[key].enum) {
-      server.variables[key].enum = [];
+    if (!server.variables![key].enum) {
+      server.variables![key].enum = [];
     }
 
-    if (!server.variables[key].enum.includes(value)) {
-      server.variables[key].enum.push(value);
+    if (!server.variables![key].enum!.includes(value)) {
+      server.variables![key].enum!.push(value);
       this.setNewEnumValue(server, key, ''); // clear input
       this.onReferenceChange(null);
     }
   }
 
-  setNewEnumValue(server: any, key: string, value: string): void {
+  setNewEnumValue(server: ServerObject, key: string, value: string): void {
     const serverId = server.url || server.description || 'server';
     if (!this.newEnumValues[serverId]) {
       this.newEnumValues[serverId] = {};
@@ -756,15 +764,15 @@ export class ReferenceComponent {
   }
 
   renameVariableKey(
-    server: any,
+    server: ServerObject,
     oldKey: string,
     newKey: string,
-    serverIndex: number
+    serverIndex: number,
   ): void {
-    if (!newKey || newKey === oldKey || server.variables[newKey]) return;
+    if (!newKey || newKey === oldKey || server.variables![newKey]) return;
 
-    server.variables[newKey] = { ...server.variables[oldKey] };
-    delete server.variables[oldKey];
+    server.variables![newKey] = { ...server.variables![oldKey] };
+    delete server.variables![oldKey];
 
     const keys = this.editableVariableKeys[serverIndex];
     keys[newKey] = newKey;

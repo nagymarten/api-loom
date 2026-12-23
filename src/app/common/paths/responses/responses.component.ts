@@ -9,6 +9,8 @@ import {
   QueryList,
   ViewChild,
   ViewChildren,
+  OnInit,
+  AfterViewInit,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -41,6 +43,14 @@ import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { ApiDataService } from '../../../services/api-data.service';
 import { MenuModule } from 'primeng/menu';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import {
+  ExtendedSwaggerSpec,
+  ResponseObject,
+  ParameterObject,
+  MediaTypeObject,
+  ContentEntry,
+  SchemaObject,
+} from '../../../models/swagger.types';
 
 @Component({
   selector: 'app-responses',
@@ -88,57 +98,60 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
   standalone: true,
   providers: [MessageService],
 })
-export class ResponsesComponent {
-  private _responses: { [key: string]: any } = {};
+export class ResponsesComponent implements OnInit, AfterViewInit {
+  private _responses: Record<string, ResponseObject> = {};
 
   @Input() specVersion: '2.0' | '3.0' | '3.1.0' | '3.0.0' = '2.0';
   @Input()
-  set responses(value: { [key: string]: any }) {
+  set responses(value: Record<string, ResponseObject>) {
     if (value) {
       this._responses = value;
       this.fetchResponses(value);
     }
   }
+
+  get responses(): Record<string, ResponseObject> {
+    return this._responses;
+  }
+
   @Input() apiPath!: string;
   @Input() method!: string;
-  @Input() swaggerSpec!: any;
+  @Input() swaggerSpec!: ExtendedSwaggerSpec;
 
-  @Output() responsesChange = new EventEmitter<{ [status: string]: any }>();
+  @Output() responsesChange = new EventEmitter<
+    Record<string, ResponseObject>
+  >();
 
   @ViewChild('buttonContainer', { static: true }) buttonContainer!: ElementRef;
   @ViewChild('underline', { static: true }) underline!: ElementRef;
   @ViewChildren('buttonRef') buttonRefs!: QueryList<ElementRef>;
 
-  get responses(): { [key: string]: any } {
-    return this._responses;
-  }
-
   get getApiDataService(): ApiDataService {
     return this.apiDataService;
   }
-  private debounceTimer: any;
+  private debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
-  response: string = '';
-  apiResponse: any[] = [];
+  response = '';
+  apiResponse: unknown[] = [];
   responseDetailsForm!: FormGroup;
   swaggerSubscription!: Subscription;
-  selectedResponseData: any = null;
+  selectedResponseData: ResponseObject | null = null;
   responseKeys: string[] = [];
   selectedStatus: string | null = null;
   selectedStatusCode: string | null = null;
-  headerParams: any[] = [];
-  menuItemsMap: { [key: string]: MenuItem[] } = {};
-  selectedContentType: string = '';
-  requestBodyContent: { [key: string]: any } = {};
-  requestBodyContentAsArray: any[] = [];
-  nameOfId: string = 'myappika';
-  selectedSchema: any;
+  headerParams: ParameterObject[] = [];
+  menuItemsMap: Record<string, MenuItem[]> = {};
+  selectedContentType = '';
+  requestBodyContent: Record<string, MediaTypeObject> = {};
+  requestBodyContentAsArray: ContentEntry[] = [];
+  nameOfId = 'myappika';
+  selectedSchema: SchemaObject | null | undefined;
   filteredMenuItems: MenuItem[] = [];
-  filterText: string = '';
+  filterText = '';
   menuItems: MenuItem[] = [];
   statusCodeMenuItems: MenuItem[] = [];
   filteredStatusCodeMenuItems: MenuItem[] = [];
-  statusCodeFilterText: string = '';
+  statusCodeFilterText = '';
 
   types = [
     { name: 'string' },
@@ -224,7 +237,7 @@ export class ResponsesComponent {
     { label: '598: Network Read Timeout Error', value: '598' },
     { label: '599: Network Connect Timeout Error', value: '599' },
   ];
-  headers: any[] = [];
+  headers: ParameterObject[] = [];
 
   refOptions = [
     { label: 'SwaggerHub', value: 'swaggerhub' },
@@ -280,13 +293,13 @@ export class ResponsesComponent {
     ];
   }
 
-  onSchemaUpdated(updatedSchema: any): void {
+  onSchemaUpdated(updatedSchema: SchemaObject): void {
     this.selectedSchema = updatedSchema;
 
-    let swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
 
     if (this.selectedStatus) {
-      swaggerSpec.paths[this.apiPath][this.method].responses[
+      swaggerSpec.paths[this.apiPath][this.method].responses![
         this.selectedStatus
       ].content = this.requestBodyContent;
     } else {
@@ -301,19 +314,19 @@ export class ResponsesComponent {
     this.confirmationService.confirm({
       message: this.translate.instant(
         'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.MESSAGE',
-        { contentType }
+        { contentType },
       ),
       header: this.translate.instant(
-        'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.HEADER'
+        'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.HEADER',
       ),
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: this.translate.instant(
-        'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.ACCEPT'
+        'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.ACCEPT',
       ),
       accept: () => {
         delete this.requestBodyContent[contentType];
         this.requestBodyContentAsArray = this.requestBodyContentAsArray.filter(
-          (item) => item.contentType !== contentType
+          (item) => item.contentType !== contentType,
         );
 
         this.initializeFilteredMenuItems();
@@ -322,11 +335,11 @@ export class ResponsesComponent {
         this.messageService.add({
           severity: 'success',
           summary: this.translate.instant(
-            'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.SUCCESS_SUMMARY'
+            'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.SUCCESS_SUMMARY',
           ),
           detail: this.translate.instant(
             'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.SUCCESS_DETAIL',
-            { contentType }
+            { contentType },
           ),
           life: 3000,
         });
@@ -504,7 +517,7 @@ export class ResponsesComponent {
     }, 50);
   }
 
-  fetchResponses(responses: { [key: string]: any }) {
+  fetchResponses(responses: Record<string, ResponseObject>) {
     this.responseKeys = Object.keys(responses);
 
     if (!this.selectedStatus && this.responseKeys.length > 0) {
@@ -518,17 +531,17 @@ export class ResponsesComponent {
     this.headerParams = Array.isArray(headers)
       ? [...headers]
       : headers && typeof headers === 'object'
-      ? Object.entries(headers).map(([name, value]) => ({
-          name,
-          ...(typeof value === 'object' && value !== null ? value : {}),
-        }))
-      : [];
+        ? Object.entries(headers).map(([name, value]) => ({
+            name,
+            ...(typeof value === 'object' && value !== null ? value : {}),
+          }))
+        : [];
 
     if (current?.content) {
       this.requestBodyContent = Object.assign({}, current.content);
 
       this.requestBodyContentAsArray = Object.entries(
-        this.requestBodyContent
+        this.requestBodyContent,
       ).map(([key, value]) => ({
         contentType: key,
         schema: value?.schema || null,
@@ -610,7 +623,7 @@ export class ResponsesComponent {
     } else {
       const filter = this.statusCodeFilterText.toLowerCase();
       this.filteredStatusCodeMenuItems = this.statusCodeMenuItems.filter(
-        (item) => item.label?.toLowerCase().includes(filter)
+        (item) => item.label?.toLowerCase().includes(filter),
       );
     }
   }
@@ -621,10 +634,10 @@ export class ResponsesComponent {
       return;
     }
 
-    let swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
 
     if (this.selectedStatus) {
-      swaggerSpec.paths[this.apiPath][this.method].responses[
+      swaggerSpec.paths[this.apiPath][this.method].responses![
         this.selectedStatus
       ].content = this.requestBodyContent;
     } else {
@@ -640,11 +653,11 @@ export class ResponsesComponent {
   }
 
   addResponseHeader(): void {
-    if (!this.selectedResponseData.headers) {
-      this.selectedResponseData.headers = [];
+    if (!this.selectedResponseData!.headers) {
+      this.selectedResponseData!.headers = [];
     }
 
-    this.selectedResponseData.headers.push({
+    (this.selectedResponseData!.headers as ParameterObject[]).push({
       name: '',
       description: '',
       schema: { type: 'string' },
@@ -654,7 +667,7 @@ export class ResponsesComponent {
   }
 
   removeResponseHeader(index: number): void {
-    this.selectedResponseData.headers.splice(index, 1);
+    (this.selectedResponseData!.headers as ParameterObject[]).splice(index, 1);
     this.emitUpdate();
   }
 
@@ -709,7 +722,7 @@ export class ResponsesComponent {
       this.filteredMenuItems = [...this.menuItems];
     } else {
       this.filteredMenuItems = this.menuItems.filter((item) =>
-        item.label?.toLowerCase().includes(this.filterText.toLowerCase())
+        item.label?.toLowerCase().includes(this.filterText.toLowerCase()),
       );
     }
   }
@@ -718,11 +731,11 @@ export class ResponsesComponent {
     if (this.selectedStatus && this.responses[this.selectedStatus]) {
       this.responses[this.selectedStatus].headers = [...this.headerParams];
       this.responses[this.selectedStatus].description =
-        this.selectedResponseData.description;
+        this.selectedResponseData!.description;
 
       if (this.specVersion !== '2.0') {
         this.responses[this.selectedStatus].schema =
-          this.selectedResponseData.schema;
+          this.selectedResponseData!.schema;
       } else {
         delete this.responses[this.selectedStatus].schema;
       }
@@ -752,11 +765,11 @@ export class ResponsesComponent {
     this.fetchResponses(this.responses);
   }
 
-  getChipStyle(status: string): { [key: string]: string } {
+  getChipStyle(status: string): Record<string, string> {
     const code = status.toString();
     const firstDigit = code[0];
 
-    const backgroundColors: { [key: string]: string } = {
+    const backgroundColors: Record<string, string> = {
       '2': '#22c55e', // green
       '3': '#0ea5e9', // blue
       '4': '#f97316', // orange
@@ -767,25 +780,25 @@ export class ResponsesComponent {
       backgroundColor: backgroundColors[firstDigit] || '#d1d5db', // default gray
     };
   }
-  requiredToggle(param: any) {
+  requiredToggle(param: ParameterObject) {
     param.required = !param.required;
     this.emitResponsesUpdate();
   }
 
   toggleChildOverlay(
     event: Event,
-    popover: TypeDetailsPopcoverComponent
+    popover: TypeDetailsPopcoverComponent,
   ): void {
     popover.openPopover(event);
   }
 
-  onPopoverClosed(updatedParam: any, index: number): void {
+  onPopoverClosed(updatedParam: ParameterObject, index: number): void {
     this.headerParams[index] = updatedParam;
 
     this.debouncedEmitUpdate();
   }
 
-  remove(param: any): void {
+  remove(param: ParameterObject): void {
     const index = this.headerParams.indexOf(param);
     if (index > -1) {
       this.headerParams.splice(index, 1);

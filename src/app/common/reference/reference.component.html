@@ -162,17 +162,17 @@
         <!-- Description -->
         <input
           pInputText
-          [(ngModel)]="server.variables[key].description"
+          [(ngModel)]="server.variables![key].description"
           placeholder="{{ 'REFERENCE.DESCRIPTION' | translate }}"
           class="w-full text-sm"
           (blur)="onReferenceChange($event)"
         />
 
         <ng-container
-          *ngIf="server.variables[key].enum?.length; else defaultInput"
+          *ngIf="server.variables![key].enum?.length; else defaultInput"
         >
           <p-select
-            [options]="getEnumOptions(server.variables[key].enum)"
+            [options]="getEnumOptions(server.variables![key].enum!)"
             [ngModel]="getVariableDefault(server, key)"
             (ngModelChange)="setVariableDefault(server, key, $event)"
             optionLabel="label"
@@ -185,7 +185,7 @@
         <ng-template #defaultInput>
           <input
             pInputText
-            [(ngModel)]="server.variables[key].default"
+            [(ngModel)]="server.variables![key].default"
             placeholder="Default Value"
             class="w-full text-sm"
             (blur)="onReferenceChange($event)"
@@ -208,7 +208,7 @@
             <div class="flex flex-col gap-2 mb-2 max-w-xs">
               <div
                 *ngFor="
-                  let val of server.variables[key].enum;
+                  let val of server.variables![key].enum;
                   let j = index;
                   trackBy: trackByIndex
                 "
@@ -216,7 +216,7 @@
               >
                 <input
                   pInputText
-                  [(ngModel)]="server.variables[key].enum[j]"
+                  [(ngModel)]="server.variables![key].enum![j]"
                   class="w-full"
                   placeholder="{{ 'REFERENCE.NEW_ENUM_VALUE' | translate }}"
                 />
@@ -227,7 +227,7 @@
                   [raised]="true"
                   severity="danger"
                   (click)="
-                    server.variables[key].enum.splice(j, 1);
+                    server.variables![key].enum!.splice(j, 1);
                     onReferenceChange(null)
                   "
                 ></p-button>
@@ -345,21 +345,21 @@
             <div class="grid grid-cols-2 gap-1">
               <input
                 pInputText
-                [(ngModel)]="securitySchemes[key].flows[flow].refreshUrl"
+                [(ngModel)]="securitySchemes[key].flows![flow].refreshUrl"
                 [placeholder]="'REFERENCE.REFRESH_URL' | translate"
                 class="text-xs p-1"
               />
               <input
                 *ngIf="flow !== 'clientCredentials'"
                 pInputText
-                [(ngModel)]="securitySchemes[key].flows[flow].authorizationUrl"
+                [(ngModel)]="securitySchemes[key].flows![flow].authorizationUrl"
                 [placeholder]="'REFERENCE.AUTHORIZATION_URL' | translate"
                 class="text-xs p-1"
               />
               <input
                 *ngIf="flow !== 'implicit'"
                 pInputText
-                [(ngModel)]="securitySchemes[key].flows[flow].tokenUrl"
+                [(ngModel)]="securitySchemes[key].flows![flow].tokenUrl"
                 [placeholder]="'REFERENCE.TOKEN_URL' | translate"
                 class="text-xs p-1"
               />
@@ -406,7 +406,7 @@
               />
               <input
                 pInputText
-                [(ngModel)]="securitySchemes[key].flows[flow].scopes[scope]"
+                [(ngModel)]="securitySchemes[key].flows![flow].scopes![scope]"
                 [placeholder]="'REFERENCE.DESCRIPTION' | translate"
                 class="w-full text-xs p-1"
               />
@@ -436,11 +436,15 @@
 
       <p-popover #descPopover (onHide)="onReferenceChange(null)">
         <div class="flex flex-col gap-2 max-w-xs">
-          <label class="text-sm font-medium mb-1">
+          <label
+            class="text-sm font-medium mb-1"
+            [for]="'scheme-description-' + key"
+          >
             {{ "REFERENCE.DESCRIPTION" | translate }}
           </label>
           <textarea
             pInputTextarea
+            [id]="'scheme-description-' + key"
             rows="5"
             [(ngModel)]="securitySchemes[key].description"
             class="w-full text-sm"
@@ -488,7 +492,7 @@
       <p-floatlabel variant="on" class="w-full md:flex-1">
         <input
           pInputText
-          [ngModel]="securitySchemes[key]?.openIdConnectUrl"
+          [ngModel]="securitySchemes[key].openIdConnectUrl"
           (blur)="onReferenceChange($event)"
           (keydown.enter)="onReferenceChange($event)"
         />
@@ -508,11 +512,15 @@
 
       <p-popover #descPopover (onHide)="onReferenceChange(null)">
         <div class="flex flex-col gap-2 max-w-xs">
-          <label class="text-sm font-medium mb-1">
+          <label
+            class="text-sm font-medium mb-1"
+            [for]="'scheme-description-' + key"
+          >
             {{ "REFERENCE.DESCRIPTION" | translate }}
           </label>
           <textarea
             pInputTextarea
+            [id]="'scheme-description-' + key"
             rows="5"
             [(ngModel)]="securitySchemes[key].description"
             class="w-full text-sm"
@@ -592,11 +600,15 @@
 
       <p-popover #descPopover (onHide)="onReferenceChange(null)">
         <div class="flex flex-col gap-2 max-w-xs">
-          <label class="text-sm font-medium mb-1">
+          <label
+            class="text-sm font-medium mb-1"
+            [for]="'scheme-description-' + key"
+          >
             {{ "REFERENCE.DESCRIPTION" | translate }}
           </label>
           <textarea
             pInputTextarea
+            [id]="'scheme-description-' + key"
             rows="5"
             [(ngModel)]="securitySchemes[key].description"
             class="w-full text-sm"
@@ -665,11 +677,15 @@
 
       <p-popover #descPopover (onHide)="onReferenceChange(null)">
         <div class="flex flex-col gap-2 max-w-xs">
-          <label class="text-sm font-medium mb-1">
+          <label
+            class="text-sm font-medium mb-1"
+            [for]="'scheme-description-' + key"
+          >
             {{ "REFERENCE.DESCRIPTION" | translate }}
           </label>
           <textarea
             pInputTextarea
+            [id]="'scheme-description-' + key"
             rows="5"
             [(ngModel)]="securitySchemes[key].description"
             class="w-full text-sm"

@@ -1,27 +1,20 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
-import * as Swagger from 'swagger-schema-official';
-
-interface ExtendedSwaggerSpec extends Swagger.Spec {
-  openapi?: string;
-  servers?: Array<{ url: string; description?: string }>;
-  components?: {
-    responses?: { [responseName: string]: Response };
-  };
-}
+import { ExtendedSwaggerSpec } from '../models/swagger.types';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ApiDataService {
   private swaggerSpecSubject = new BehaviorSubject<ExtendedSwaggerSpec | null>(
-    this.getSwaggerSpecFromStorage()
+    this.getSwaggerSpecFromStorage(),
   );
   swaggerSpec$: Observable<ExtendedSwaggerSpec | null> =
     this.swaggerSpecSubject.asObservable();
 
-  private swaggerSpecs: { [key: string]: any } = {};
-  private selectedSwaggerSpecSubject = new BehaviorSubject<any | null>(null);
+  private swaggerSpecs: Record<string, ExtendedSwaggerSpec> = {};
+  private selectedSwaggerSpecSubject =
+    new BehaviorSubject<ExtendedSwaggerSpec | null>(null);
 
   selectedSwaggerSpec$ = this.selectedSwaggerSpecSubject.asObservable();
 
@@ -50,7 +43,7 @@ export class ApiDataService {
   setSelectedSwaggerSpec(key: string): void {
     this.clearCurrentSpec();
 
-    let newSpec = this.swaggerSpecs[key] || { paths: {} };
+    const newSpec = this.swaggerSpecs[key] || { paths: {} };
     if (newSpec) {
       this.selectedSwaggerSpecSubject.next(newSpec);
       this.selectedSwaggerKey = key;
@@ -64,11 +57,11 @@ export class ApiDataService {
     localStorage.removeItem('selectedSwaggerKey');
   }
 
-  getSelectedSwaggerSpec(): Observable<any | null> {
+  getSelectedSwaggerSpec(): Observable<ExtendedSwaggerSpec | null> {
     return this.selectedSwaggerSpec$;
   }
 
-  getSelectedSwaggerSpecValue(): any | null {
+  getSelectedSwaggerSpecValue(): ExtendedSwaggerSpec | null {
     return this.selectedSwaggerSpecSubject.value;
   }
 
@@ -77,7 +70,7 @@ export class ApiDataService {
     return allSpecs[key] || null;
   }
 
-  getAllSwaggerSpecs(): { [key: string]: ExtendedSwaggerSpec } {
+  getAllSwaggerSpecs(): Record<string, ExtendedSwaggerSpec> {
     const swaggerSpecs = localStorage.getItem('swaggerSpecs');
     if (!swaggerSpecs) return {};
 
@@ -159,13 +152,28 @@ export class ApiDataService {
     localStorage.removeItem('selectedSwaggerKey');
   }
 
-  saveSwaggerToDatabase(_filename?: string, _swaggerSpec?: ExtendedSwaggerSpec): void {}
+  // The database methods do nothing: specs live in localStorage only.
+  saveSwaggerToDatabase(
+    _filename?: string,
+    _swaggerSpec?: ExtendedSwaggerSpec,
+  ): void {
+    // no-op
+  }
 
-  deleteSwaggerSpecFromDatabase(_id?: string): void {}
+  deleteSwaggerSpecFromDatabase(_id?: string): void {
+    // no-op
+  }
 
-  renameSwaggerSpecInDatabase(_id?: string, _newFilename?: string): void {}
+  renameSwaggerSpecInDatabase(_id?: string, _newFilename?: string): void {
+    // no-op
+  }
 
-  updateSwaggerSpecInDatabase(_id?: string, _newSwagger?: string): void {}
+  updateSwaggerSpecInDatabase(
+    _id?: string,
+    _newSwagger?: ExtendedSwaggerSpec | null,
+  ): void {
+    // no-op
+  }
 
   getAllSwaggerSpecsFromApi(): Observable<void> {
     return new Observable((observer) => {
@@ -174,7 +182,7 @@ export class ApiDataService {
     });
   }
 
-  get allSwaggerSpecsFromApi(): { [key: string]: any } {
+  get allSwaggerSpecsFromApi(): Record<string, ExtendedSwaggerSpec> {
     return {};
   }
 

@@ -5,7 +5,7 @@ import {
   Output,
   ViewChild,
 } from '@angular/core';
-import { OverlayPanel, OverlayPanelModule } from 'primeng/overlaypanel';
+import { OverlayPanelModule } from 'primeng/overlaypanel';
 
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
@@ -64,5 +64,4 @@ export class EnumOverlayPanelComponent {
   get defaultIcon(): string {
     return this.isMarked('default') ? 'pi pi-check' : 'pi pi-circle';
   }
-
 }

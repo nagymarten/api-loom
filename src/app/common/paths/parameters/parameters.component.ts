@@ -5,6 +5,7 @@ import {
   Output,
   QueryList,
   ViewChildren,
+  OnInit,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DividerModule } from 'primeng/divider';
@@ -20,6 +21,8 @@ import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
 import { TypeDetailsPopcoverComponent } from './type-details-popcover/type-details-popcover.component';
 import { FloatLabelModule } from 'primeng/floatlabel';
+import { ParameterObject } from '../../../models/swagger.types';
+
 @Component({
   selector: 'app-parameters',
   standalone: true,
@@ -42,38 +45,32 @@ import { FloatLabelModule } from 'primeng/floatlabel';
   styleUrl: './parameters.component.css',
   providers: [MessageService],
 })
-export class ParametersComponent {
+export class ParametersComponent implements OnInit {
   @Input() specVersion: '2.0' | '3.0' | '3.1.0' | '3.0.0' = '2.0';
   @Input()
-  set parameters(value: any[]) {
+  set parameters(value: ParameterObject[]) {
     if (value) {
       this._parameters = value;
       this.fetchParameters(value);
     }
   }
 
-  get parameters(): any[] {
+  get parameters(): ParameterObject[] {
     return this._parameters;
   }
-  @Output() parametersChange = new EventEmitter<any[]>();
+  @Output() parametersChange = new EventEmitter<ParameterObject[]>();
 
   @ViewChildren(TypeDetailsPopcoverComponent)
   childComponents!: QueryList<TypeDetailsPopcoverComponent>;
 
-  headers: any;
-  name: any;
-  types: any;
-  selectedType: any;
-  description: any;
-  headerParams: any[] = [];
-  queryParams: any[] = [];
-  pathParams: any[] = [];
-  cookieParams: any[] = [];
-  paramType: string = '';
-  private debounceTimer: any;
-  private _parameters: any[] = [];
-
-  constructor() {}
+  types: { name: string }[] | undefined;
+  headerParams: ParameterObject[] = [];
+  queryParams: ParameterObject[] = [];
+  pathParams: ParameterObject[] = [];
+  cookieParams: ParameterObject[] = [];
+  paramType = '';
+  private debounceTimer: ReturnType<typeof setTimeout> | undefined;
+  private _parameters: ParameterObject[] = [];
 
   ngOnInit(): void {
     this.types = [
@@ -88,7 +85,7 @@ export class ParametersComponent {
     this.fetchParameters(this.parameters);
   }
 
-  fetchParameters(parameters: any[]) {
+  fetchParameters(parameters: ParameterObject[]) {
     this.headerParams = [];
     this.queryParams = [];
     this.pathParams = [];
@@ -132,9 +129,9 @@ export class ParametersComponent {
   }
 
   onPopoverClosed(
-    updatedParam: any,
+    updatedParam: ParameterObject,
     index: number,
-    type: 'header' | 'query' | 'cookie'
+    type: 'header' | 'query' | 'cookie',
   ): void {
     switch (type) {
       case 'header':
@@ -153,12 +150,12 @@ export class ParametersComponent {
 
   toggleChildOverlay(
     event: Event,
-    popover: TypeDetailsPopcoverComponent
+    popover: TypeDetailsPopcoverComponent,
   ): void {
     popover.openPopover(event);
   }
 
-  remove(param: any): void {
+  remove(param: ParameterObject): void {
     const paramsMap = {
       header: this.headerParams,
       query: this.queryParams,
@@ -218,7 +215,7 @@ export class ParametersComponent {
     this.emitParametersUpdate();
   }
 
-  requiredToggle(param: any) {
+  requiredToggle(param: ParameterObject) {
     param.required = !param.required;
     this.emitParametersUpdate();
   }

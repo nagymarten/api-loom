@@ -24,7 +24,10 @@ export class MenuBreadcrumbComponent implements OnInit {
     routerLink: '/',
   };
 
-  constructor(private router: Router, private route: ActivatedRoute) {}
+  constructor(
+    private router: Router,
+    private route: ActivatedRoute,
+  ) {}
 
   ngOnInit(): void {
     this.router.events
@@ -36,8 +39,8 @@ export class MenuBreadcrumbComponent implements OnInit {
 
   private buildMenuItems(
     route: ActivatedRoute,
-    url: string = '',
-    items: MenuItem[] = []
+    url = '',
+    items: MenuItem[] = [],
   ): MenuItem[] {
     const segment = route.snapshot.url.map((s) => s.path).join('/');
     if (segment) {
