@@ -88,8 +88,7 @@ export interface HeaderObject {
 export interface ResponseObject {
   $ref?: string;
   description?: string;
-  // The editor writes headers as a list of parameters.
-  headers?: Record<string, HeaderObject> | ParameterObject[];
+  headers?: Record<string, HeaderObject>;
   content?: Record<string, MediaTypeObject>;
   schema?: SchemaObject;
 }
