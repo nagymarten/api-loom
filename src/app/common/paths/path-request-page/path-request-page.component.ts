@@ -497,11 +497,12 @@ export class PathRequestPageComponent implements OnInit {
       ] = { schema: {} };
     }
 
-    swaggerSpec.paths[this.apiPath][this.method].requestBody!.description =
-      this.selectedSchema.description;
+    const requestBody =
+      swaggerSpec.paths[this.apiPath][this.method].requestBody!;
+    if (this.description) requestBody.description = this.description;
+    else delete requestBody.description;
 
-    swaggerSpec.paths[this.apiPath][this.method].requestBody!.content =
-      this.requestBodyContent;
+    requestBody.content = this.requestBodyContent;
 
     this.apiDataService.updateSwaggerSpec(swaggerSpec);
     this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
@@ -521,10 +522,6 @@ export class PathRequestPageComponent implements OnInit {
   }
 
   onDescriptionChange(): void {
-    if (this.selectedSchema) {
-      this.selectedSchema.description = this.description;
-    }
-
     this.updateSwaggerSpec();
   }
 
