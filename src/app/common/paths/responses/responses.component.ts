@@ -300,6 +300,8 @@ export class ResponsesComponent implements OnInit, AfterViewInit {
       swaggerSpec.paths[this.apiPath][this.method].responses![
         this.selectedStatus
       ].content = this.requestBodyContent;
+      // The next save writes this.responses back whole.
+      this.responses[this.selectedStatus].content = this.requestBodyContent;
     } else {
       console.warn('Selected status is null.');
     }
@@ -518,12 +520,12 @@ export class ResponsesComponent implements OnInit, AfterViewInit {
   fetchResponses(responses: Record<string, ResponseObject>) {
     this.responseKeys = Object.keys(responses);
 
-    if (!this.selectedStatus && this.responseKeys.length > 0) {
-      this.selectedStatus = this.responseKeys[0];
-      this.selectedResponseData = responses[this.selectedStatus];
+    if (!this.selectedStatus || !responses[this.selectedStatus]) {
+      this.selectedStatus = this.responseKeys[0] ?? null;
     }
 
     const current = responses[this.selectedStatus!];
+    this.selectedResponseData = current ?? null;
 
     const headers = current?.headers;
     this.headerParams = Array.isArray(headers)
@@ -638,6 +640,8 @@ export class ResponsesComponent implements OnInit, AfterViewInit {
       swaggerSpec.paths[this.apiPath][this.method].responses![
         this.selectedStatus
       ].content = this.requestBodyContent;
+      // The next save writes this.responses back whole.
+      this.responses[this.selectedStatus].content = this.requestBodyContent;
     } else {
       console.warn('Selected status is null.');
     }

@@ -101,4 +101,39 @@ describe('operation texts', () => {
     expect(stored().summary).toBe('Renamed');
     expect(component.summary).toBe('Renamed');
   });
+
+  it('does not write back a response or parameter from before a change elsewhere', () => {
+    const schema = (name: string) => ({
+      schema: { $ref: `#/schemas/${name}` },
+    });
+    const change = (name: string) => {
+      const spec = apiData.getSelectedSwaggerSpecValue()!;
+      const operation = spec.paths['/a']['get'];
+      operation.responses = { '200': { content: { json: schema(name) } } };
+      operation.parameters = [{ name: 'p', in: 'query', ...schema(name) }];
+      apiData.updateSwaggerSpec(spec);
+    };
+    change('Pet');
+    change('Animal');
+
+    component.handleResponsesChange({ ...component.responses });
+    component.handleParametersChange([...component.parameters]);
+
+    expect(JSON.stringify(stored()).match(/Pet|Animal/g)).toEqual([
+      'Animal',
+      'Animal',
+    ]);
+  });
+
+  it('keeps the objects being edited when the save is its own', () => {
+    component.handleParametersChange([{ name: 'a', in: 'query' }]);
+    const { parameters, responses } = component;
+
+    component.handleParametersChange(parameters);
+    component.handleResponsesChange({ ...responses });
+    type('summary', 'new');
+
+    expect(component.parameters).toBe(parameters);
+    expect(component.responses).toBe(responses);
+  });
 });

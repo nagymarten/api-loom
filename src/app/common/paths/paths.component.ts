@@ -26,6 +26,7 @@ import {
   ParameterObject,
   OperationObject,
 } from '../../models/swagger.types';
+import { sameContent } from '../utils/same-content';
 
 @Component({
   selector: 'app-paths',
@@ -114,13 +115,15 @@ export class PathsComponent implements OnInit, OnDestroy {
       }
     });
 
-    // The sidebar can change the summary while this page is open.
+    // The sidebar can change the operation while this page is open.
     this.swaggerSubscription = this.apiDataService
       .getSelectedSwaggerSpec()
       .subscribe((spec) => {
         const operation =
           spec?.paths?.[this.apiPath]?.[this.method.toLowerCase()];
-        if (operation) this.showOperationTexts(operation);
+        if (!operation) return;
+        this.showOperationTexts(operation);
+        this.refreshTabs(operation);
       });
   }
 
@@ -344,6 +347,14 @@ export class PathsComponent implements OnInit, OnDestroy {
     this.description = operation.description || '';
   }
 
+  // The tabs edit these objects, so replace them only when something else changed the document.
+  private refreshTabs(operation: OperationObject): void {
+    const responses = operation.responses || {};
+    const parameters = operation.parameters || [];
+    if (!sameContent(this.responses, responses)) this.responses = responses;
+    if (!sameContent(this.parameters, parameters)) this.parameters = parameters;
+  }
+
   handleParametersChange(updatedParameters: ParameterObject[]): void {
     this.saveParameters(updatedParameters);
   }
@@ -369,6 +380,7 @@ export class PathsComponent implements OnInit, OnDestroy {
     }
 
     methodDetails.parameters = updatedParameters;
+    this.parameters = updatedParameters;
 
     this.apiDataService.updateSwaggerSpec(swaggerSpec);
     this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);

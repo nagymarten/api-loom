@@ -27,7 +27,9 @@ describe('ResponsesComponent edits', () => {
     component.responsesChange.subscribe((value) => (emitted = value));
   };
 
-  const next = { 'X-Next': { description: 'next', schema: { type: 'string' } } };
+  const next = {
+    'X-Next': { description: 'next', schema: { type: 'string' } },
+  };
 
   it('keeps headers as a map', () => {
     open('3.1.0', { '200': { description: 'ok', headers: next } });
@@ -69,5 +71,20 @@ describe('ResponsesComponent edits', () => {
 
     expect(emitted).toEqual({ default: ref });
     expect(component.selectedStatus).toBe('default');
+  });
+
+  it('shows the response of the endpoint that is open now', () => {
+    open('3.1.0', { '200': { description: 'a' }, '404': { description: 'b' } });
+    component.onResponseClick('404');
+    const next200 = { description: 'c' };
+
+    component.responses = { '200': next200 };
+
+    expect(component.selectedStatus).toBe('200');
+    expect(component.selectedResponseData).toBe(next200);
+
+    component.responses = {};
+
+    expect(component.selectedResponseData).toBeNull();
   });
 });
