@@ -652,38 +652,12 @@ export class ResponsesComponent implements OnInit, AfterViewInit {
     this.updateSwaggerSpec();
   }
 
-  addResponseHeader(): void {
-    if (!this.selectedResponseData!.headers) {
-      this.selectedResponseData!.headers = [];
-    }
-
-    (this.selectedResponseData!.headers as ParameterObject[]).push({
-      name: '',
-      description: '',
-      schema: { type: 'string' },
-    });
-
-    this.emitUpdate();
-  }
-
-  removeResponseHeader(index: number): void {
-    (this.selectedResponseData!.headers as ParameterObject[]).splice(index, 1);
-    this.emitUpdate();
-  }
-
   onStatusAdd(statusCode: string) {
     if (statusCode && !this.responses[statusCode]) {
       const newResponse =
         this.specVersion === '2.0'
-          ? {
-              description: '',
-              headers: [],
-            }
-          : {
-              description: '',
-              content: {},
-              headers: [],
-            };
+          ? { description: '' }
+          : { description: '', content: {} };
 
       this.responses[statusCode] = newResponse;
 
@@ -729,19 +703,25 @@ export class ResponsesComponent implements OnInit, AfterViewInit {
 
   emitResponsesUpdate(): void {
     if (this.selectedStatus && this.responses[this.selectedStatus]) {
-      this.responses[this.selectedStatus].headers = [...this.headerParams];
-      this.responses[this.selectedStatus].description =
-        this.selectedResponseData!.description;
-
-      if (this.specVersion !== '2.0') {
-        this.responses[this.selectedStatus].schema =
-          this.selectedResponseData!.schema;
-      } else {
-        delete this.responses[this.selectedStatus].schema;
-      }
+      this.writeHeaders(this.responses[this.selectedStatus]);
     }
 
     this.responsesChange.emit({ ...this.responses });
+  }
+
+  // OpenAPI keys headers by name; the rows carry the name as a field.
+  private writeHeaders(response: ResponseObject): void {
+    const headers = Object.fromEntries(
+      this.headerParams
+        .filter((header) => header.name)
+        .map(({ name, ...header }) => [name, header]),
+    );
+
+    if (Object.keys(headers).length > 0) {
+      response.headers = headers;
+    } else {
+      delete response.headers;
+    }
   }
 
   removeStatus(status: string): void {
@@ -755,11 +735,14 @@ export class ResponsesComponent implements OnInit, AfterViewInit {
         : null;
     }
 
-    this.emitResponsesUpdate();
+    // Not emitResponsesUpdate(): the rows still hold the removed response's headers.
+    this.responsesChange.emit({ ...this.responses });
     this.fetchResponses(this.responses);
   }
 
   onResponseClick(status: string) {
+    if (!this.responses[status]) return;
+
     this.selectedStatus = status;
     this.selectedResponseData = this.responses[status];
     this.fetchResponses(this.responses);
