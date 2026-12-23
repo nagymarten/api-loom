@@ -119,13 +119,23 @@ export class ParametersComponent implements OnInit {
   }
 
   emitParametersUpdate() {
-    const merged = [
+    const listed = [
       ...this.headerParams,
       ...this.queryParams,
       ...this.pathParams,
       ...this.cookieParams,
     ];
-    this.parametersChange.emit(merged);
+    // $ref, body and formData parameters have no row, so they must be carried over.
+    const kept = this._parameters.filter(
+      (param) => listed.includes(param) || !this.hasRow(param),
+    );
+    const added = listed.filter((param) => !this._parameters.includes(param));
+    this.parametersChange.emit([...kept, ...added]);
+  }
+
+  private hasRow(param: ParameterObject): boolean {
+    if (param.in === 'cookie') return this.specVersion !== '2.0';
+    return ['header', 'query', 'path'].includes(param.in ?? '');
   }
 
   onPopoverClosed(
