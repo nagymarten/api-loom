@@ -430,10 +430,8 @@ export class DrawerMenuComponent implements OnInit {
   }
 
   saveAndNavigate(): void {
-    this.saveNewModel();
-
-    this.router.navigate(['/schemas', this.newModelName.trim()]);
-    this.newModelName = '';
+    const name = this.newModelName.trim();
+    if (this.saveNewModel()) this.router.navigate(['/schemas', name]);
   }
 
   selectModel(model: ModelRef): void {
@@ -850,7 +848,7 @@ export class DrawerMenuComponent implements OnInit {
     });
   }
 
-  saveNewModel(): void {
+  saveNewModel(): boolean {
     const newModelKey = this.newModelName.trim();
 
     if (!newModelKey) {
@@ -862,13 +860,13 @@ export class DrawerMenuComponent implements OnInit {
           life: 4000,
         });
       });
-      return;
+      return false;
     }
 
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
     if (!swaggerSpec) {
       console.error('No Swagger spec found.');
-      return;
+      return false;
     }
 
     const models = modelsSection(swaggerSpec);
@@ -884,7 +882,7 @@ export class DrawerMenuComponent implements OnInit {
             life: 4000,
           });
         });
-      return;
+      return false;
     }
 
     models[newModelKey] = {
@@ -909,6 +907,7 @@ export class DrawerMenuComponent implements OnInit {
       detail: this.translate.instant('TOAST.MODEL_ADDED'),
       life: 3000,
     });
+    return true;
   }
 
   onModelRightClick(event: MouseEvent, model: ModelRef): void {
