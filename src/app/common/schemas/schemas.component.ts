@@ -171,7 +171,11 @@ export class SchemasComponent implements OnInit, OnDestroy {
   }
 
   onSchemaDescriptionBlur(event: Event): void {
-    this.selectedSchema!.description = (event.target as HTMLInputElement).value;
+    const description = (event.target as HTMLInputElement).value;
+    if ((this.selectedSchema!.description ?? '') === description) return;
+
+    if (description) this.selectedSchema!.description = description;
+    else delete this.selectedSchema!.description;
     this.onSchemaUpdated(this.selectedSchema!);
     this.fetchModelDetails();
 

@@ -25,7 +25,6 @@
       type="text"
       pInputText
       [ngModel]="selectedSchema.description"
-      (ngModelChange)="selectedSchema!.description = $event"
       (blur)="onSchemaDescriptionBlur($event)"
       (keydown.enter)="onSchemaDescriptionBlur($event)"
       [placeholder]="'SCHEMAS.PLACEHOLDER.DESCRIPTION' | translate"
