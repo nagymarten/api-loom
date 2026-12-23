@@ -7,7 +7,6 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MessageService } from 'primeng/api';
-import { TabMenuModule } from 'primeng/tabmenu';
 import { InputTextModule } from 'primeng/inputtext';
 import { ReactiveFormsModule, FormControl, FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -43,7 +42,6 @@ function readValue(text: string, before: unknown): unknown {
   selector: 'app-schema-extensions',
   imports: [
     CommonModule,
-    TabMenuModule,
     InputTextModule,
     ReactiveFormsModule,
     ButtonModule,

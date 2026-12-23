@@ -4,7 +4,6 @@ import { TranslateService, TranslateModule } from '@ngx-translate/core';
 import { AuthService } from './services/auth.service';
 import type { KeycloakProfile } from 'keycloak-js';
 import { TabsModule } from 'primeng/tabs';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
 import { PopoverModule } from 'primeng/popover';
 import { ButtonModule } from 'primeng/button';
 import { ToolbarModule } from 'primeng/toolbar';
@@ -25,7 +24,6 @@ export class AppModule {}
     TranslateModule,
     TabsModule,
     PopoverModule,
-    OverlayPanelModule,
     ButtonModule,
     ToolbarModule,
     AvatarModule,

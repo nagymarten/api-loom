@@ -1,7 +1,6 @@
 import { Component, Input, Output, EventEmitter, OnChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MessageService } from 'primeng/api';
-import { TabMenuModule } from 'primeng/tabmenu';
 import { TextareaModule } from 'primeng/textarea';
 import { ReactiveFormsModule, FormControl, FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -19,7 +18,6 @@ import { SchemaObject } from '../../../models/swagger.types';
   selector: 'app-schema-examples',
   imports: [
     CommonModule,
-    TabMenuModule,
     TextareaModule,
     ReactiveFormsModule,
     ButtonModule,

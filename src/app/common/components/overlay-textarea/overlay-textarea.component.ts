@@ -6,7 +6,6 @@ import {
   ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
 import { FormsModule } from '@angular/forms';
 import { EditorModule } from 'primeng/editor';
 import { Popover, PopoverModule } from 'primeng/popover';
@@ -19,7 +18,6 @@ import { SchemaObject } from '../../../models/swagger.types';
   selector: 'app-overlay-textarea',
   imports: [
     CommonModule,
-    OverlayPanelModule,
     FormsModule,
     EditorModule,
     PopoverModule,

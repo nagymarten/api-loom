@@ -1,14 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { ChipModule } from 'primeng/chip';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
-import { TabMenuModule } from 'primeng/tabmenu';
 import { MenuItem, TreeNode } from 'primeng/api';
-import { DropdownModule } from 'primeng/dropdown';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'primeng/tooltip';
 import { DividerModule } from 'primeng/divider';
@@ -23,14 +20,11 @@ interface Type {
   selector: 'app-add-scheme-button',
   imports: [
     CommonModule,
-    OverlayPanelModule,
     InputGroupModule,
     InputGroupAddonModule,
     ChipModule,
     InputTextModule,
     ButtonModule,
-    TabMenuModule,
-    DropdownModule,
     FormsModule,
     TooltipModule,
     DividerModule,

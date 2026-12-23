@@ -11,7 +11,7 @@ import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { ChipModule } from 'primeng/chip';
-import { InputSwitchModule } from 'primeng/inputswitch';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { TranslateModule } from '@ngx-translate/core';
 import { InputTextModule } from 'primeng/inputtext';
 import { FormsModule } from '@angular/forms';
@@ -34,7 +34,7 @@ import {
     PopoverModule,
     SelectModule,
     ChipModule,
-    InputSwitchModule,
+    ToggleSwitchModule,
     TranslateModule,
     FormsModule,
     InputTextModule,

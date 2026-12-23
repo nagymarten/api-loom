@@ -26,11 +26,11 @@
             <label [for]="uid + '-deprecated-1'" class="text-sm">
               {{ "PATHS.PARAMETERS.POPUP.DEPRECATED" | translate }}
             </label>
-            <p-inputSwitch
+            <p-toggleswitch
               [inputId]="uid + '-deprecated-1'"
               [(ngModel)]="deprecated"
               (onChange)="onDeprecatedToggle()"
-            ></p-inputSwitch>
+            ></p-toggleswitch>
           </div>
         </div>
 
@@ -160,11 +160,11 @@
             <label [for]="uid + '-exclusive-min-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.EXCLUSIVE_MIN" | translate }}
             </label>
-            <p-inputSwitch
+            <p-toggleswitch
               [inputId]="uid + '-exclusive-min-1'"
               [(ngModel)]="exclusiveMinimum"
               (onChange)="onExclusiveMinimumToggle()"
-            ></p-inputSwitch>
+            ></p-toggleswitch>
           </div>
 
           <div class="flex flex-col gap-2">
@@ -185,11 +185,11 @@
             <label [for]="uid + '-exclusive-max-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.EXCLUSIVE_MAX" | translate }}
             </label>
-            <p-inputSwitch
+            <p-toggleswitch
               [inputId]="uid + '-exclusive-max-1'"
               [(ngModel)]="exclusiveMaximum"
               (onChange)="onExclusiveMaximumToggle()"
-            ></p-inputSwitch>
+            ></p-toggleswitch>
           </div>
         </div>
         <div class="flex flex-col gap-2">
@@ -216,11 +216,11 @@
             <label [for]="uid + '-deprecated-2'" class="text-sm">
               {{ "PATHS.PARAMETERS.POPUP.DEPRECATED" | translate }}
             </label>
-            <p-inputSwitch
+            <p-toggleswitch
               [inputId]="uid + '-deprecated-2'"
               [(ngModel)]="deprecated"
               (onChange)="onDeprecatedToggle()"
-            ></p-inputSwitch>
+            ></p-toggleswitch>
           </div>
         </div>
 
@@ -269,11 +269,11 @@
             <label [for]="uid + '-unique-items-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.UNIQUE_ITEMS" | translate }}
             </label>
-            <p-inputSwitch
+            <p-toggleswitch
               [inputId]="uid + '-unique-items-1'"
               [(ngModel)]="uniqueItems"
               (onChange)="onUniqueItemsToggle()"
-            ></p-inputSwitch>
+            ></p-toggleswitch>
           </div>
 
           <div class="flex flex-col gap-2">
@@ -283,11 +283,11 @@
             >
               {{ "PATHS.PARAMETERS.POPUP.ALLOW_EMPTY_VALUE" | translate }}
             </label>
-            <p-inputSwitch
+            <p-toggleswitch
               [inputId]="uid + '-allow-empty-value-1'"
               [(ngModel)]="allowEmptyValue"
               (onChange)="onAllowEmptyValueToggle()"
-            ></p-inputSwitch>
+            ></p-toggleswitch>
           </div>
 
           <div class="flex flex-col gap-2">
@@ -297,22 +297,22 @@
             >
               {{ "PATHS.PARAMETERS.POPUP.ALLOW_RESERVED" | translate }}
             </label>
-            <p-inputSwitch
+            <p-toggleswitch
               [inputId]="uid + '-allow-reserved-1'"
               [(ngModel)]="allowReserved"
               (onChange)="onAllowReservedToggle()"
-            ></p-inputSwitch>
+            ></p-toggleswitch>
           </div>
 
           <div class="flex flex-col gap-2">
             <label [for]="uid + '-explode-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.EXPLODE" | translate }}
             </label>
-            <p-inputSwitch
+            <p-toggleswitch
               [inputId]="uid + '-explode-1'"
               [(ngModel)]="explode"
               (onChange)="onExplodeToggle()"
-            ></p-inputSwitch>
+            ></p-toggleswitch>
           </div>
         </div>
 
@@ -382,22 +382,22 @@
               <label [for]="uid + '-deprecated-3'" class="text-sm font-medium">
                 {{ "PATHS.PARAMETERS.POPUP.DEPRECATED" | translate }}
               </label>
-              <p-inputSwitch
+              <p-toggleswitch
                 [inputId]="uid + '-deprecated-3'"
                 [(ngModel)]="deprecated"
                 (onChange)="onDeprecatedToggle()"
-              ></p-inputSwitch>
+              ></p-toggleswitch>
             </div>
 
             <div class="flex items-center gap-2">
               <label [for]="uid + '-explode-2'" class="text-sm font-medium">
                 {{ "PATHS.PARAMETERS.POPUP.EXPLODE" | translate }}
               </label>
-              <p-inputSwitch
+              <p-toggleswitch
                 [inputId]="uid + '-explode-2'"
                 [(ngModel)]="explode"
                 (onChange)="onExplodeToggle()"
-              ></p-inputSwitch>
+              ></p-toggleswitch>
             </div>
           </div>
         </div>
@@ -503,22 +503,22 @@
               >
                 {{ "PATHS.PARAMETERS.POPUP.UNIQUE_ITEMS" | translate }}
               </label>
-              <p-inputSwitch
+              <p-toggleswitch
                 [inputId]="uid + '-unique-items-2'"
                 [(ngModel)]="uniqueItems"
                 (onChange)="onUniqueItemsToggle()"
-              ></p-inputSwitch>
+              ></p-toggleswitch>
             </div>
 
             <div class="flex items-center gap-2">
               <label [for]="uid + '-deprecated-4'" class="text-sm font-medium">
                 {{ "PATHS.PARAMETERS.POPUP.DEPRECATED" | translate }}
               </label>
-              <p-inputSwitch
+              <p-toggleswitch
                 [inputId]="uid + '-deprecated-4'"
                 [(ngModel)]="deprecated"
                 (onChange)="onDeprecatedToggle()"
-              ></p-inputSwitch>
+              ></p-toggleswitch>
             </div>
           </div>
 
@@ -585,11 +585,11 @@
             <label [for]="uid + '-deprecated-5'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.DEPRECATED" | translate }}
             </label>
-            <p-inputSwitch
+            <p-toggleswitch
               [inputId]="uid + '-deprecated-5'"
               [(ngModel)]="deprecated"
               (onChange)="onDeprecatedToggle()"
-            ></p-inputSwitch>
+            ></p-toggleswitch>
           </div>
 
           <div class="flex items-center gap-2">
@@ -599,11 +599,11 @@
             >
               {{ "PATHS.PARAMETERS.POPUP.ALLOW_EMPTY_VALUE" | translate }}
             </label>
-            <p-inputSwitch
+            <p-toggleswitch
               [inputId]="uid + '-allow-empty-value-2'"
               [(ngModel)]="allowEmptyValue"
               (onChange)="onAllowEmptyValueToggle()"
-            ></p-inputSwitch>
+            ></p-toggleswitch>
           </div>
 
           <div class="flex items-center gap-2">
@@ -613,11 +613,11 @@
             >
               {{ "PATHS.PARAMETERS.POPUP.ALLOW_RESERVED" | translate }}
             </label>
-            <p-inputSwitch
+            <p-toggleswitch
               [inputId]="uid + '-allow-reserved-2'"
               [(ngModel)]="allowReserved"
               (onChange)="onAllowReservedToggle()"
-            ></p-inputSwitch>
+            ></p-toggleswitch>
           </div>
         </div>
 
@@ -785,11 +785,11 @@
             <label [for]="uid + '-deprecated-6'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.DEPRECATED" | translate }}
             </label>
-            <p-inputSwitch
+            <p-toggleswitch
               [inputId]="uid + '-deprecated-6'"
               [(ngModel)]="deprecated"
               (onChange)="onDeprecatedToggle()"
-            ></p-inputSwitch>
+            ></p-toggleswitch>
           </div>
         </div>
 
