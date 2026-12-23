@@ -3,6 +3,7 @@
     <p-button
       [label]="'SCHEMAS.EXAMPLES.ADD' | translate"
       icon="pi pi-file-plus"
+      [disabled]="!canAdd"
       (click)="generateAndAddExample()"
       class="p-button-outlined p-button-primary"
       [rounded]="true"
@@ -22,7 +23,7 @@
         class="p-button-text"
       ></p-button>
       <p-button
-        *ngIf="selectedSchema?.examples?.length! > 0"
+        *ngIf="examples.length > 0"
         icon="pi pi-trash"
         (click)="deleteExample()"
         pTooltip="{{ 'SCHEMAS.EXAMPLES.DELETE' | translate }}"
@@ -46,7 +47,7 @@
   </div>
 
   <div
-    *ngIf="selectedSchema?.examples?.length! > 0"
+    *ngIf="examples.length > 0"
     class="flex flex-col gap-4"
   >
     <textarea
