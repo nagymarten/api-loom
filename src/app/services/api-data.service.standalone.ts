@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { ExtendedSwaggerSpec } from '../models/swagger.types';
 
 @Injectable({
@@ -23,6 +23,10 @@ export class ApiDataService {
 
   private isInIndex = new BehaviorSubject<boolean>(true);
   isInIndex$ = this.isInIndex.asObservable();
+
+  private saveFailedSubject = new Subject<void>();
+  /** Emits when the browser refuses a write, which it does when the storage is full. */
+  saveFailed$ = this.saveFailedSubject.asObservable();
 
   constructor() {
     this.swaggerSpecs = this.getAllSwaggerSpecs();
@@ -104,11 +108,6 @@ export class ApiDataService {
       return;
     }
 
-    const currentSpec = this.swaggerSpecs[key];
-    if (currentSpec) {
-      this.deleteSwaggerSpecFromStorage(key);
-    }
-
     this.storeSwaggerSpec(key, updatedSwaggerSpec);
 
     this.setSelectedSwaggerSpec(key);
@@ -118,8 +117,8 @@ export class ApiDataService {
     return this.swaggerSpec$;
   }
 
-  saveSwaggerSpecToStorage(swaggerSpec: ExtendedSwaggerSpec): void {
-    localStorage.setItem('swaggerSpec', JSON.stringify(swaggerSpec));
+  saveSwaggerSpecToStorage(_swaggerSpec: ExtendedSwaggerSpec): void {
+    // updateSwaggerSpec() stores the document; a second copy here halved the space.
   }
 
   getSwaggerSpecFromStorage(): ExtendedSwaggerSpec | null {
@@ -141,7 +140,12 @@ export class ApiDataService {
 
     allSpecs[key] = swaggerSpec;
 
-    localStorage.setItem('swaggerSpecs', JSON.stringify(allSpecs));
+    try {
+      localStorage.setItem('swaggerSpecs', JSON.stringify(allSpecs));
+    } catch (error) {
+      this.saveFailedSubject.next();
+      throw error;
+    }
     this.swaggerSpecs = this.getAllSwaggerSpecs();
   }
 
