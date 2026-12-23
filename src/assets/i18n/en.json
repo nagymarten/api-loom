@@ -202,6 +202,7 @@
     "DICTIONARY": "Dictionary"
   },
   "SCHEMA_TABS": {
+    "NAME_REFUSED": "This property name cannot be used",
     "NAME": "Name",
     "TYPE": "Type",
     "REQUIRED": "Required field",

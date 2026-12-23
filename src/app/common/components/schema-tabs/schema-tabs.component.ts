@@ -1640,75 +1640,75 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
   }
 
   updateSchemaField(newName: string, rowData: SchemaRow): void {
-    //TODO: Test disc and arrays
-    const updateInSchema = (
-      schema: Record<string, SchemaObject>,
-      oldName: string,
-      newName: string,
-    ): void => {
-      const propertyValue = schema[oldName];
+    const found = this.findProperty(this.selectedSchema, rowData.uniqueId);
+    if (!found || found.key === newName) return;
+    const { owner, key } = found;
 
-      if (!propertyValue) {
-        console.warn(`Property '${oldName}' not found in schema.`);
-        return;
-      }
-
-      delete schema[oldName];
-
-      schema[newName] = propertyValue;
-    };
-
-    const findAndUpdate = (schema: SchemaObject): void => {
-      if (!schema || typeof schema !== 'object') return;
-
-      if (schema.properties) {
-        const propertyKey = Object.keys(schema.properties).find((key) => {
-          const propertyId = schema.properties![key][`x-${this.nameOfId}`]?.id;
-          const isMatchingId = propertyId === rowData.uniqueId;
-
-          if (isMatchingId) {
-            return true;
-          }
-
-          if (schema.properties![key].properties) {
-            findAndUpdate(schema.properties![key]);
-          }
-
-          return false;
-        });
-        if (propertyKey !== undefined) {
-          updateInSchema(schema.properties, propertyKey, newName);
-          this.deleteRowEvent.emit();
-          return;
-        }
-      }
-
-      (['allOf', 'anyOf', 'oneOf'] as const).forEach((composite) => {
-        if (schema[composite] && Array.isArray(schema[composite])) {
-          schema[composite].forEach((subSchema: SchemaObject) => {
-            findAndUpdate(subSchema);
-          });
-        }
+    if (!newName || Object.hasOwn(owner.properties!, newName)) {
+      this.toastMessageService.add({
+        severity: 'warn',
+        summary: this.translate.instant('TOAST.WARNING'),
+        detail: `${this.translate.instant('SCHEMA_TABS.NAME_REFUSED')}: ${newName}`,
       });
+      // Rebuilds the rows, which still show the refused name.
+      this.fetchModelDetails();
+      return;
+    }
 
-      if (schema.items) {
-        if (Array.isArray(schema.items)) {
-          schema.items.forEach((item: SchemaObject) => findAndUpdate(item));
-        } else {
-          findAndUpdate(schema.items);
-        }
-      }
+    owner.properties = Object.fromEntries(
+      Object.entries(owner.properties!).map(([name, property]) => [
+        name === key ? newName : name,
+        property,
+      ]),
+    );
+    if (owner.required) {
+      owner.required = owner.required.map((name) =>
+        name === key ? newName : name,
+      );
+    }
+    this.deleteRowEvent.emit();
+  }
 
-      if (schema.additionalItems) {
-        findAndUpdate(schema.additionalItems);
-      }
-    };
+  private findProperty(
+    schema: SchemaObject | undefined,
+    uniqueId: string | undefined,
+  ): { owner: SchemaObject; key: string } | null {
+    if (!schema || typeof schema !== 'object' || !uniqueId) return null;
 
-    if (this.selectedSchema) {
-      findAndUpdate(this.selectedSchema);
-      this.deleteRowEvent.emit();
+    const properties = Object.entries(schema.properties ?? {});
+    const own = properties.find(
+      ([, property]) => property[`x-${this.nameOfId}`]?.id === uniqueId,
+    );
+    if (own) return { owner: schema, key: own[0] };
+
+    const children = [
+      ...properties.map(([, property]) => property),
+      ...(schema.allOf ?? []),
+      ...(schema.anyOf ?? []),
+      ...(schema.oneOf ?? []),
+      ...[schema.items, schema.additionalItems, schema.additionalProperties]
+        .flat(),
+    ];
+    for (const child of children) {
+      const found = this.findProperty(child as SchemaObject, uniqueId);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  private setRequired(
+    owner: SchemaObject,
+    name: string,
+    required: boolean,
+  ): void {
+    const others = (owner.required ?? []).filter((other) => other !== name);
+    const next = required ? [...others, name] : others;
+
+    // OpenAPI 3.0 does not allow an empty list.
+    if (next.length > 0) {
+      owner.required = next;
     } else {
-      console.warn('No schema found for updating.');
+      delete owner.required;
     }
   }
 
@@ -1758,84 +1758,12 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
       return;
     }
 
-    const toggleRequiredByUniqueId = (
-      schema: SchemaObject,
-      uniqueId: string,
-      fieldName: string,
-    ): boolean => {
-      if (!schema || typeof schema !== 'object') return false;
+    const found = this.findProperty(this.selectedSchema, rowData.uniqueId);
+    if (!found) return;
 
-      if (schema.properties) {
-        for (const key in schema.properties) {
-          if (schema.properties[key][`x-${this.nameOfId}`]?.id === uniqueId) {
-            if (!schema.required) {
-              schema.required = [];
-            }
-
-            const isRequired = schema.required.includes(fieldName);
-
-            if (isRequired) {
-              schema.required = schema.required.filter(
-                (field: string) => field !== fieldName,
-              );
-            } else {
-              schema.required.push(fieldName);
-            }
-
-            return true;
-          }
-
-          if (
-            toggleRequiredByUniqueId(
-              schema.properties[key],
-              uniqueId,
-              fieldName,
-            )
-          ) {
-            return true;
-          }
-        }
-      }
-
-      (['allOf', 'oneOf', 'anyOf'] as const).forEach((compositeKey) => {
-        if (schema[compositeKey] && Array.isArray(schema[compositeKey])) {
-          schema[compositeKey].forEach((subSchema: SchemaObject) =>
-            toggleRequiredByUniqueId(subSchema, uniqueId, fieldName),
-          );
-        }
-      });
-
-      if (schema.additionalProperties) {
-        toggleRequiredByUniqueId(
-          schema.additionalProperties,
-          uniqueId,
-          fieldName,
-        );
-      }
-
-      if (schema.items) {
-        if (Array.isArray(schema.items)) {
-          schema.items.forEach((item: SchemaObject) =>
-            toggleRequiredByUniqueId(item, uniqueId, fieldName),
-          );
-        } else {
-          toggleRequiredByUniqueId(schema.items, uniqueId, fieldName);
-        }
-      }
-
-      return false;
-    };
-
-    const fieldName = rowData.name;
-    const isUpdated = toggleRequiredByUniqueId(
-      this.selectedSchema,
-      rowData.uniqueId,
-      fieldName!,
-    );
-
-    if (isUpdated) {
-      this.deleteRowEvent.emit();
-    }
+    const isRequired = !!found.owner.required?.includes(found.key);
+    this.setRequired(found.owner, found.key, !isRequired);
+    this.deleteRowEvent.emit();
   }
 
   onBookClick(event: Event, rowData: SchemaRow): void {
@@ -1857,25 +1785,23 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
     ): boolean => {
       if (!schema || typeof schema !== 'object') return false;
 
-      if (schema.properties) {
-        for (const key in schema.properties) {
-          if (schema.properties[key][`x-${this.nameOfId}`]?.id === uniqueId) {
-            delete schema.properties[key];
-            return true;
-          } else if (deleteFieldByUniqueId(schema.properties[key], uniqueId)) {
-            return true;
-          }
-        }
+      for (const property of Object.values(schema.properties ?? {})) {
+        if (deleteFieldByUniqueId(property, uniqueId)) return true;
       }
 
-      (['allOf', 'oneOf', 'anyOf'] as const).forEach((compositeKey) => {
-        if (schema[compositeKey] && Array.isArray(schema[compositeKey])) {
-          schema[compositeKey] = schema[compositeKey].filter(
-            (subSchema: SchemaObject) =>
-              subSchema[`x-${this.nameOfId}`]?.id !== uniqueId,
-          );
+      for (const compositeKey of ['allOf', 'oneOf', 'anyOf'] as const) {
+        const members = schema[compositeKey];
+        if (!Array.isArray(members)) continue;
+
+        const kept = members.filter(
+          (member: SchemaObject) =>
+            member[`x-${this.nameOfId}`]?.id !== uniqueId,
+        );
+        if (kept.length < members.length) {
+          schema[compositeKey] = kept;
+          return true;
         }
-      });
+      }
 
       if (schema.additionalProperties) {
         if (
@@ -1900,10 +1826,14 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
       return false;
     };
 
-    const deleted = deleteFieldByUniqueId(
-      this.selectedSchema,
-      rowData.uniqueId,
-    );
+    const found = this.findProperty(this.selectedSchema, rowData.uniqueId);
+    if (found) {
+      delete found.owner.properties![found.key];
+      this.setRequired(found.owner, found.key, false);
+    }
+    const deleted =
+      !!found ||
+      deleteFieldByUniqueId(this.selectedSchema, rowData.uniqueId);
 
     if (deleted) {
       this.deleteRowEvent.emit();

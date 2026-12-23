@@ -201,6 +201,7 @@
     "DICTIONARY": "Wörterbuch"
   },
   "SCHEMA_TABS": {
+    "NAME_REFUSED": "Dieser Eigenschaftsname kann nicht verwendet werden",
     "NAME": "Name",
     "TYPE": "Typ",
     "REQUIRED": "Pflichtfeld",
