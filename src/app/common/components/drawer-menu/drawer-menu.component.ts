@@ -1077,6 +1077,7 @@ export class DrawerMenuComponent implements OnInit {
     this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
 
     this.initializeComponentState();
+    this.followRename('path', this.selectedPathName, this.newPathNameInput);
 
     this.renamePathDialogVisible = false;
 
@@ -1510,9 +1511,15 @@ export class DrawerMenuComponent implements OnInit {
 
     this.renameModelDialogVisible = false;
 
-    // Staying on the old name would write the model back under it.
-    if (this.router.url === `/schemas/${encodeURIComponent(oldName)}`) {
-      this.router.navigate(['/schemas', newName]);
+    this.followRename('schemas', oldName, newName);
+  }
+
+  // Staying on the old name would lose the edits, or write them back under it.
+  private followRename(page: string, oldName: string, newName: string): void {
+    const { primary } = this.router.parseUrl(this.router.url).root.children;
+    const [open, name, ...rest] = primary?.segments.map((s) => s.path) ?? [];
+    if (open === page && name === oldName) {
+      this.router.navigate(['/' + page, newName, ...rest]);
     }
   }
 
