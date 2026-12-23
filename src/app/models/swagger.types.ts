@@ -148,6 +148,7 @@ export interface SecurityScheme {
   name?: string;
   in?: string;
   scheme?: string;
+  bearerFormat?: string;
   openIdConnectUrl?: string;
   flows?: Record<string, OAuthFlow>;
 }

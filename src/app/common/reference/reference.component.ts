@@ -60,6 +60,13 @@ function emptyFlow(
   return { ...flow, scopes };
 }
 
+const FIELDS_OF_TYPE: Record<string, (keyof SecurityScheme)[]> = {
+  apiKey: ['name', 'in'],
+  http: ['scheme', 'bearerFormat'],
+  oauth2: ['flows'],
+  openIdConnect: ['openIdConnectUrl'],
+};
+
 @Component({
   selector: 'app-reference',
   imports: [
@@ -626,10 +633,14 @@ export class ReferenceComponent implements OnInit {
   }
 
   setSecuritySchemeType(key: string, value: string): void {
-    if (this.securitySchemes[key]) {
-      this.securitySchemes[key].type = value;
-      this.onReferenceChange(null);
-    }
+    const scheme = this.securitySchemes[key];
+    if (!scheme || scheme.type === value) return;
+
+    scheme.type = value;
+    Object.entries(FIELDS_OF_TYPE).forEach(([type, fields]) => {
+      if (type !== value) fields.forEach((field) => delete scheme[field]);
+    });
+    this.onReferenceChange(null);
   }
 
   getSecuritySchemeType(key: string): string {
