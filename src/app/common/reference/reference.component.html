@@ -497,7 +497,7 @@
         <p-floatlabel variant="on" class="w-full md:flex-1">
           <input
             pInputText
-            [ngModel]="securitySchemes[key].openIdConnectUrl"
+            [(ngModel)]="securitySchemes[key].openIdConnectUrl"
             (blur)="onReferenceChange($event)"
             (keydown.enter)="onReferenceChange($event)"
           />
