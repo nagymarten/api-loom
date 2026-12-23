@@ -41,7 +41,6 @@ import { SchemaTabsComponent } from '../../components/schema-tabs/schema-tabs.co
 import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { ApiDataService } from '../../../services/api-data.service';
 import { MenuModule } from 'primeng/menu';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import {
   ExtendedSwaggerSpec,
   ResponseObject,
@@ -89,7 +88,6 @@ import {
     DividerModule,
     SchemaTabsComponent,
     MenuModule,
-    ConfirmDialogModule,
   ],
   templateUrl: './responses.component.html',
   styleUrls: ['./responses.component.css'],
