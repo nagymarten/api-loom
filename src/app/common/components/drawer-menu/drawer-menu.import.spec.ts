@@ -57,6 +57,23 @@ describe('DrawerMenuComponent import', () => {
     expect(stored()['shop (2)'].info!.title).toBe('second');
   });
 
+  it('keeps unquoted YAML versions as written, and other numbers as numbers', async () => {
+    const file = (version: string) =>
+      [
+        'swagger: 2.0',
+        `info: { title: t, version: ${version} }`,
+        'paths: {}',
+        'x-limit: 0.50',
+      ].join('\n');
+    await upload('plain.yaml', file('1.10'));
+    await upload('tagged.yaml', file('!!float 1.5'));
+
+    const { swagger, info } = stored()['plain'];
+    expect([swagger, info!.version]).toEqual(['2.0', '1.10']);
+    expect(JSON.stringify(stored()['plain'])).toContain('"x-limit":0.5');
+    expect(stored()['tagged'].info!.version).toBe('1.5');
+  });
+
   it('keeps YAML dates as written and still merges keys', async () => {
     await upload(
       'dated.yaml',

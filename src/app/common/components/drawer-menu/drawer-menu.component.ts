@@ -55,14 +55,38 @@ type NewSpecDocument = Omit<ExtendedSwaggerSpec, 'paths'> & {
 };
 
 // The default schema turns an unquoted date into a Date; merge keys (<<) still have to work.
-const SPEC_YAML = yaml.CORE_SCHEMA.extend({
+const MERGE_KEYS = {
   implicit: [
     new yaml.Type('tag:yaml.org,2002:merge', {
       kind: 'scalar',
       resolve: (data) => data === '<<',
     }),
   ],
-});
+};
+const SPEC_YAML = yaml.CORE_SCHEMA.extend(MERGE_KEYS);
+const TEXT_YAML = yaml.FAILSAFE_SCHEMA.extend(MERGE_KEYS);
+
+/** Loads a YAML document, keeping an unquoted version such as 1.10 as it is written. */
+function loadYaml(content: string): ExtendedSwaggerSpec {
+  const spec = yaml.load(content, { schema: SPEC_YAML }) as ExtendedSwaggerSpec;
+  let text: ExtendedSwaggerSpec | undefined;
+  try {
+    text = yaml.load(content, { schema: TEXT_YAML }) as ExtendedSwaggerSpec;
+  } catch {
+    // An explicit tag such as !!int is unknown to the text schema.
+  }
+
+  const keepText = (key: string, from?: object, to?: object) => {
+    const target = to as Record<string, unknown> | undefined;
+    if (typeof target?.[key] !== 'number') return;
+    const written = (from as Record<string, unknown> | undefined)?.[key];
+    target[key] = String(written ?? target[key]);
+  };
+  keepText('swagger', text, spec);
+  keepText('openapi', text, spec);
+  keepText('version', text?.info, spec?.info);
+  return spec;
+}
 
 @Component({
   selector: 'app-drawer-menu',
@@ -610,7 +634,7 @@ export class DrawerMenuComponent implements OnInit {
       return JSON.parse(content);
     }
     if (fileType !== 'json' && /\.ya?ml$/i.test(fileName)) {
-      return yaml.load(content, { schema: SPEC_YAML }) as ExtendedSwaggerSpec;
+      return loadYaml(content);
     }
     throw new Error(`Unsupported file type: ${fileName}.`);
   }
