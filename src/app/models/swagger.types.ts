@@ -169,6 +169,8 @@ export interface OpenAPIComponents {
   requestBodies?: Record<string, RequestBodyObject>;
   headers?: Record<string, HeaderObject>;
   securitySchemes?: Record<string, SecurityScheme>;
+  callbacks?: Record<string, object>;
+  pathItems?: Record<string, object>;
 }
 
 export interface ExtendedSwaggerSpec {
