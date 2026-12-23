@@ -22,6 +22,7 @@ import {
   OAuthFlow,
   SecurityRequirement,
 } from '../../models/swagger.types';
+import { requirementsNaming } from '../utils/requirements';
 
 // An empty optional field is invalid or noise: write values, remove only what was cleared.
 function setOptional(target: object, key: string, value: unknown): void {
@@ -137,6 +138,7 @@ export class ReferenceComponent implements OnInit {
   selectedFlowsMap: Record<string, string[]> = {};
   editableScopes: Record<string, Record<string, Record<string, string>>> = {};
   selectedFlows: string[] = [];
+  schemeInUse: { key: string; places: string } | null = null;
 
   private apiDataService = inject(ApiDataService);
   private route = inject(ActivatedRoute);
@@ -225,6 +227,7 @@ export class ReferenceComponent implements OnInit {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
 
     this.selectedExtensions = swaggerSpec!;
+    this.schemeInUse = null;
 
     this.version = this.selectedExtensions.info?.version as string;
     this.title = this.selectedExtensions.info?.title || '';
@@ -654,7 +657,14 @@ export class ReferenceComponent implements OnInit {
     }
   }
 
+  // Editing the requirements could open a protected operation, so a used scheme stays.
   deleteSecurityScheme(key: string): void {
+    const places = requirementsNaming(this.selectedExtensions, key);
+    if (places.length > 0) {
+      this.schemeInUse = { key, places: places.join(', ') };
+      return;
+    }
+
     delete this.securitySchemes[key];
     this.onReferenceChange(null);
   }

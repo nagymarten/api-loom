@@ -210,6 +210,7 @@
     "GO_TO_REFERENCE": "Ugrás a hivatkozáshoz"
   },
   "REFERENCE": {
+    "SCHEME_IN_USE": "\"{{key}}\" nem lett törölve, mert még megköveteli: {{places}}. Előbb távolítsa el ezeket a követelményeket. A műveletek követelményei csak az exportált fájlban módosíthatók.",
     "TITLE": "Cím",
     "VERSION": "Verzió",
     "INTERNAL": "INTERNAL",
