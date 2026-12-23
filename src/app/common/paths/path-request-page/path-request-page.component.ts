@@ -356,7 +356,7 @@ export class PathRequestPageComponent implements OnInit, OnChanges, OnDestroy {
           }
         }
 
-        this.updateSwaggerSpec();
+        this.storeContent();
 
         this.messageService.add({
           severity: 'success',
@@ -371,6 +371,18 @@ export class PathRequestPageComponent implements OnInit, OnChanges, OnDestroy {
         });
       },
     });
+  }
+
+  // updateSwaggerSpec() saves nothing once no content type is selected.
+  private storeContent(): void {
+    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    const requestBody =
+      swaggerSpec?.paths?.[this.apiPath]?.[this.method]?.requestBody;
+    if (!swaggerSpec || !requestBody) return;
+
+    requestBody.content = this.requestBodyContent;
+    this.apiDataService.updateSwaggerSpec(swaggerSpec);
+    this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
   }
 
   get getApiDataService(): ApiDataService {
