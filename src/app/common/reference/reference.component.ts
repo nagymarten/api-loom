@@ -23,19 +23,6 @@ import {
   SecurityRequirement,
 } from '../../models/swagger.types';
 
-function renameKey<T>(
-  record: Record<string, T>,
-  oldKey: string,
-  newKey: string,
-): Record<string, T> {
-  return Object.fromEntries(
-    Object.entries(record).map(([key, value]) => [
-      key === oldKey ? newKey : key,
-      value,
-    ]),
-  );
-}
-
 @Component({
   selector: 'app-reference',
   imports: [
@@ -810,4 +797,17 @@ export class ReferenceComponent implements OnInit {
 
     this.onReferenceChange(null);
   }
+}
+
+function renameKey<T>(
+  record: Record<string, T>,
+  oldKey: string,
+  newKey: string,
+): Record<string, T> {
+  return Object.fromEntries(
+    Object.entries(record).map(([key, value]) => [
+      key === oldKey ? newKey : key,
+      value,
+    ]),
+  );
 }
