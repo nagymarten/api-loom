@@ -594,7 +594,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
         } else {
           console.log('selectedCol.type', selectedCol);
           this.selectedType = {
-            name: (selectedCol.type as string).toLowerCase(),
+            name: ((selectedCol.type as string) ?? '').toLowerCase(),
           };
         }
       }

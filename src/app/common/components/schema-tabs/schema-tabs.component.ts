@@ -547,26 +547,28 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
         if (subSchema?.$ref) {
           const refSchemaName = this.extractSchemaNameFromRef(subSchema.$ref);
 
+          const referencedSchema = this.getSchemaByRef(subSchema.$ref);
+          const childNode: TreeNode = {
+            label: refSchemaName,
+            data: {
+              name: refSchemaName,
+              description: referencedSchema?.description || '',
+              type: this.formatType(referencedSchema?.type || ''),
+              showReferenceButton: true,
+              editDisabled: true,
+              childOfSchema: true,
+              uniqueId: subSchema[`x-${this.nameOfId}`]?.id || 'no-id',
+            },
+            children: [],
+            parent: rootNode,
+          };
+          rootNode.children!.push(childNode);
+
+          // Each model is expanded once, so that cycles end.
           if (!resolvedRefs.has(refSchemaName)) {
             resolvedRefs.add(refSchemaName);
-            const referencedSchema = this.getSchemaByRef(subSchema.$ref);
 
             if (referencedSchema) {
-              const childNode: TreeNode = {
-                label: refSchemaName,
-                data: {
-                  name: refSchemaName,
-                  description: referencedSchema.description || '',
-                  type: this.formatType(referencedSchema.type || ''),
-                  showReferenceButton: true,
-                  editDisabled: true,
-                  childOfSchema: true,
-                  uniqueId: subSchema[`x-${this.nameOfId}`]?.id || 'no-id',
-                },
-                children: [],
-                parent: rootNode,
-              };
-
               const resolvedChildren = this.schemaToTreeNode(
                 referencedSchema,
                 null,
@@ -578,8 +580,6 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
                 referenceChildren(resolvedChild);
                 childNode.children!.push(resolvedChild);
               });
-
-              rootNode.children!.push(childNode);
             }
           }
         } else if (subSchema?.items) {
@@ -896,6 +896,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
             children: [],
             parent: rootNode,
           };
+          rootNode.children!.push(childNode);
 
           if (!resolvedRefs.has(refSchemaName)) {
             resolvedRefs.add(refSchemaName);
@@ -913,8 +914,6 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
                 referenceChildren(resolvedChild);
                 childNode.children!.push(resolvedChild);
               });
-
-              rootNode.children!.push(childNode);
             }
           }
         } else if (property?.allOf || property?.oneOf || property?.anyOf) {
@@ -1219,7 +1218,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
           }
 
           rootNode.children!.push(childNode);
-        } else if (this.isValidType(property?.type)) {
+        } else {
           this.modifyExtensions(property);
 
           if (
