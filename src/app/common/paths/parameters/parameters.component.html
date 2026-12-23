@@ -54,7 +54,7 @@
         (ngModelChange)="emitParametersUpdate()"
       ></p-select>
       <p-select
-        *ngIf="specVersion === '3.0.0' || specVersion === '3.1.0'"
+        *ngIf="specVersion !== '2.0' && headerParam.schema"
         [options]="types"
         [(ngModel)]="headerParam.schema!.type"
         optionLabel="name"
@@ -94,6 +94,7 @@
           [severity]="headerParam.required ? 'danger' : undefined"
         ></p-button>
         <p-button
+          *ngIf="specVersion === '2.0' || headerParam.schema"
           icon="pi pi-list"
           class="icon-btn"
           [rounded]="true"
@@ -175,11 +176,7 @@
       ></p-select>
 
       <p-select
-        *ngIf="
-          specVersion === '3.0.0' ||
-          specVersion === '3.1.0' ||
-          specVersion === '3.0'
-        "
+        *ngIf="specVersion !== '2.0' && queryParam.schema"
         [options]="types"
         [(ngModel)]="queryParam.schema!.type"
         optionLabel="name"
@@ -218,6 +215,7 @@
           [severity]="queryParam.required ? 'danger' : undefined"
         ></p-button>
         <p-button
+          *ngIf="specVersion === '2.0' || queryParam.schema"
           icon="pi pi-list"
           class="icon-btn"
           [rounded]="true"
@@ -296,6 +294,7 @@
       </p-floatlabel>
 
       <p-select
+        *ngIf="cookieParam.schema"
         [options]="types"
         [(ngModel)]="cookieParam.schema!.type"
         optionLabel="name"
@@ -335,6 +334,7 @@
           (click)="requiredToggle(cookieParam)"
         ></p-button>
         <p-button
+          *ngIf="cookieParam.schema"
           icon="pi pi-list"
           class="icon-btn"
           [rounded]="true"
