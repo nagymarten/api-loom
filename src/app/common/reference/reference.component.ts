@@ -22,7 +22,7 @@ import {
   OAuthFlow,
   SecurityRequirement,
 } from '../../models/swagger.types';
-import { requirementsNaming } from '../utils/requirements';
+import { operationsIn, requirementsNaming } from '../utils/requirements';
 
 // An empty optional field is invalid or noise: write values, remove only what was cleared.
 function setOptional(target: object, key: string, value: unknown): void {
@@ -619,9 +619,10 @@ export class ReferenceComponent implements OnInit {
     const spec = this.selectedExtensions;
     const owners: { security?: SecurityRequirement[] }[] = [
       spec,
-      ...Object.values(spec.paths ?? {}).flatMap(
-        (path) => Object.values(path) as { security?: SecurityRequirement[] }[],
-      ),
+      ...operationsIn(spec.paths),
+      ...operationsIn(spec.webhooks),
+      ...operationsIn(spec.components?.pathItems),
+      ...Object.values(spec.components?.callbacks ?? {}).flatMap(operationsIn),
     ];
 
     owners.forEach((owner) => {
