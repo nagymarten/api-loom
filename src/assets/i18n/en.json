@@ -10,6 +10,7 @@
     "WARNING": "Warning",
     "SUCCESS": "Success",
     "ERROR": "Error",
+    "IMPORT_FAILED": "Could not import the file",
     "PATH_EXISTS": "A path with this key already exists",
     "PATH_EMPTY": "Path name cannot be empty",
     "METHOD_ALREADY_EXISTS": "Method already exists for path",

@@ -54,6 +54,16 @@ type NewSpecDocument = Omit<ExtendedSwaggerSpec, 'paths'> & {
   paths: Record<string, object>;
 };
 
+// The default schema turns an unquoted date into a Date; merge keys (<<) still have to work.
+const SPEC_YAML = yaml.CORE_SCHEMA.extend({
+  implicit: [
+    new yaml.Type('tag:yaml.org,2002:merge', {
+      kind: 'scalar',
+      resolve: (data) => data === '<<',
+    }),
+  ],
+});
+
 @Component({
   selector: 'app-drawer-menu',
   imports: [
@@ -550,50 +560,40 @@ export class DrawerMenuComponent implements OnInit {
         reader.onload = () => {
           try {
             const fileContent = reader.result as string;
-            let parsedContent: ExtendedSwaggerSpec | undefined;
             const normalizedFileName = file.name.replace(
               /\.(json|yaml|yml)$/i,
               '',
             );
-
-            if (
-              (!fileType || fileType === 'json') &&
-              file.name.endsWith('.json')
-            ) {
-              parsedContent = JSON.parse(fileContent);
-            } else if (
-              (!fileType || fileType === 'yaml') &&
-              (file.name.endsWith('.yaml') || file.name.endsWith('.yml'))
-            ) {
-              parsedContent = yaml.load(fileContent) as ExtendedSwaggerSpec;
-            } else {
-              return;
-            }
+            const parsedContent = this.parseSpecFile(
+              file.name,
+              fileContent,
+              fileType,
+            );
 
             if (
               !parsedContent ||
               (!parsedContent.swagger && !parsedContent.openapi) ||
               !parsedContent.info ||
-              !parsedContent.paths
+              !this.hasSpecContent(parsedContent)
             ) {
               throw new Error(
                 `Invalid Swagger/OpenAPI file: Missing required fields in ${file.name}.`,
               );
             }
+            parsedContent.paths ??= {};
 
-            this.apiDataService.storeSwaggerSpec(
-              normalizedFileName,
-              parsedContent,
-            );
-
-            this.apiDataService.saveSwaggerToDatabase(
-              normalizedFileName,
-              parsedContent,
-            );
+            const key = this.unusedSpecKey(normalizedFileName);
+            this.apiDataService.storeSwaggerSpec(key, parsedContent);
+            this.apiDataService.saveSwaggerToDatabase(key, parsedContent);
 
             this.initializeComponentState();
           } catch (error) {
             console.error(`Error processing file ${file.name}:`, error);
+            this.messageService.add({
+              severity: 'error',
+              summary: this.translate.instant('TOAST.ERROR'),
+              detail: `${this.translate.instant('TOAST.IMPORT_FAILED')}: ${file.name}`,
+            });
           }
         };
 
@@ -602,6 +602,35 @@ export class DrawerMenuComponent implements OnInit {
 
       (event.target as HTMLInputElement).value = '';
     }
+  }
+
+  private parseSpecFile(
+    fileName: string,
+    content: string,
+    fileType?: string,
+  ): ExtendedSwaggerSpec {
+    if (fileType !== 'yaml' && /\.json$/i.test(fileName)) {
+      return JSON.parse(content);
+    }
+    if (fileType !== 'json' && /\.ya?ml$/i.test(fileName)) {
+      return yaml.load(content, { schema: SPEC_YAML }) as ExtendedSwaggerSpec;
+    }
+    throw new Error(`Unsupported file type: ${fileName}.`);
+  }
+
+  private hasSpecContent(spec: ExtendedSwaggerSpec): boolean {
+    if (spec.paths) return true;
+    return (
+      String(spec.openapi).startsWith('3.1') &&
+      !!(spec.webhooks || spec.components)
+    );
+  }
+
+  private unusedSpecKey(name: string): string {
+    const taken = Object.keys(this.apiDataService.getAllSwaggerSpecs());
+    let key = name;
+    for (let i = 2; taken.includes(key); i++) key = `${name} (${i})`;
+    return key;
   }
 
   createNewPath(): void {

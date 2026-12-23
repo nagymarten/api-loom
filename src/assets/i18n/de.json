@@ -10,6 +10,7 @@
     "WARNING": "Warnung",
     "SUCCESS": "Erfolg",
     "ERROR": "Fehler",
+    "IMPORT_FAILED": "Die Datei konnte nicht importiert werden",
     "PATH_EXISTS": "Ein Pfad mit diesem Schlüssel existiert bereits",
     "PATH_EMPTY": "Pfadname darf nicht leer sein",
     "METHOD_ALREADY_EXISTS": "Die Methode existiert bereits für den Pfad.",
