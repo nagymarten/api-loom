@@ -14,11 +14,30 @@ import { ButtonModule } from 'primeng/button';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { ToastModule } from 'primeng/toast';
 import { RippleModule } from 'primeng/ripple';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ListboxModule } from 'primeng/listbox';
 import { FloatLabel } from 'primeng/floatlabel';
 import { TooltipModule } from 'primeng/tooltip';
 import { TextareaModule } from 'primeng/textarea';
+
+function asJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+// The field shows strings without quotes, so the old value decides what "1.1" or "true" means.
+function readValue(text: string, before: unknown): unknown {
+  const value = asJson(text);
+  if (value === undefined) return text;
+  if (typeof value === 'object' && value !== null) return value;
+  if (typeof before === 'string' && asJson(before) !== undefined) return text;
+
+  const losesDigits = typeof value === 'number' && String(value) !== text;
+  return losesDigits && typeof before !== 'number' ? text : value;
+}
 
 @Component({
   selector: 'app-schema-extensions',
@@ -57,6 +76,7 @@ export class SchemaExtensionsComponent implements OnChanges {
   constructor(
     private clipboard: Clipboard,
     private toastMessageService: MessageService,
+    private translate: TranslateService,
   ) {}
 
   // Reading must not emit: the parent's save replaces the input, which reads again.
@@ -101,11 +121,7 @@ export class SchemaExtensionsComponent implements OnChanges {
     let extensionString = '';
 
     if (typeof extensionValue === 'object' && extensionValue !== null) {
-      if (Object.keys(extensionValue).length === 1 && 'id' in extensionValue) {
-        extensionString = `id: '${extensionValue['id']}'`;
-      } else {
-        extensionString = JSON.stringify(extensionValue, null, 2);
-      }
+      extensionString = JSON.stringify(extensionValue, null, 2);
     } else if (typeof extensionValue === 'string') {
       extensionString = extensionValue.trim();
     } else if (extensionValue !== undefined) {
@@ -137,8 +153,19 @@ export class SchemaExtensionsComponent implements OnChanges {
       : name.startsWith('x-')
         ? name
         : `x-${name}`;
+    const before = schema[selected.fullKey];
     const value =
-      text === this.shownText ? schema[selected.fullKey] : text.trim();
+      text === this.shownText ? before : readValue(text.trim(), before);
+
+    const broken = typeof value === 'string' && /^[{[]/.test(value);
+    if (broken && before instanceof Object) {
+      this.toastMessageService.add({
+        severity: 'warn',
+        summary: this.translate.instant('TOAST.WARNING'),
+        detail: this.translate.instant('SCHEMAS.EXTENSIONS.INVALID_JSON'),
+      });
+      return;
+    }
 
     if (newKey !== selected.fullKey) delete schema[selected.fullKey];
     schema[newKey] = value;
