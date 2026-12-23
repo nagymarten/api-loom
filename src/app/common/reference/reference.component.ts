@@ -22,6 +22,7 @@ import {
   OAuthFlow,
   SecurityRequirement,
 } from '../../models/swagger.types';
+import { requirementsNaming } from '../utils/requirements';
 
 // An empty optional field is invalid or noise: write values, remove only what was cleared.
 function setOptional(target: object, key: string, value: unknown): void {
@@ -44,23 +45,6 @@ function setOptionalGroup(
 
   if (Object.keys(next).length > 0) fields[key] = next;
   else if (before && Object.keys(before).length > 0) delete fields[key];
-}
-
-// Where the scheme is required: the document, its operations, webhooks or callbacks.
-function requirementsNaming(
-  node: unknown,
-  key: string,
-  at: string[] = [],
-): string[] {
-  if (!node || typeof node !== 'object') return [];
-  return Object.entries(node).flatMap(([name, value]) => {
-    const here = [...at, name];
-    return name === 'security' &&
-      Array.isArray(value) &&
-      value.some((requirement) => Object.hasOwn(requirement ?? {}, key))
-      ? [here.join(' › ')]
-      : requirementsNaming(value, key, here);
-  });
 }
 
 @Component({
