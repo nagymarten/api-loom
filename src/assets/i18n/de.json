@@ -13,6 +13,7 @@
     "IMPORT_FAILED": "Die Datei konnte nicht importiert werden",
     "PATH_EXISTS": "Ein Pfad mit diesem Schlüssel existiert bereits",
     "PATH_EMPTY": "Pfadname darf nicht leer sein",
+    "PATH_SLASH": "Ein Pfad muss mit / beginnen",
     "METHOD_ALREADY_EXISTS": "Die Methode existiert bereits für den Pfad.",
     "MODEL_ADDED": "Das Modell wurde erfolgreich hinzugefügt.",
     "PATH_ADDED": "Pfad wurde erfolgreich hinzugefügt.",

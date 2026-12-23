@@ -792,71 +792,62 @@ export class DrawerMenuComponent implements OnInit {
       return;
     }
 
-    if (!this.paths) {
-      this.paths = {};
+    if (!newPathKey.startsWith('/')) {
+      this.warnPathSlash();
+      return;
     }
 
-    this.paths[newPathKey] = [
-      {
-        method: 'get',
+    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    if (!swaggerSpec?.paths) {
+      console.error('No paths found in Swagger spec.');
+      return;
+    }
+
+    if (swaggerSpec.paths[newPathKey]) {
+      this.translate.get('TOAST.PATH_EXISTS').subscribe((translatedMessage) => {
+        this.messageService.add({
+          severity: 'warn',
+          summary: this.translate.instant('TOAST.WARNING'),
+          detail: `${translatedMessage}: ${newPathKey}`,
+          life: 4000,
+        });
+      });
+      return;
+    }
+
+    swaggerSpec.paths[newPathKey] = {
+      get: {
         summary: `Default GET operation for ${newPathKey}`,
         description: `Auto-generated GET operation for ${newPathKey}.`,
         responses: {
           200: {
             description: 'Successful response',
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  properties: {
-                    message: { type: 'string', example: 'Success' },
-                  },
-                },
-              },
-            },
           },
         },
       },
-    ];
+    };
 
-    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
-    if (swaggerSpec?.paths) {
-      if (swaggerSpec.paths[newPathKey]) {
-        this.translate
-          .get('TOAST.PATH_EXISTS')
-          .subscribe((translatedMessage) => {
-            this.messageService.add({
-              severity: 'warn',
-              summary: this.translate.instant('TOAST.WARNING'),
-              detail: `${translatedMessage}: ${newPathKey}`,
-              life: 4000,
-            });
-          });
-      } else {
-        swaggerSpec.paths[newPathKey] = {
-          get: {
-            summary: `Default GET operation for ${newPathKey}`,
-            description: `Auto-generated GET operation for ${newPathKey}.`,
-            responses: {},
-          },
-        };
+    this.apiDataService.updateSwaggerSpec(swaggerSpec);
+    this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
+    this.newPathName = '';
+    this.visibleAddPath = false;
+    this.paths = this.getPaths(swaggerSpec);
 
-        this.apiDataService.updateSwaggerSpec(swaggerSpec);
-        this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
-        this.newPathName = '';
-        this.visibleAddPath = false;
-        this.paths = { ...this.paths };
-      }
+    this.messageService.add({
+      severity: 'success',
+      summary: this.translate.instant('TOAST.SUCCESS'),
+      detail: this.translate.instant('TOAST.PATH_ADDED'),
+      life: 3000,
+    });
+  }
 
-      this.messageService.add({
-        severity: 'success',
-        summary: this.translate.instant('TOAST.SUCCESS'),
-        detail: this.translate.instant('TOAST.PATH_ADDED'),
-        life: 3000,
-      });
-    } else {
-      console.error('No schemas found in Swagger spec.');
-    }
+  private warnPathSlash(): void {
+    this.messageService.add({
+      severity: 'warn',
+      summary: this.translate.instant('TOAST.WARNING'),
+      detail: this.translate.instant('TOAST.PATH_SLASH'),
+      life: 4000,
+    });
   }
 
   saveNewModel(): void {
@@ -1064,6 +1055,11 @@ export class DrawerMenuComponent implements OnInit {
         summary: 'Error',
         detail: this.translate.instant('SIDEBAR.PATHS.TOAST.NOT_FOUND'),
       });
+      return;
+    }
+
+    if (!this.newPathNameInput.startsWith('/')) {
+      this.warnPathSlash();
       return;
     }
 

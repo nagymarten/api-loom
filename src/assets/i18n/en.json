@@ -13,6 +13,7 @@
     "IMPORT_FAILED": "Could not import the file",
     "PATH_EXISTS": "A path with this key already exists",
     "PATH_EMPTY": "Path name cannot be empty",
+    "PATH_SLASH": "A path must start with /",
     "METHOD_ALREADY_EXISTS": "Method already exists for path",
     "MODEL_ADDED": "Model has been successfully added.",
     "PATH_ADDED": "Path has been successfully added.",

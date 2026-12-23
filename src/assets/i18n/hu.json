@@ -13,6 +13,7 @@
     "IMPORT_FAILED": "A fájlt nem sikerült importálni",
     "PATH_EXISTS": "Ilyen kulccsal már létezik egy útvonal",
     "PATH_EMPTY": "Az útvonal neve nem lehet üres",
+    "PATH_SLASH": "Az útvonalnak / jellel kell kezdődnie",
     "METHOD_ALREADY_EXISTS": "A metódus már létezik az útvonalhoz.",
     "MODEL_ADDED": "A modell sikeresen hozzáadva.",
     "PATH_ADDED": "Az útvonal sikeresen hozzáadva.",
