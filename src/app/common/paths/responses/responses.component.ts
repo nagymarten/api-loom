@@ -323,13 +323,18 @@ export class ResponsesComponent implements OnInit, AfterViewInit {
         'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.ACCEPT',
       ),
       accept: () => {
+        const wasSelected = this.selectedContentType === contentType;
+
         delete this.requestBodyContent[contentType];
         this.requestBodyContentAsArray = this.requestBodyContentAsArray.filter(
           (item) => item.contentType !== contentType,
         );
 
         this.initializeFilteredMenuItems();
-        this.updateSwaggerSpec();
+        if (wasSelected) {
+          this.selectContentType(Object.keys(this.requestBodyContent)[0] ?? '');
+        }
+        this.storeContent();
 
         this.messageService.add({
           severity: 'success',
@@ -388,6 +393,10 @@ export class ResponsesComponent implements OnInit, AfterViewInit {
 
   private initializeMenuItems(): void {
     this.menuItems = [
+      {
+        label: 'application/json',
+        command: () => this.onSelect('application/json'),
+      },
       {
         label: 'application/xml',
         command: () => this.onSelect('application/xml'),
@@ -632,7 +641,10 @@ export class ResponsesComponent implements OnInit, AfterViewInit {
       console.warn('❌ No selected schema or content type to update.');
       return;
     }
+    this.storeContent();
+  }
 
+  private storeContent(): void {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
 
     if (this.selectedStatus) {
