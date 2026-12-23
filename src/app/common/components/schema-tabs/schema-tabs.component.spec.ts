@@ -105,6 +105,66 @@ describe('SchemaTabsComponent property edits', () => {
     expect(saved).toHaveBeenCalledTimes(2);
   });
 
+  describe('adding a property', () => {
+    const add = (value: SchemaObject) => {
+      component.selectedSchema = {
+        ...structuredClone(value),
+        ...id('root'),
+      } as SchemaObject;
+      component.fetchModelDetails();
+      component.handleAddScheme({} as Event, row('root'));
+      return JSON.parse(
+        JSON.stringify(component.selectedSchema, (key, part) =>
+          key === 'x-myappika' ? undefined : part,
+        ),
+      );
+    };
+    const text = { type: 'string' };
+
+    it('leaves additionalProperties as it is', () => {
+      const open = { additionalProperties: true as unknown as SchemaObject };
+
+      expect(add({ type: 'object', properties: { a: text }, ...open })).toEqual({
+        type: 'object',
+        properties: { a: text, '': text },
+        ...open,
+      });
+      expect(add({ type: 'object', additionalProperties: text })).toEqual({
+        type: 'object',
+        properties: { '': text },
+        additionalProperties: text,
+      });
+    });
+
+    it('adds to the object that an array or a dictionary holds', () => {
+      const object = { type: 'object', properties: { a: text } };
+      const extended = { type: 'object', properties: { a: text, '': text } };
+
+      expect(add({ type: 'array', items: object })).toEqual({
+        type: 'array',
+        items: extended,
+      });
+      expect(add({ type: 'object', additionalProperties: object })).toEqual({
+        type: 'object',
+        additionalProperties: extended,
+      });
+    });
+
+    it('adds a member to a combined schema', () => {
+      expect(add({ oneOf: [text] })).toEqual({ oneOf: [text, text] });
+    });
+
+    it('keeps an added property that has no name yet', () => {
+      const unnamed = { type: 'integer' };
+
+      expect(add({ type: 'object', properties: { '': unnamed } })).toEqual({
+        type: 'object',
+        properties: { '': unnamed },
+      });
+      expect(saved).not.toHaveBeenCalled();
+    });
+  });
+
   it('saves the removal of an allOf member', () => {
     component.onDeleteClick(row('member'));
 

@@ -1852,131 +1852,29 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
 
   handleAddScheme(_event: Event, rowData: SchemaRow): void {
     this.selectedCol = this.findFieldInSchema(rowData, this.selectedSchema)!;
+    if (!this.selectedCol) return;
 
-    let addedToSchema = false;
-    let isComposite = false;
-    let uniqueId = 'no-id';
+    const target = this.objectToExtend(this.selectedCol);
+    const members = target.properties
+      ? undefined
+      : (target.allOf ?? target.anyOf ?? target.oneOf);
+    const isComposite = !!members;
+    const uniqueId = this.generateUniqueId();
+    const newProperty = {
+      type: 'string',
+      [`x-${this.nameOfId}`]: { id: uniqueId },
+    } as SchemaObject;
 
-    if (this.selectedCol) {
-      if (rowData.type === 'object' && !this.selectedCol.properties) {
-        this.selectedCol.properties = {};
-      }
-
-      if (rowData.type === 'array' && !this.selectedCol.items) {
-        this.selectedCol.items = {};
-      }
-
-      if (
-        rowData.type === 'dictionary' &&
-        !this.selectedCol.additionalProperties
-      ) {
-        this.selectedCol.additionalProperties = {};
-      }
-
-      const newProperty = {
-        type: 'string',
-        [`x-${this.nameOfId}`]: {
-          id: this.generateUniqueId(),
-        },
-      } as SchemaObject;
-
-      this.modifyExtensions(newProperty);
-      uniqueId = newProperty[`x-${this.nameOfId}`]?.id || 'no-id';
-
-      if (this.selectedCol.properties) {
-        const isDuplicate = Object.keys(this.selectedCol.properties).some(
-          (key) =>
-            this.selectedCol.properties![key][`x-${this.nameOfId}`]?.id ===
-            uniqueId,
-        );
-
-        if (!isDuplicate) {
-          this.selectedCol.properties[''] = newProperty;
-          addedToSchema = true;
-        } else {
-          console.warn('Property already exists in .properties. Skipping.');
-        }
-      }
-
-      (['allOf', 'anyOf', 'oneOf'] as const).forEach((composite) => {
-        if (
-          this.selectedCol[composite] &&
-          Array.isArray(this.selectedCol[composite])
-        ) {
-          const isDuplicate = this.selectedCol[composite].some(
-            (item) => item[`x-${this.nameOfId}`]?.id === uniqueId,
-          );
-
-          if (!isDuplicate) {
-            this.selectedCol[composite]!.push(newProperty);
-            addedToSchema = true;
-            isComposite = true;
-            this.fetchModelDetails();
-          } else {
-            console.warn(`Property already exists in ${composite}. Skipping.`);
-          }
-        }
-      });
-
-      if (this.selectedCol.items) {
-        const items = Array.isArray(this.selectedCol.items)
-          ? this.selectedCol.items
-          : [this.selectedCol.items];
-
-        const isDuplicate = items.some(
-          (item: SchemaObject) => item[`x-${this.nameOfId}`]?.id === uniqueId,
-        );
-
-        if (!isDuplicate) {
-          if (Array.isArray(this.selectedCol.items)) {
-            this.selectedCol.items.push(newProperty);
-          } else if (typeof this.selectedCol.items === 'object') {
-            this.selectedCol.items = [
-              this.selectedCol.items,
-              newProperty,
-            ] as unknown as SchemaObject;
-          } else {
-            this.selectedCol.items = newProperty;
-          }
-          addedToSchema = true;
-        } else {
-          console.warn('Property already exists in .items. Skipping.');
-        }
-      }
-
-      if (this.selectedCol.additionalProperties) {
-        const isDuplicate =
-          this.selectedCol.additionalProperties[`x-${this.nameOfId}`]?.id ===
-          uniqueId;
-
-        if (!isDuplicate) {
-          if (typeof this.selectedCol.additionalProperties === 'object') {
-            this.selectedCol.additionalProperties = {
-              ...this.selectedCol.additionalProperties,
-              ...newProperty,
-            };
-          } else {
-            this.selectedCol.additionalProperties = newProperty;
-          }
-          addedToSchema = true;
-        } else {
-          console.warn(
-            'Property already exists in .additionalProperties. Skipping.',
-          );
-        }
-      }
+    if (members) {
+      members.push(newProperty);
+      this.fetchModelDetails();
     } else {
-      console.warn(
-        'selectedCol does not have properties or valid structures to add a new field.',
-      );
+      const properties = (target.properties ??= {});
+      // The row that was added before still waits for its name.
+      if (Object.hasOwn(properties, '')) return;
+      properties[''] = newProperty;
     }
-
-    if (addedToSchema) {
-      this.deleteRowEvent.emit();
-    } else {
-      //TODO: Add toast
-      console.warn('No new property added. It already exists in the schema.');
-    }
+    this.deleteRowEvent.emit();
 
     const newSchemaNode: TreeNode = isComposite
       ? {
@@ -2041,6 +1939,19 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
     }
 
     this.jsonTree = [...this.jsonTree];
+  }
+
+  /** The object behind a row: for an array or a dictionary, the one that it holds. */
+  private objectToExtend(schema: SchemaObject): SchemaObject {
+    if (schema.properties || schema.allOf || schema.anyOf || schema.oneOf) {
+      return schema;
+    }
+    if (schema.items) return this.objectToExtend(schema.items);
+
+    const values = schema.additionalProperties;
+    const target =
+      typeof values === 'object' ? this.objectToExtend(values) : undefined;
+    return target?.properties ? target : schema;
   }
 
   findParentNode(tree: TreeNode[], uniqueId: string): TreeNode | null {
