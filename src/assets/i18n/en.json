@@ -210,6 +210,7 @@
     "GO_TO_REFERENCE": "Go to reference"
   },
   "REFERENCE": {
+    "SCHEME_IN_USE": "\"{{key}}\" was not deleted, it is still required by: {{places}}. Remove those requirements first. Operation requirements can only be changed in the exported file.",
     "TITLE": "Title",
     "VERSION": "Version",
     "INTERNAL": "INTERNAL",

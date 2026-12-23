@@ -46,6 +46,23 @@ function setOptionalGroup(
   else if (before && Object.keys(before).length > 0) delete fields[key];
 }
 
+// Where the scheme is required: the document, its operations, webhooks or callbacks.
+function requirementsNaming(
+  node: unknown,
+  key: string,
+  at: string[] = [],
+): string[] {
+  if (!node || typeof node !== 'object') return [];
+  return Object.entries(node).flatMap(([name, value]) => {
+    const here = [...at, name];
+    return name === 'security' &&
+      Array.isArray(value) &&
+      value.some((requirement) => Object.hasOwn(requirement ?? {}, key))
+      ? [here.join(' › ')]
+      : requirementsNaming(value, key, here);
+  });
+}
+
 @Component({
   selector: 'app-reference',
   imports: [
@@ -124,6 +141,7 @@ export class ReferenceComponent implements OnInit {
   selectedFlowsMap: Record<string, string[]> = {};
   editableScopes: Record<string, Record<string, Record<string, string>>> = {};
   selectedFlows: string[] = [];
+  schemeInUse: { key: string; places: string } | null = null;
 
   private apiDataService = inject(ApiDataService);
   private route = inject(ActivatedRoute);
@@ -218,6 +236,7 @@ export class ReferenceComponent implements OnInit {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
 
     this.selectedExtensions = swaggerSpec!;
+    this.schemeInUse = null;
 
     this.version = this.selectedExtensions.info?.version as string;
     this.title = this.selectedExtensions.info?.title || '';
@@ -655,7 +674,14 @@ export class ReferenceComponent implements OnInit {
     }
   }
 
+  // Editing the requirements could open a protected operation, so a used scheme stays.
   deleteSecurityScheme(key: string): void {
+    const places = requirementsNaming(this.selectedExtensions, key);
+    if (places.length > 0) {
+      this.schemeInUse = { key, places: places.join(', ') };
+      return;
+    }
+
     delete this.securitySchemes[key];
     this.onReferenceChange(null);
   }

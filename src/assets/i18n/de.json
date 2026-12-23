@@ -209,6 +209,7 @@
     "GO_TO_REFERENCE": "Zur Referenz gehen"
   },
   "REFERENCE": {
+    "SCHEME_IN_USE": "\"{{key}}\" wurde nicht gelöscht, es wird noch verlangt von: {{places}}. Entfernen Sie zuerst diese Anforderungen. Anforderungen von Operationen lassen sich nur in der exportierten Datei ändern.",
     "TITLE": "Titel",
     "VERSION": "Version",
     "INTERNAL": "INTERNAL",
