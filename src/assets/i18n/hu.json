@@ -10,6 +10,7 @@
     "WARNING": "Figyelmeztetés",
     "SUCCESS": "Siker",
     "ERROR": "Hiba",
+    "STORAGE_FULL": "Nincs mentve: a böngésző tárhelye megtelt. Exportáld ezt a dokumentumot, vagy törölj egyet, amelyre nincs szükséged.",
     "IMPORT_FAILED": "A fájlt nem sikerült importálni",
     "PATH_EXISTS": "Ilyen kulccsal már létezik egy útvonal",
     "PATH_EMPTY": "Az útvonal neve nem lehet üres",

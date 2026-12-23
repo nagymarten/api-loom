@@ -198,6 +198,7 @@ export class DrawerMenuComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     this.initLanguage();
     this.initUserProfile();
+    this.apiDataService.saveFailed$.subscribe(() => this.warnStorageFull());
 
     const saved = localStorage.getItem('theme');
     this.isDarkMode = saved === 'dark';
@@ -861,6 +862,15 @@ export class DrawerMenuComponent implements OnInit {
     });
   }
 
+  private warnStorageFull(): void {
+    this.messageService.add({
+      severity: 'error',
+      summary: this.translate.instant('TOAST.ERROR'),
+      detail: this.translate.instant('TOAST.STORAGE_FULL'),
+      life: 10000,
+    });
+  }
+
   private warnPathSlash(): void {
     this.messageService.add({
       severity: 'warn',
@@ -977,7 +987,7 @@ export class DrawerMenuComponent implements OnInit {
       return;
     }
 
-    this.createNewOpenApi(this.selectedVersion);
+    if (!this.createNewOpenApi(this.selectedVersion)) return;
     this.isAddNewRefDialogVisible = false;
 
     this.messageService.add({
@@ -1160,7 +1170,7 @@ export class DrawerMenuComponent implements OnInit {
     this.renameModelDialogVisible = true;
   }
 
-  createNewOpenApi(version: 'v3.1' | 'v3.0' | 'v2.0'): void {
+  createNewOpenApi(version: 'v3.1' | 'v3.0' | 'v2.0'): boolean {
     try {
       const info = { title: this.newOpenApiTitle, version: '1.0' };
       const userId = {
@@ -1230,8 +1240,10 @@ export class DrawerMenuComponent implements OnInit {
       );
 
       this.initializeComponentState();
+      return true;
     } catch (error) {
       console.error('Error creating new OpenAPI/Swagger document:', error);
+      return false;
     }
   }
 

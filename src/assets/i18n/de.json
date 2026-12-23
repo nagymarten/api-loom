@@ -10,6 +10,7 @@
     "WARNING": "Warnung",
     "SUCCESS": "Erfolg",
     "ERROR": "Fehler",
+    "STORAGE_FULL": "Nicht gespeichert: Der Speicher des Browsers ist voll. Exportiere dieses Dokument oder lösche eines, das du nicht brauchst.",
     "IMPORT_FAILED": "Die Datei konnte nicht importiert werden",
     "PATH_EXISTS": "Ein Pfad mit diesem Schlüssel existiert bereits",
     "PATH_EMPTY": "Pfadname darf nicht leer sein",

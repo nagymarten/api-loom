@@ -20,4 +20,41 @@ import { ApiDataService as StandaloneApiDataService } from './api-data.service.s
       expect(apiData.getSwaggerSpecByKey('Shop')!.paths).toEqual(paths);
     });
   });
+
+  describe(`a full storage (service ${index + 1})`, () => {
+    beforeEach(() => localStorage.clear());
+    afterEach(() => localStorage.clear());
+
+    it('keeps the stored document and reports the refused save', () => {
+      const apiData = new Service();
+      const stored = { openapi: '3.0.0', info: { title: 'Old' }, paths: {} };
+      apiData.storeSwaggerSpec('Shop', stored);
+      apiData.setSelectedSwaggerSpec('Shop');
+      let reported = 0;
+      apiData.saveFailed$.subscribe(() => reported++);
+      spyOn(Storage.prototype, 'setItem').and.throwError('QuotaExceededError');
+
+      expect(() =>
+        apiData.updateSwaggerSpec({ ...stored, info: { title: 'New' } }),
+      ).toThrowError();
+
+      expect(reported).toBe(1);
+      expect(apiData.getSwaggerSpecByKey('Shop')).toEqual(stored);
+    });
+
+    it('stores the document only once', () => {
+      const apiData = new Service();
+      const spec = { openapi: '3.0.0', paths: {} };
+      apiData.storeSwaggerSpec('Shop', spec);
+      apiData.setSelectedSwaggerSpec('Shop');
+
+      apiData.updateSwaggerSpec(spec);
+      apiData.saveSwaggerSpecToStorage(spec);
+
+      expect(Object.keys(localStorage).sort()).toEqual([
+        'selectedSwaggerKey',
+        'swaggerSpecs',
+      ]);
+    });
+  });
 });

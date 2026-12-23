@@ -50,6 +50,19 @@ describe('DrawerMenuComponent createNewOpenApi', () => {
     });
   }
 
+  it('reports success only for a document that was stored', () => {
+    const toasts: string[] = [];
+    const messages = TestBed.inject(MessageService);
+    messages.add = ({ severity }) => void toasts.push(severity!);
+    spyOn(Storage.prototype, 'setItem').and.throwError('QuotaExceededError');
+    component.isAddNewRefDialogVisible = true;
+
+    component.confirmCreateNewOpenApi();
+
+    expect(toasts).toEqual([]);
+    expect(component.isAddNewRefDialogVisible).toBeTrue();
+  });
+
   it('stores a Swagger 2.0 document for v2.0', () => {
     const spec = create('v2.0');
 
