@@ -182,6 +182,7 @@ export interface ExtendedSwaggerSpec {
   servers?: ServerObject[];
   paths: Record<string, PathItemObject>;
   components?: OpenAPIComponents;
+  webhooks?: Record<string, unknown>;
   definitions?: Record<string, SchemaObject>;
   parameters?: Record<string, ParameterObject>;
   responses?: Record<string, ResponseObject>;
