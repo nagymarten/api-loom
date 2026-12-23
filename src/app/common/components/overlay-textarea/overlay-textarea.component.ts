@@ -43,7 +43,11 @@ export class OverlayTextareaComponent {
 
   // PrimeNG emits onHide outside the zone, so the page would keep showing and editing old objects.
   onOverlayHide(): void {
-    this.selectedColumn!.description = this.text;
+    const column = this.selectedColumn!;
+    if (this.text === (column.description ?? '')) return;
+
+    if (this.text) column.description = this.text;
+    else delete column.description;
     this.zone.run(() => this.schemaUpdated.emit(this.selectedColumn));
   }
 
