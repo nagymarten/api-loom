@@ -1,0 +1,77 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import Keycloak from 'keycloak-js';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { DrawerMenuComponent } from './drawer-menu.component';
+import { ApiDataService } from '../../../services/api-data.service';
+
+describe('DrawerMenuComponent createNewOpenApi', () => {
+  let component: DrawerMenuComponent;
+  let apiData: ApiDataService;
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Keycloak, useValue: {} },
+        { provide: TranslateService, useValue: {} },
+        { provide: Router, useValue: {} },
+        { provide: MessageService, useValue: {} },
+        { provide: ConfirmationService, useValue: {} },
+      ],
+    });
+    apiData = TestBed.inject(ApiDataService);
+    component = TestBed.runInInjectionContext(() => new DrawerMenuComponent());
+    component.newOpenApiTitle = 'Shop';
+  });
+
+  afterEach(() => localStorage.clear());
+
+  const create = (version: 'v3.1' | 'v3.0' | 'v2.0') => {
+    component.createNewOpenApi(version);
+    return apiData.getSwaggerSpecByKey('Shop')!;
+  };
+
+  for (const [version, openapi] of [
+    ['v3.1', '3.1.0'],
+    ['v3.0', '3.0.0'],
+  ] as const) {
+    it(`stores an OpenAPI ${openapi} document for ${version}`, () => {
+      const spec = create(version);
+
+      expect(spec.openapi).toBe(openapi);
+      expect(spec.info?.title).toBe('Shop');
+      expect(spec.servers).toEqual([{ url: 'http://localhost:3000' }]);
+      expect(
+        spec.paths['/users/{userId}']['parameters'],
+      ).toEqual([jasmine.objectContaining({ schema: { type: 'integer' } })] as never);
+      expect(Object.keys(spec.components!.schemas!)).toEqual(['User']);
+    });
+  }
+
+  it('stores a Swagger 2.0 document for v2.0', () => {
+    const spec = create('v2.0');
+
+    expect(spec.swagger).toBe('2.0');
+    expect(spec.openapi).toBeUndefined();
+    expect(spec.info?.title).toBe('Shop');
+    expect(spec.host).toBe('localhost:3000');
+    expect(spec.schemes).toEqual(['http']);
+    expect(spec.paths['/users/{userId}']['parameters']).toEqual([
+      {
+        type: 'integer',
+        name: 'userId',
+        in: 'path',
+        required: true,
+        description: 'Id of an existing user.',
+      },
+    ] as never);
+    expect(spec.paths['/users/{userId}']['get'].responses).toEqual({
+      '200': { description: 'User Found' },
+    });
+    expect(Object.keys(spec.definitions!)).toEqual(['User']);
+    expect(spec.components).toBeUndefined();
+    expect(spec.servers).toBeUndefined();
+  });
+});

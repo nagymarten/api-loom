@@ -64,8 +64,8 @@ ng generate service service-name
     - `updateSwaggerSpec(spec)`: Updates spec in memory and storage
 
 ### Swagger/OpenAPI Handling
-- **Dual Version Support**: Handles both Swagger 2.0 (`definitions`) and OpenAPI 3.x (`components.schemas`)
-- **ExtendedSwaggerSpec Interface**: Custom type extending base Swagger spec with OpenAPI 3.x properties
+- **Dual Version Support**: Opens both Swagger 2.0 and OpenAPI 3.x, but the model list and schema views read only `components.schemas`, not the 2.0 `definitions`
+- **ExtendedSwaggerSpec Interface** (`models/swagger.types.ts`): the repo's own loose type for both versions; it extends no library type
 - **Version Detection**: Components check `spec.openapi` vs `spec.swagger` to determine structure
 
 ### Core Components
@@ -153,6 +153,5 @@ Translation keys follow the pattern: `COMPONENT.SECTION.KEY` (e.g., `PATHS.WARNI
 - **keycloak-angular**: Authentication integration
 - **primeng**: UI component library
 - **@ngx-translate**: Internationalization
-- **swagger-schema-official**: TypeScript types for Swagger/OpenAPI
 - **js-yaml**: YAML parsing for spec files
 - **highlight.js**: Code syntax highlighting

@@ -1117,111 +1117,62 @@ export class DrawerMenuComponent implements OnInit {
 
   createNewOpenApi(version: 'v3.1' | 'v3.0' | 'v2.0'): void {
     try {
-      let newSpec: NewSpecDocument | undefined;
+      const info = { title: this.newOpenApiTitle, version: '1.0' };
+      const userId = {
+        name: 'userId',
+        in: 'path',
+        required: true,
+        description: 'Id of an existing user.',
+      };
+      const getUser = {
+        summary: 'Get User Info by User ID',
+        operationId: 'get-users-userId',
+        responses: {
+          '200': {
+            description: 'User Found',
+          },
+        },
+      };
+      const schemas = {
+        User: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer' },
+            firstName: { type: 'string' },
+            lastName: { type: 'string' },
+            email: { type: 'string', format: 'email' },
+          },
+          required: ['id', 'firstName', 'lastName', 'email'],
+        },
+      };
 
-      if (version === 'v3.1') {
-        newSpec = {
-          openapi: '3.1.0',
-          info: {
-            title: this.newOpenApiTitle,
-            version: '1.0',
-          },
-          servers: [
-            {
-              url: 'http://localhost:3000',
-            },
-          ],
-          paths: {
-            '/users/{userId}': {
-              parameters: [
-                {
-                  schema: {
-                    type: 'integer',
-                  },
-                  name: 'userId',
-                  in: 'path',
-                  required: true,
-                  description: 'Id of an existing user.',
-                },
-              ],
-              get: {
-                summary: 'Get User Info by User ID',
-                operationId: 'get-users-userId',
-                responses: {
-                  '200': {
-                    description: 'User Found',
-                  },
+      const newSpec: NewSpecDocument =
+        version === 'v2.0'
+          ? {
+              swagger: '2.0',
+              info,
+              host: 'localhost:3000',
+              schemes: ['http'],
+              paths: {
+                '/users/{userId}': {
+                  parameters: [{ type: 'integer', ...userId }],
+                  get: getUser,
                 },
               },
-            },
-          },
-          components: {
-            schemas: {
-              User: {
-                type: 'object',
-                properties: {
-                  id: { type: 'integer' },
-                  firstName: { type: 'string' },
-                  lastName: { type: 'string' },
-                  email: { type: 'string', format: 'email' },
-                },
-                required: ['id', 'firstName', 'lastName', 'email'],
-              },
-            },
-          },
-        };
-      } else if (version === 'v3.0') {
-        newSpec = {
-          openapi: '3.0.0',
-          info: {
-            title: this.newOpenApiTitle,
-            version: '1.0',
-          },
-          servers: [
-            {
-              url: 'http://localhost:3000',
-            },
-          ],
-          paths: {
-            '/users/{userId}': {
-              parameters: [
-                {
-                  schema: {
-                    type: 'integer',
-                  },
-                  name: 'userId',
-                  in: 'path',
-                  required: true,
-                  description: 'Id of an existing user.',
-                },
-              ],
-              get: {
-                summary: 'Get User Info by User ID',
-                operationId: 'get-users-userId',
-                responses: {
-                  '200': {
-                    description: 'User Found',
-                  },
+              definitions: schemas,
+            }
+          : {
+              openapi: version === 'v3.1' ? '3.1.0' : '3.0.0',
+              info,
+              servers: [{ url: 'http://localhost:3000' }],
+              paths: {
+                '/users/{userId}': {
+                  parameters: [{ schema: { type: 'integer' }, ...userId }],
+                  get: getUser,
                 },
               },
-            },
-          },
-          components: {
-            schemas: {
-              User: {
-                type: 'object',
-                properties: {
-                  id: { type: 'integer' },
-                  firstName: { type: 'string' },
-                  lastName: { type: 'string' },
-                  email: { type: 'string', format: 'email' },
-                },
-                required: ['id', 'firstName', 'lastName', 'email'],
-              },
-            },
-          },
-        };
-      }
+              components: { schemas },
+            };
 
       this.apiDataService.storeSwaggerSpec(
         this.newOpenApiTitle,

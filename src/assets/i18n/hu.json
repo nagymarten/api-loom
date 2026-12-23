@@ -34,7 +34,7 @@
     "DESCRIPTION": "Importálhatsz meglévő Swagger/OpenAPI fájlt, vagy létrehozhatsz egy újat.",
     "FEATURES": {
       "IMPORT": "Importálj YAML vagy JSON fájlokat az importálás gombbal.",
-      "DEFAULT_STRUCTURE": "Az új specifikációk alapértelmezett struktúrával jönnek létre (v3.1 vagy v3.0).",
+      "DEFAULT_STRUCTURE": "Az új specifikációk alapértelmezett struktúrával jönnek létre (v3.1, v3.0 vagy v2.0).",
       "EDIT_SIDEBAR": "Utak és modellek szerkesztése az oldalsáv segítségével, miután betöltöttél egy specifikációt.",
       "RIGHT_CLICK": "Kattints jobb egérgombbal bármelyik elemre az oldalsávban a további lehetőségekért."
     }

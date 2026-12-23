@@ -34,7 +34,7 @@
     "DESCRIPTION": "Du kannst eine vorhandene Swagger/OpenAPI-Datei importieren oder eine neue erstellen.",
     "FEATURES": {
       "IMPORT": "Importiere YAML- oder JSON-Dateien über die Import-Schaltfläche.",
-      "DEFAULT_STRUCTURE": "Neue Spezifikationen werden mit einer Standardstruktur erstellt (v3.1 oder v3.0).",
+      "DEFAULT_STRUCTURE": "Neue Spezifikationen werden mit einer Standardstruktur erstellt (v3.1, v3.0 oder v2.0).",
       "EDIT_SIDEBAR": "Bearbeite Pfade und Modelle über die Seitenleiste, sobald eine Spezifikation geladen ist.",
       "RIGHT_CLICK": "Rechtsklicke auf ein Element in der Seitenleiste, um weitere Aktionen zu sehen."
     }
