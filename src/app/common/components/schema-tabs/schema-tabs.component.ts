@@ -132,7 +132,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['selectedSchema'] && this.selectedSchema) {
+    if (changes['selectedSchema']) {
       this.fetchModelDetails();
     }
   }
@@ -422,6 +422,11 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
   }
 
   fetchModelDetails(): void {
+    if (!this.selectedSchema) {
+      this.jsonTree = [];
+      return;
+    }
+
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
     const schemas = modelsOf(swaggerSpec);
     if (schemas) {

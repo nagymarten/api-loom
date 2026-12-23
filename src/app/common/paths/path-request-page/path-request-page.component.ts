@@ -127,6 +127,10 @@ export class PathRequestPageComponent implements OnInit, OnChanges, OnDestroy {
   private initializeMenuItems(): void {
     this.menuItems = [
       {
+        label: 'application/json',
+        command: () => this.onSelect('application/json'),
+      },
+      {
         label: 'application/xml',
         command: () => this.onSelect('application/xml'),
       },
