@@ -269,6 +269,7 @@
       "EDIT": "Beispiel bearbeiten"
     },
     "EXTENSIONS": {
+      "INVALID_JSON": "Nicht gespeichert: Das ist kein gültiges JSON",
       "ADD": "Erweiterung hinzufügen",
       "COPY": "Erweiterung kopieren",
       "DELETE": "Erweiterung löschen",

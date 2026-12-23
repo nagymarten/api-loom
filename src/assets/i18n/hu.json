@@ -270,6 +270,7 @@
       "EDIT": "Példa szerkesztése"
     },
     "EXTENSIONS": {
+      "INVALID_JSON": "Nincs mentve: ez nem érvényes JSON",
       "ADD": "Kiterjesztés hozzáadása",
       "COPY": "Kiterjesztés másolása",
       "DELETE": "Kiterjesztés törlése",

@@ -270,6 +270,7 @@
       "EDIT": "Edit Example"
     },
     "EXTENSIONS": {
+      "INVALID_JSON": "Not saved: this is not valid JSON",
       "ADD": "Add Extension",
       "COPY": "Copy Extension",
       "DELETE": "Delete Extension",
