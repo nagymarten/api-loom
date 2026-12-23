@@ -138,6 +138,7 @@ export class DrawerMenuComponent implements OnInit {
   swaggerSpec: ExtendedSwaggerSpec | null = null;
   selectedItem: unknown;
   isExportDialogVisible = false;
+  private exportKey = '';
   editingPath: string | null = null;
   newModelName = '';
   selectedPathName = '';
@@ -474,7 +475,8 @@ export class DrawerMenuComponent implements OnInit {
     }
   }
 
-  exportReference(): void {
+  exportReference(key: string): void {
+    this.exportKey = key;
     this.isExportDialogVisible = true;
   }
 
@@ -659,32 +661,29 @@ export class DrawerMenuComponent implements OnInit {
   }
 
   exportFile(): void {
-    this.apiDataService.getSelectedSwaggerSpec().subscribe((swaggerSpec) => {
-      if (swaggerSpec) {
-        let fileContent: string;
-        let fileType: string;
-        let fileExtension: string;
+    // The open document may hold edits that are not stored yet.
+    const swaggerSpec =
+      this.exportKey === this.selectedSwaggerKey
+        ? this.apiDataService.getSelectedSwaggerSpecValue()
+        : this.apiDataService.getSwaggerSpecByKey(this.exportKey);
 
-        if (this.selectedFormat === 'json') {
-          fileContent = JSON.stringify(swaggerSpec, null, 2);
-          fileType = 'application/json';
-          fileExtension = 'json';
-        } else {
-          fileContent = yaml.dump(swaggerSpec);
-          fileType = 'text/yaml';
-          fileExtension = 'yaml';
-        }
+    if (swaggerSpec) {
+      const isJson = this.selectedFormat === 'json';
+      const fileContent = isJson
+        ? JSON.stringify(swaggerSpec, null, 2)
+        : yaml.dump(swaggerSpec, { noRefs: true });
+      const fileName = `${swaggerSpec.info?.title || this.exportKey}.${this.selectedFormat}`;
 
-        const fileName = `${
-          swaggerSpec.info?.title || 'openapi'
-        }.${fileExtension}`;
-        this.downloadFile(fileContent, fileName, fileType);
-      } else {
-        console.error('No Swagger specification is currently selected.');
-      }
+      this.downloadFile(
+        fileContent,
+        fileName,
+        isJson ? 'application/json' : 'text/yaml',
+      );
+    } else {
+      console.error(`No Swagger specification found for '${this.exportKey}'.`);
+    }
 
-      this.isExportDialogVisible = false;
-    });
+    this.isExportDialogVisible = false;
   }
 
   loadAvailableSwaggerSpecs(): void {
@@ -1215,7 +1214,7 @@ export class DrawerMenuComponent implements OnInit {
           {
             label: translations['SIDEBAR.REFERENCES.RIGHTMENU.EXPORT'],
             icon: 'pi pi-download',
-            command: () => this.exportReference(),
+            command: () => this.exportReference(key),
           },
           {
             label: translations['SIDEBAR.REFERENCES.RIGHTMENU.RENAME'],
