@@ -1,4 +1,7 @@
-<div *ngIf="apiSchemas.length > 0" class="flex flex-col gap-6">
+<div
+  *ngIf="selectedSchema && apiSchemas.length > 0"
+  class="flex flex-col gap-6"
+>
   <div>
     <div class="text-lg font-bold mb-2" style="color: var(--p-primary-color)">
       {{ "SIDEBAR.MODELS.SUMMARY" | translate }}
@@ -21,7 +24,7 @@
     <input
       type="text"
       pInputText
-      [ngModel]="selectedSchema?.description"
+      [ngModel]="selectedSchema.description"
       (ngModelChange)="selectedSchema!.description = $event"
       (blur)="onSchemaDescriptionBlur($event)"
       (keydown.enter)="onSchemaDescriptionBlur($event)"
