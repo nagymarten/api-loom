@@ -23,6 +23,19 @@ import {
   SecurityRequirement,
 } from '../../models/swagger.types';
 
+function renameKey<T>(
+  record: Record<string, T>,
+  oldKey: string,
+  newKey: string,
+): Record<string, T> {
+  return Object.fromEntries(
+    Object.entries(record).map(([key, value]) => [
+      key === oldKey ? newKey : key,
+      value,
+    ]),
+  );
+}
+
 @Component({
   selector: 'app-reference',
   imports: [
@@ -567,20 +580,37 @@ export class ReferenceComponent implements OnInit {
 
     const securitySchemes =
       this.selectedExtensions.components?.securitySchemes || {};
-    const entries = Object.entries(securitySchemes);
-    const newEntries: [string, SecurityScheme][] = [];
-
-    for (const [key, value] of entries) {
-      if (key === oldKey) {
-        newEntries.push([newKey, value]);
-      } else {
-        newEntries.push([key, value]);
-      }
+    // Enter renames, then the blur of the removed input asks again.
+    if (!securitySchemes[oldKey]) return;
+    if (securitySchemes[newKey]) {
+      input.value = oldKey;
+      return;
     }
 
-    this.selectedExtensions.components!.securitySchemes =
-      Object.fromEntries(newEntries);
+    this.selectedExtensions.components!.securitySchemes = renameKey(
+      securitySchemes,
+      oldKey,
+      newKey,
+    );
+    this.renameRequirements(oldKey, newKey);
     this.onReferenceChange(null);
+  }
+
+  private renameRequirements(oldKey: string, newKey: string): void {
+    const spec = this.selectedExtensions;
+    const owners: { security?: SecurityRequirement[] }[] = [
+      spec,
+      ...Object.values(spec.paths ?? {}).flatMap(
+        (path) => Object.values(path) as { security?: SecurityRequirement[] }[],
+      ),
+    ];
+
+    owners.forEach((owner) => {
+      if (!Array.isArray(owner?.security)) return;
+      owner.security = owner.security.map((requirement) =>
+        renameKey(requirement, oldKey, newKey),
+      );
+    });
   }
 
   setSecuritySchemeType(key: string, value: string): void {
@@ -622,14 +652,13 @@ export class ReferenceComponent implements OnInit {
     const scheme = this.securitySchemes?.[key];
     if (!scheme) return;
 
-    scheme.flows = {};
-    selectedFlows.forEach((flow) => {
-      scheme.flows![flow] = {
-        authorizationUrl: '',
-        tokenUrl: '',
-        scopes: {},
-      };
-    });
+    const previous = scheme.flows ?? {};
+    scheme.flows = Object.fromEntries(
+      selectedFlows.map((flow) => [
+        flow,
+        previous[flow] ?? { authorizationUrl: '', tokenUrl: '', scopes: {} },
+      ]),
+    );
 
     this.onReferenceChange(null);
   }
