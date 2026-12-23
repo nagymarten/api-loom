@@ -22,6 +22,7 @@ import {
   SchemaRow,
   NamedSchema,
 } from '../../models/swagger.types';
+import { renameSchema } from '../utils/rename-schema';
 import { MatIconModule } from '@angular/material/icon';
 import { TreeTableModule } from 'primeng/treetable';
 import { MenuItem, MessageService, TreeNode } from 'primeng/api';
@@ -145,11 +146,21 @@ export class SchemasComponent implements OnInit, OnDestroy {
     }
   }
   onSchemaTitelBlur(event: Event): void {
-    this.onSchemaPathNameUpdated((event.target as HTMLInputElement).value);
-    this.router.navigate([
-      '/schemas',
-      (event.target as HTMLInputElement).value,
-    ]);
+    const newName = (event.target as HTMLInputElement).value.trim();
+    if (newName === this.selectedSchemaName) return;
+
+    if (!this.onSchemaPathNameUpdated(newName)) {
+      (event.target as HTMLInputElement).value = this.selectedSchemaName;
+      this.schema = this.selectedSchemaName;
+      this.messageService.add({
+        severity: 'warn',
+        summary: this.translate.instant('TOAST.WARNING'),
+        detail: `${this.translate.instant('TOAST.MODEL_EXISTS')}: ${newName}`,
+      });
+      return;
+    }
+
+    this.router.navigate(['/schemas', newName]);
 
     this.messageService.add({
       severity: 'success',
@@ -310,22 +321,21 @@ export class SchemasComponent implements OnInit, OnDestroy {
     }
   }
 
-  onSchemaPathNameUpdated(updatedSchemaName: string): void {
+  onSchemaPathNameUpdated(newName: string): boolean {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
-    if (swaggerSpec?.components?.schemas) {
-      delete swaggerSpec.components.schemas[this.selectedSchemaName];
-
-      this.selectedSchemaName = updatedSchemaName;
-
-      swaggerSpec.components.schemas[this.selectedSchemaName] =
-        this.selectedSchema!;
-      this.apiDataService.updateSwaggerSpec(swaggerSpec);
-
-      this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
-      this.fetchModelDetails();
-    } else {
-      console.error('No schemas found in Swagger spec.');
+    if (
+      !swaggerSpec ||
+      !renameSchema(swaggerSpec, this.selectedSchemaName, newName)
+    ) {
+      return false;
     }
+
+    this.selectedSchemaName = newName;
+    this.schema = newName;
+    this.apiDataService.updateSwaggerSpec(swaggerSpec);
+    this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
+    this.fetchModelDetails();
+    return true;
   }
 
   findParentNode(tree: TreeNode[], uniqueId: string): TreeNode | null {
