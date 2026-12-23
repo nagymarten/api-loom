@@ -152,12 +152,6 @@ export class ApiDataService {
     localStorage.removeItem('swaggerSpec');
   }
 
-  clearSwaggerSpecMemory(): void {
-    localStorage.removeItem('swaggerSpec');
-    localStorage.removeItem('swaggerSpecs');
-    localStorage.removeItem('selectedSwaggerKey');
-  }
-
   // Standalone mode: Backend methods are no-ops (accept params but do nothing)
   saveSwaggerToDatabase(
     _filename?: string,
