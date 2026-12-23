@@ -29,6 +29,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TooltipModule } from 'primeng/tooltip';
 import { ExtendedSwaggerSpec } from '../../../models/swagger.types';
+import { renameSchema } from '../../utils/rename-schema';
 
 interface MethodRef {
   method: string;
@@ -1490,24 +1491,21 @@ export class DrawerMenuComponent implements OnInit {
     }
     //TODO: Add toasts
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
-    const version = (swaggerSpec?.openapi ?? swaggerSpec?.swagger)!;
+    const oldName = this.selectedModelName;
+    const newName = this.newModelNameInput.trim();
 
-    if (version.startsWith('2.0')) {
-      if (swaggerSpec.definitions?.[this.selectedModelName]) {
-        swaggerSpec.definitions[this.newModelNameInput] =
-          swaggerSpec.definitions[this.selectedModelName];
-        delete swaggerSpec.definitions[this.selectedModelName];
-      } else {
-        console.error('Model not found in definitions.');
-      }
-    } else {
-      if (swaggerSpec.components?.schemas?.[this.selectedModelName]) {
-        swaggerSpec.components.schemas[this.newModelNameInput] =
-          swaggerSpec.components.schemas[this.selectedModelName];
-        delete swaggerSpec.components.schemas[this.selectedModelName];
-      } else {
-        console.error('Model not found in components.schemas.');
-      }
+    if (newName === oldName) {
+      this.renameModelDialogVisible = false;
+      return;
+    }
+
+    if (!renameSchema(swaggerSpec, oldName, newName)) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: this.translate.instant('TOAST.WARNING'),
+        detail: `${this.translate.instant('TOAST.MODEL_EXISTS')}: ${newName}`,
+      });
+      return;
     }
 
     this.apiDataService.updateSwaggerSpec(swaggerSpec);
@@ -1516,6 +1514,11 @@ export class DrawerMenuComponent implements OnInit {
     this.initializeComponentState();
 
     this.renameModelDialogVisible = false;
+
+    // Staying on the old name would write the model back under it.
+    if (this.router.url === `/schemas/${encodeURIComponent(oldName)}`) {
+      this.router.navigate(['/schemas', newName]);
+    }
   }
 
   deleteModel(event?: Event): void {
