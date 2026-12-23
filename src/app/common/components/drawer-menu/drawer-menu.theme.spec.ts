@@ -25,6 +25,7 @@ describe('DrawerMenuComponent theme', () => {
             setDefaultLang: () => undefined,
             use: () => undefined,
             get: () => EMPTY,
+            stream: () => EMPTY,
           },
         },
         { provide: Router, useValue: { events: EMPTY } },
