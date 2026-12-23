@@ -201,7 +201,7 @@
               [raised]="true"
               (click)="op.toggle($event)"
             ></p-button>
-            <p-popover #op (onHide)="onReferenceChange(null)">
+            <p-popover #op (onHide)="onPopoverHide()">
               <div class="text-sm font-medium mb-2">
                 {{ "REFERENCE.ALLOWED_VALUES" | translate }}
               </div>
@@ -333,7 +333,7 @@
           (click)="flowPopover.toggle($event)"
         ></p-button>
 
-        <p-popover #flowPopover (onHide)="onReferenceChange(null)">
+        <p-popover #flowPopover (onHide)="onPopoverHide()">
           <div
             class="flex flex-col gap-3 min-w-[340px] max-h-[400px] overflow-y-auto text-xs p-2"
           >
@@ -439,7 +439,7 @@
           (click)="descPopover.toggle($event)"
         ></p-button>
 
-        <p-popover #descPopover (onHide)="onReferenceChange(null)">
+        <p-popover #descPopover (onHide)="onPopoverHide()">
           <div class="flex flex-col gap-2 max-w-xs">
             <label
               class="text-sm font-medium mb-1"
@@ -515,7 +515,7 @@
           (click)="descPopover.toggle($event)"
         ></p-button>
 
-        <p-popover #descPopover (onHide)="onReferenceChange(null)">
+        <p-popover #descPopover (onHide)="onPopoverHide()">
           <div class="flex flex-col gap-2 max-w-xs">
             <label
               class="text-sm font-medium mb-1"
@@ -603,7 +603,7 @@
           (click)="descPopover.toggle($event)"
         ></p-button>
 
-        <p-popover #descPopover (onHide)="onReferenceChange(null)">
+        <p-popover #descPopover (onHide)="onPopoverHide()">
           <div class="flex flex-col gap-2 max-w-xs">
             <label
               class="text-sm font-medium mb-1"
@@ -680,7 +680,7 @@
           (click)="descPopover.toggle($event)"
         ></p-button>
 
-        <p-popover #descPopover (onHide)="onReferenceChange(null)">
+        <p-popover #descPopover (onHide)="onPopoverHide()">
           <div class="flex flex-col gap-2 max-w-xs">
             <label
               class="text-sm font-medium mb-1"

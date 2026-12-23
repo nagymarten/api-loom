@@ -8,7 +8,7 @@ import {
   EventEmitter,
   ElementRef,
 } from '@angular/core';
-import { Inject } from '@angular/core';
+import { Inject, inject, NgZone } from '@angular/core';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { ChipModule } from 'primeng/chip';
@@ -280,6 +280,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   booleanDefaults = [{ name: 'true' }, { name: 'false' }];
   selectedLanguage = 'en';
   activeMultiselectTabIndex: string | number | undefined;
+
+  private zone = inject(NgZone);
 
   constructor(
     private apiDataService: ApiDataService,
@@ -1805,9 +1807,10 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     );
   }
 
+  // PrimeNG emits onHide outside the zone, so the page would keep showing and editing old objects.
   onOverlayHide(): void {
     if (this.selectedSchema) {
-      this.schemaUpdated.emit(this.selectedSchema);
+      this.zone.run(() => this.schemaUpdated.emit(this.selectedSchema));
     }
   }
 
