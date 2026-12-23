@@ -351,7 +351,7 @@
                   class="text-xs p-1"
                 />
                 <input
-                  *ngIf="flow !== 'clientCredentials'"
+                  *ngIf="flow === 'implicit' || flow === 'authorizationCode'"
                   pInputText
                   [(ngModel)]="securitySchemes[key].flows![flow].authorizationUrl"
                   [placeholder]="'REFERENCE.AUTHORIZATION_URL' | translate"

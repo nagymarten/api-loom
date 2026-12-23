@@ -46,6 +46,19 @@ function setOptionalGroup(
   else if (before && Object.keys(before).length > 0) delete fields[key];
 }
 
+// OpenAPI rejects a flow that carries a URL its type does not use.
+function emptyFlow(
+  type: string,
+  scopes: Record<string, string> = {},
+): OAuthFlow {
+  const flow: OAuthFlow = {};
+  if (type === 'implicit' || type === 'authorizationCode') {
+    flow.authorizationUrl = '';
+  }
+  if (type !== 'implicit') flow.tokenUrl = '';
+  return { ...flow, scopes };
+}
+
 @Component({
   selector: 'app-reference',
   imports: [
@@ -179,13 +192,7 @@ export class ReferenceComponent implements OnInit {
 
     securitySchemes[newKey] = {
       type: 'oauth2',
-      flows: {
-        clientCredentials: {
-          authorizationUrl: '',
-          tokenUrl: '',
-          scopes: {},
-        },
-      },
+      flows: { clientCredentials: emptyFlow('clientCredentials') },
     };
 
     this.securitySchemes = securitySchemes;
@@ -294,14 +301,10 @@ export class ReferenceComponent implements OnInit {
       securitySchemes['defaultScheme'] = {
         type: 'oauth2',
         flows: {
-          clientCredentials: {
-            authorizationUrl: '',
-            tokenUrl: '',
-            scopes: {
-              scope_1: 'Default scope 1',
-              scope_2: 'Default scope 2',
-            },
-          },
+          clientCredentials: emptyFlow('clientCredentials', {
+            scope_1: 'Default scope 1',
+            scope_2: 'Default scope 2',
+          }),
         },
       };
       this.securitySchemes = securitySchemes;
@@ -328,14 +331,10 @@ export class ReferenceComponent implements OnInit {
       (!scheme.flows || Object.keys(scheme.flows).length === 0)
     ) {
       scheme.flows = {
-        clientCredentials: {
-          authorizationUrl: '',
-          tokenUrl: '',
-          scopes: {
-            scope_1: 'Default scope 1',
-            scope_2: 'Default scope 2',
-          },
-        },
+        clientCredentials: emptyFlow('clientCredentials', {
+          scope_1: 'Default scope 1',
+          scope_2: 'Default scope 2',
+        }),
       };
     }
 
@@ -671,10 +670,7 @@ export class ReferenceComponent implements OnInit {
 
     const previous = scheme.flows ?? {};
     scheme.flows = Object.fromEntries(
-      selectedFlows.map((flow) => [
-        flow,
-        previous[flow] ?? { authorizationUrl: '', tokenUrl: '', scopes: {} },
-      ]),
+      selectedFlows.map((flow) => [flow, previous[flow] ?? emptyFlow(flow)]),
     );
 
     this.onReferenceChange(null);
