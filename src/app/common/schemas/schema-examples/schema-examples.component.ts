@@ -1,4 +1,10 @@
-import { Component, Input, Output, EventEmitter, OnChanges } from '@angular/core';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  OnChanges,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MessageService } from 'primeng/api';
 import { TextareaModule } from 'primeng/textarea';
@@ -12,7 +18,11 @@ import { TabsModule } from 'primeng/tabs';
 import { ListboxModule } from 'primeng/listbox';
 import { TooltipModule } from 'primeng/tooltip';
 import { FloatLabelModule } from 'primeng/floatlabel';
-import { SchemaObject } from '../../../models/swagger.types';
+import {
+  ExtendedSwaggerSpec,
+  SchemaObject,
+} from '../../../models/swagger.types';
+import { exampleOf } from '../../utils/example';
 
 @Component({
   selector: 'app-schema-examples',
@@ -36,6 +46,7 @@ import { SchemaObject } from '../../../models/swagger.types';
 })
 export class SchemaExamplesComponent implements OnChanges {
   @Input() selectedSchema!: SchemaObject;
+  @Input() spec: ExtendedSwaggerSpec | null = null;
   @Output() exampleChanged = new EventEmitter<string>();
 
   responseExamples: { label: string; index: number }[] = [];
@@ -54,51 +65,38 @@ export class SchemaExamplesComponent implements OnChanges {
     this.initializeExamples();
   }
 
-  generateExampleFromSchema(schema: SchemaObject): unknown {
-    if (!schema || typeof schema !== 'object') return null;
+  /** The single `example` first, then the `examples` list of OpenAPI 3.1. */
+  get examples(): unknown[] {
+    const { example, examples } = this.selectedSchema ?? {};
+    return [
+      ...(example === undefined ? [] : [example]),
+      ...(Array.isArray(examples) ? examples : []),
+    ];
+  }
 
-    switch (schema.type) {
-      case 'string':
-        return schema.example || schema.default || 'string_example';
-      case 'number':
-        return schema.example || schema.default || 0;
-      case 'integer':
-        return schema.example || schema.default || 0;
-      case 'boolean':
-        return schema.example || schema.default || true;
-      case 'array':
-        if (schema.items) {
-          return [this.generateExampleFromSchema(schema.items)];
-        }
-        return [];
-      //TODO: Make it right
-      case 'dictonary':
-        if (schema.items) {
-          return [this.generateExampleFromSchema(schema.items)];
-        }
-        return [];
-      case 'object': {
-        const exampleObject: Record<string, unknown> = {};
-        if (schema.properties) {
-          for (const key in schema.properties) {
-            if (Object.prototype.hasOwnProperty.call(schema.properties, key)) {
-              exampleObject[key] = this.generateExampleFromSchema(
-                schema.properties[key],
-              );
-            }
-          }
-        }
-        return exampleObject;
-      }
-      case 'null':
-        return null;
-      default:
-        return 'unknown_type';
-    }
+  /** Before OpenAPI 3.1 a schema has one example at most. */
+  get canAdd(): boolean {
+    return this.hasExampleList || this.examples.length === 0;
+  }
+
+  private get hasExampleList(): boolean {
+    return !this.spec?.swagger && !this.spec?.openapi?.startsWith('3.0');
+  }
+
+  private storeExamples(examples: unknown[]): void {
+    const schema = this.selectedSchema;
+    const list = [...examples];
+    const hasSingle = schema.example !== undefined || !this.hasExampleList;
+
+    if (hasSingle && list.length) schema.example = list.shift();
+    else delete schema.example;
+
+    if (list.length) schema.examples = list;
+    else delete schema.examples;
   }
 
   initializeExamples(): void {
-    const examples = this.selectedSchema?.examples ?? [];
+    const examples = this.examples;
     this.responseExamples = examples.map(
       (_example: unknown, index: number) => ({
         label: `Example ${index + 1}`,
@@ -126,15 +124,15 @@ export class SchemaExamplesComponent implements OnChanges {
   }
 
   setExampleValue(index: number): void {
-    const example = this.selectedSchema?.examples?.[index];
+    const example = this.examples[index];
     this.examplesControl.setValue(
       example === undefined ? '' : JSON.stringify(example, null, 2),
     );
   }
 
   saveCurrentExample(event?: Event & { value?: string }): void {
-    const examples = this.selectedSchema?.examples;
-    if (!examples?.[this.currentIndex]) return;
+    const examples = this.examples;
+    if (this.currentIndex >= examples.length) return;
 
     try {
       let newValue: string | null;
@@ -159,6 +157,7 @@ export class SchemaExamplesComponent implements OnChanges {
         return;
       }
       examples[this.currentIndex] = updatedExample;
+      this.storeExamples(examples);
       this.exampleChanged.emit(newValue!);
     } catch (error) {
       console.error('Invalid JSON format:', error);
@@ -166,9 +165,13 @@ export class SchemaExamplesComponent implements OnChanges {
   }
 
   generateAndAddExample(): void {
-    const newExample = this.generateExampleFromSchema(this.selectedSchema);
-    const examples = (this.selectedSchema.examples ??= []);
-    examples.push(newExample);
+    if (!this.canAdd) return;
+
+    const schema = { ...this.selectedSchema };
+    delete schema.example;
+    delete schema.examples;
+    const examples = [...this.examples, exampleOf(schema, this.spec)];
+    this.storeExamples(examples);
 
     this.currentIndex = examples.length - 1;
     this.initializeExamples();
@@ -188,11 +191,14 @@ export class SchemaExamplesComponent implements OnChanges {
   }
 
   deleteExample(): void {
-    const examples = this.selectedSchema?.examples;
-    if (!examples?.length) return;
+    const examples = this.examples;
+    if (!examples.length) return;
 
+    const isSingle =
+      this.currentIndex === 0 && this.selectedSchema.example !== undefined;
+    if (isSingle) delete this.selectedSchema.example;
     examples.splice(this.currentIndex, 1);
-    if (examples.length === 0) delete this.selectedSchema.examples;
+    this.storeExamples(examples);
 
     this.currentIndex = Math.max(0, this.currentIndex - 1);
     this.initializeExamples();

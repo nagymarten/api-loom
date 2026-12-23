@@ -60,6 +60,7 @@
         <p-tabpanel value="1">
           <app-schema-examples
             [selectedSchema]="selectedSchema!"
+            [spec]="getApiDataService.getSelectedSwaggerSpecValue()"
             (exampleChanged)="updateSwaggerSpec()"
           ></app-schema-examples>
         </p-tabpanel>
