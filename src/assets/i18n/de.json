@@ -274,6 +274,7 @@
       "DELETE": "Erweiterung löschen",
       "EDIT": "Erweiterung bearbeiten",
       "LABEL": "Name der Erweiterung",
+      "NAME_TAKEN": "Nicht umbenannt: Eine andere Erweiterung hat diesen Namen",
       "PLACEHOLDER": {
         "CLICK_TO_ADD_DESCRIPTION": "Klicken Sie, um eine Beschreibung hinzuzufügen"
       }

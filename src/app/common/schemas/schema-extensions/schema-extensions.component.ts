@@ -14,7 +14,7 @@ import { ButtonModule } from 'primeng/button';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { ToastModule } from 'primeng/toast';
 import { RippleModule } from 'primeng/ripple';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ListboxModule } from 'primeng/listbox';
 import { FloatLabel } from 'primeng/floatlabel';
 import { TooltipModule } from 'primeng/tooltip';
@@ -57,6 +57,7 @@ export class SchemaExtensionsComponent implements OnChanges {
   constructor(
     private clipboard: Clipboard,
     private toastMessageService: MessageService,
+    private translate: TranslateService,
   ) {}
 
   // Reading must not emit: the parent's save replaces the input, which reads again.
@@ -139,6 +140,16 @@ export class SchemaExtensionsComponent implements OnChanges {
         : `x-${name}`;
     const value =
       text === this.shownText ? schema[selected.fullKey] : text.trim();
+
+    if (newKey !== selected.fullKey && newKey in schema) {
+      this.setExtensionName(this.currentIndex);
+      this.toastMessageService.add({
+        severity: 'warn',
+        summary: this.translate.instant('TOAST.WARNING'),
+        detail: this.translate.instant('SCHEMAS.EXTENSIONS.NAME_TAKEN'),
+      });
+      return;
+    }
 
     if (newKey !== selected.fullKey) delete schema[selected.fullKey];
     schema[newKey] = value;

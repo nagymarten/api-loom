@@ -275,6 +275,7 @@
       "DELETE": "Kiterjesztés törlése",
       "EDIT": "Kiterjesztés szerkesztése",
       "LABEL": "Kiterjesztés neve",
+      "NAME_TAKEN": "Nincs átnevezve: már van ilyen nevű kiterjesztés",
       "PLACEHOLDER": {
         "CLICK_TO_ADD_DESCRIPTION": "Kattints ide leírás hozzáadásához"
       }

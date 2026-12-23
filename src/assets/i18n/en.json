@@ -275,6 +275,7 @@
       "DELETE": "Delete Extension",
       "EDIT": "Edit Extension Description",
       "LABEL": "Extension Name",
+      "NAME_TAKEN": "Not renamed: another extension has this name",
       "PLACEHOLDER": {
         "CLICK_TO_ADD_DESCRIPTION": "Click to add a description"
       }
