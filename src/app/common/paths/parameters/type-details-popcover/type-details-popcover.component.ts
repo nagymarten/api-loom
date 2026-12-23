@@ -6,6 +6,8 @@ import {
   Output,
   ViewChild,
   OnInit,
+  inject,
+  NgZone,
 } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
@@ -24,6 +26,9 @@ import {
   SchemaObject,
   ParameterObject,
 } from '../../../../models/swagger.types';
+
+type ParameterField =
+  'style' | 'explode' | 'allowEmptyValue' | 'allowReserved' | 'deprecated';
 
 @Component({
   selector: 'app-type-details-popcover',
@@ -54,10 +59,18 @@ export class TypeDetailsPopcoverComponent implements OnInit {
 
   @Output() paramUpdateOnClose = new EventEmitter<ParameterObject>();
 
+  private zone = inject(NgZone);
+
   styles = [
     { label: 'None', value: 'none' },
     { label: 'Form', value: 'form' },
     { label: 'Simple', value: 'simple' },
+  ];
+
+  formatOptionsIntegers: FormatOption[] = [
+    { label: 'none', value: 'none' },
+    { label: 'int32', value: 'int32' },
+    { label: 'int64', value: 'int64' },
   ];
 
   formatOptionsNumbers: FormatOption[] = [
@@ -90,8 +103,6 @@ export class TypeDetailsPopcoverComponent implements OnInit {
   maxLength: number | null = null;
   explode = false;
   pattern = '';
-  excusiveMinimum = false;
-  content: SchemaObject | ParameterObject | undefined;
   style = '';
   minimum: number | null = null;
   exclusiveMinimum = false;
@@ -100,32 +111,33 @@ export class TypeDetailsPopcoverComponent implements OnInit {
   multipleOf: number | null = null;
 
   ngOnInit(): void {
-    this.setFormatOptions();
+    this.load();
+  }
 
+  private load(): void {
     const target = (
       this.isV2 ? this.param : this.param?.schema || {}
     ) as SchemaObject;
 
-    this.deprecated = this.hasAnyDeprecated(target);
-    this.example = (target.example as string) || '';
+    this.deprecated = !!this.parameterField('deprecated');
+    this.style = (this.parameterField('style') as string) ?? '';
+    this.allowEmptyValue = !!this.parameterField('allowEmptyValue');
+    this.allowReserved = !!this.parameterField('allowReserved');
+    this.explode = !!(this.parameterField('explode') ?? this.explodesByDefault);
+    if (this.style && !this.styles.some(({ value }) => value === this.style)) {
+      this.styles = [...this.styles, { label: this.style, value: this.style }];
+    }
+
+    this.setFormatOptions(target.format);
+    this.defaultValue = this.toText(target.default);
+    this.example = this.toText(target.example);
+    this.enumValues = (target.enum ?? []).map(String);
+
     this.multipleOf = target.multipleOf ?? null;
     this.pattern = target.pattern || '';
     this.minLength = target.minLength ?? null;
     this.maxLength = target.maxLength ?? null;
-
-    if (!this.isV2) {
-      this.style = target.style || '';
-    }
-
-    this.defaultValue = (target.default as string) ?? '';
-    this.format = this.formatOptions.find((opt) => opt.value === 'none')!;
-    this.enumValues = Array.isArray(target.enum) ? [...target.enum] : [];
-
     this.uniqueItems = !!target.uniqueItems;
-    this.allowEmptyValue = !!target.allowEmptyValue;
-    this.allowReserved = !!target.allowReserved;
-    this.explode = !!target.explode;
-
     this.minItems = target.minItems ?? null;
     this.maxItems = target.maxItems ?? null;
 
@@ -144,6 +156,12 @@ export class TypeDetailsPopcoverComponent implements OnInit {
       this.exclusiveMaximum = !!target.exclusiveMaximum;
       this.maximum = target.maximum ?? null;
     }
+  }
+
+  private get explodesByDefault(): boolean {
+    if (this.isV2) return false;
+    if (this.style) return this.style === 'form';
+    return ['query', 'cookie'].includes(this.param?.in ?? '');
   }
 
   get effectiveType(): string | string[] | undefined {
@@ -182,139 +200,184 @@ export class TypeDetailsPopcoverComponent implements OnInit {
     return this.effectiveType === 'any';
   }
 
-  hasAnyDeprecated(obj: SchemaObject): boolean {
-    if (!obj) return false;
-
-    return Object.keys(obj).some(
-      (key) =>
-        key.toLowerCase().endsWith('deprecated') &&
-        !!(obj as Record<string, unknown>)[key],
+  /** A field of the parameter. Earlier versions of the editor stored it in the schema. */
+  private parameterField(key: ParameterField): unknown {
+    return (
+      (this.param as SchemaObject | undefined)?.[key] ??
+      this.param?.schema?.[key]
     );
   }
 
+  private setParameterField(key: ParameterField, value: unknown): void {
+    this.write(this.param, key, value);
+    if (this.param.schema) delete this.param.schema[key];
+  }
+
+  private write(target: object, key: string, value: unknown): void {
+    const fields = target as Record<string, unknown>;
+    if (value === undefined || value === null || value === '') {
+      delete fields[key];
+    } else {
+      fields[key] = value;
+    }
+  }
+
+  private toText(value: unknown): string {
+    if (value === undefined || value === null) return '';
+    return typeof value === 'object' ? JSON.stringify(value) : String(value);
+  }
+
+  /** The typed text as a value of the parameter's type, or as text when it is none. */
+  private toValue(text: string): unknown {
+    if (this.isNumeric) {
+      return text.trim() && Number.isFinite(Number(text)) ? Number(text) : text;
+    }
+    if (this.isBoolean && /^(true|false)$/.test(text)) return text === 'true';
+    if (this.isArray && text.trim().startsWith('[')) {
+      try {
+        return JSON.parse(text);
+      } catch {
+        return text;
+      }
+    }
+    return text;
+  }
+
+  private writeLimit(
+    limit: 'minimum' | 'maximum',
+    value: number | null,
+    exclusive: boolean,
+  ): void {
+    const exclusiveKey =
+      limit === 'minimum' ? 'exclusiveMinimum' : 'exclusiveMaximum';
+    const isNumeric = exclusive && !!this.specVersion?.startsWith('3.1');
+    const flag = exclusive && value !== null ? true : undefined;
+
+    this.write(this.target, limit, isNumeric ? undefined : value);
+    this.write(this.target, exclusiveKey, isNumeric ? value : flag);
+  }
+
   onDeprecatedToggle(): void {
-    this.target.deprecated = this.deprecated;
+    this.setParameterField('deprecated', this.deprecated || undefined);
   }
 
   onExplodeToggle(): void {
-    this.target.explode = this.explode;
+    this.setParameterField('explode', this.explode);
   }
 
   onUniqueItemsToggle(): void {
-    this.target.uniqueItems = this.uniqueItems;
+    this.write(this.target, 'uniqueItems', this.uniqueItems || undefined);
   }
 
   onAllowEmptyValueToggle(): void {
-    this.target.allowEmptyValue = this.allowEmptyValue;
+    this.setParameterField(
+      'allowEmptyValue',
+      this.allowEmptyValue || undefined,
+    );
   }
 
   onAllowReservedToggle(): void {
-    this.target.allowReserved = this.allowReserved;
+    this.setParameterField('allowReserved', this.allowReserved || undefined);
   }
 
   onFormatChange(): void {
-    this.target.format = this.format?.value;
+    const format = this.format?.value;
+    this.write(this.target, 'format', format === 'none' ? undefined : format);
   }
 
   onMinItemsChange(): void {
-    this.target.minItems = this.minItems;
+    this.write(this.target, 'minItems', this.minItems);
   }
 
   onMaxItemsChange(): void {
-    this.target.maxItems = this.maxItems;
+    this.write(this.target, 'maxItems', this.maxItems);
   }
 
-  setFormatOptions(): void {
-    if (this.isV2) {
-      this.content = this.param;
-      this.defaultValue = (this.param?.default as string) || '';
-    } else {
-      this.content = this.param?.schema;
-      this.defaultValue = (this.param?.schema?.default as string) || '';
-    }
-
-    if (this.content?.type === 'number' || this.content?.type === 'integer') {
+  private setFormatOptions(format: string | null | undefined): void {
+    if (this.effectiveType === 'integer') {
+      this.formatOptions = this.formatOptionsIntegers;
+    } else if (this.effectiveType === 'number') {
       this.formatOptions = this.formatOptionsNumbers;
     } else {
       this.formatOptions = this.formatOptionsGeneral;
     }
 
-    //TODO: add other formats
-
-    this.format = this.formatOptions.find((opt) => opt.value === 'none')!;
+    const value = format || 'none';
+    if (!this.formatOptions.some((option) => option.value === value)) {
+      this.formatOptions = [...this.formatOptions, { label: value, value }];
+    }
+    this.format = this.formatOptions.find((option) => option.value === value)!;
   }
 
   openPopover(event: Event) {
+    this.load();
     this.op.toggle(event);
+  }
 
-    this.op.onHide.subscribe(() => {
-      if (this.isV2) {
-        Object.assign(this.param, this.content);
-      } else {
-        this.param.schema = { ...this.content } as SchemaObject;
-      }
-      this.paramUpdateOnClose.emit(this.param);
-    });
+  // PrimeNG emits onHide outside the zone.
+  onHide(): void {
+    this.zone.run(() => this.paramUpdateOnClose.emit(this.param));
   }
 
   addEnum(): void {
-    const trimmedValue = this.newEnum.trim();
-    if (trimmedValue && !this.enumValues.includes(trimmedValue)) {
-      this.enumValues.push(trimmedValue);
-      this.updateEnum();
+    const text = this.newEnum.trim();
+    if (text && !this.enumValues.includes(text)) {
+      this.enumValues.push(text);
+      ((this.target.enum ??= []) as unknown[]).push(this.toValue(text));
     }
     this.newEnum = '';
   }
 
   onDefaultChange(): void {
-    this.target.default = this.defaultValue;
+    this.write(this.target, 'default', this.toValue(this.defaultValue));
   }
 
   onStyleChange(): void {
-    this.target.style = this.style;
+    this.setParameterField(
+      'style',
+      this.style === 'none' ? undefined : this.style,
+    );
   }
 
   onExampleChange(): void {
-    this.target.example = this.example;
+    this.write(this.target, 'example', this.toValue(this.example));
   }
+
   onPatternChange(): void {
-    this.target.pattern = this.pattern;
+    this.write(this.target, 'pattern', this.pattern);
   }
 
   onMinLengthChange(): void {
-    this.target.minLength = this.minLength;
+    this.write(this.target, 'minLength', this.minLength);
   }
 
   onMaxLengthChange(): void {
-    this.target.maxLength = this.maxLength;
+    this.write(this.target, 'maxLength', this.maxLength);
   }
 
   onMinimumChange(): void {
-    this.target.minimum = this.minimum;
+    this.writeLimit('minimum', this.minimum, this.exclusiveMinimum);
   }
 
   onMaximumChange(): void {
-    this.target.maximum = this.maximum;
+    this.writeLimit('maximum', this.maximum, this.exclusiveMaximum);
   }
 
   onExclusiveMinimumToggle(): void {
-    this.target.exclusiveMinimum = this.exclusiveMinimum;
+    this.onMinimumChange();
   }
 
   onExclusiveMaximumToggle(): void {
-    this.target.exclusiveMaximum = this.exclusiveMaximum;
+    this.onMaximumChange();
   }
 
   onMultipleOfChange(): void {
-    this.target.multipleOf = this.multipleOf;
+    this.write(this.target, 'multipleOf', this.multipleOf);
   }
 
   removeEnum(index: number): void {
     this.enumValues.splice(index, 1);
-    this.updateEnum();
-  }
-
-  updateEnum(): void {
-    this.target.enum = [...this.enumValues];
+    this.target.enum?.splice(index, 1);
+    if (!this.target.enum?.length) delete this.target.enum;
   }
 }
