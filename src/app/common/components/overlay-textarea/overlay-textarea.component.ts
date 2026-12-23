@@ -1,7 +1,9 @@
 import {
   Component,
   EventEmitter,
+  inject,
   Input,
+  NgZone,
   Output,
   ViewChild,
 } from '@angular/core';
@@ -34,12 +36,15 @@ export class OverlayTextareaComponent {
 
   @ViewChild('opTextarea') opTextarea!: Popover;
 
+  private zone = inject(NgZone);
+
   text = '';
   selectedColumn: SchemaObject | undefined;
 
+  // PrimeNG emits onHide outside the zone, so the page would keep showing and editing old objects.
   onOverlayHide(): void {
     this.selectedColumn!.description = this.text;
-    this.schemaUpdated.emit(this.selectedColumn);
+    this.zone.run(() => this.schemaUpdated.emit(this.selectedColumn));
   }
 
   toggleOverlay(event: Event, selectedRowData: SchemaObject): void {

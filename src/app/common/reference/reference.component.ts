@@ -16,6 +16,7 @@ import { Subscription } from 'rxjs';
 import { PopoverModule } from 'primeng/popover';
 import { ChipModule } from 'primeng/chip';
 import { MultiSelectModule } from 'primeng/multiselect';
+import { NgZone } from '@angular/core';
 import {
   ExtendedSwaggerSpec,
   ServerObject,
@@ -148,6 +149,7 @@ export class ReferenceComponent implements OnInit, OnDestroy {
   selectedFlows: string[] = [];
   schemeInUse: { key: string; places: string } | null = null;
 
+  private zone = inject(NgZone);
   private apiDataService = inject(ApiDataService);
   private route = inject(ActivatedRoute);
   private specSubscription?: Subscription;
@@ -221,6 +223,11 @@ export class ReferenceComponent implements OnInit, OnDestroy {
     this.selectedFlowsMap[newKey] = ['clientCredentials'];
     this.initializeEditableScopes();
     this.onReferenceChange(null);
+  }
+
+  // PrimeNG emits onHide outside the zone, so the page would keep showing and editing old objects.
+  onPopoverHide(): void {
+    this.zone.run(() => this.onReferenceChange(null));
   }
 
   addExtension(): void {
