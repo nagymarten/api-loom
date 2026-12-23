@@ -142,6 +142,10 @@ export class SchemaExtensionsComponent implements OnChanges {
     const selected = this.extensions[this.currentIndex];
     if (!selected) return;
 
+    if (!this.selectedExtensionName.replace(/^x-/, '').trim()) {
+      this.selectedExtensionName = this.oldExtensionName;
+    }
+
     const text = this.extensionsControl.value ?? '';
     const renamed = this.selectedExtensionName !== this.oldExtensionName;
     if (!renamed && text === this.shownText) return;
