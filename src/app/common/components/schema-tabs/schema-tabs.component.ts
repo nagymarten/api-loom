@@ -33,6 +33,7 @@ import {
   NamedSchema,
   SchemaObject,
 } from '../../../models/swagger.types';
+import { modelsOf } from '../../utils/models';
 import { ApiDataService } from '../../../services/api-data.service';
 
 @Component({
@@ -422,8 +423,8 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
 
   fetchModelDetails(): void {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
-    if (swaggerSpec?.components?.schemas) {
-      const schemas = swaggerSpec.components.schemas;
+    const schemas = modelsOf(swaggerSpec);
+    if (schemas) {
 
       this.apiSchemas = Object.keys(schemas).map((schemaName) => ({
         name: schemaName,

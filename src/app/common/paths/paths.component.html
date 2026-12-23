@@ -50,7 +50,11 @@
         <p-tab value="0" (click)="setActiveTab('parameters')">
           {{ "PATHS.TABS.PARAMETERS" | translate }}
         </p-tab>
-        <p-tab value="1" (click)="setActiveTab('request')">
+        <p-tab
+          value="1"
+          (click)="setActiveTab('request')"
+          *ngIf="specsVersion !== '2.0'"
+        >
           {{ "PATHS.TABS.REQUEST" | translate }}
         </p-tab>
         <p-tab value="2" (click)="setActiveTab('responses')">
@@ -71,7 +75,9 @@
 
         <p-tabpanel value="1">
           <app-path-request-page
-            *ngIf="methodDetailsForm.get('requestBody')"
+            *ngIf="
+              specsVersion !== '2.0' && methodDetailsForm.get('requestBody')
+            "
             [methodDetails]="methodDetailsForm"
             [apiPath]="apiPath"
             [method]="method"
