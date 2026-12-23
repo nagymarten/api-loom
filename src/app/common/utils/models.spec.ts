@@ -8,6 +8,7 @@ import { of } from 'rxjs';
 import { ExtendedSwaggerSpec, SchemaObject } from '../../models/swagger.types';
 import { ApiDataService } from '../../services/api-data.service';
 import { DrawerMenuComponent } from '../components/drawer-menu/drawer-menu.component';
+import { ResponsesComponent } from '../paths/responses/responses.component';
 import { ReferenceComponent } from '../reference/reference.component';
 import { SchemasComponent } from '../schemas/schemas.component';
 
@@ -74,6 +75,38 @@ describe('models of a Swagger 2.0 document', () => {
       description: 'd',
     });
     expect(stored().components).toBeUndefined();
+  });
+});
+
+describe('response body section', () => {
+  const render = (specVersion: '2.0' | '3.0.0') => {
+    TestBed.configureTestingModule({
+      imports: [ResponsesComponent, TranslateModule.forRoot()],
+      providers: [provideNoopAnimations(), MessageService, ConfirmationService],
+    });
+    const fixture = TestBed.createComponent(ResponsesComponent);
+    fixture.componentInstance.specVersion = specVersion;
+    fixture.componentInstance.responses = {
+      '200': {
+        description: 'ok',
+        content: { 'application/json': { schema: { type: 'string' } } },
+      },
+    };
+    fixture.detectChanges();
+    return fixture;
+  };
+  const body = (element: HTMLElement) =>
+    element.querySelector<HTMLElement>('.my-5.py-2')!;
+
+  it('is hidden for Swagger 2.0', () => {
+    expect(body(render('2.0').nativeElement).hidden).toBeTrue();
+  });
+
+  it('is shown for OpenAPI 3, with its button row', () => {
+    const fixture = render('3.0.0');
+
+    expect(body(fixture.nativeElement).hidden).toBeFalse();
+    expect(fixture.componentInstance.buttonContainer).toBeDefined();
   });
 });
 
