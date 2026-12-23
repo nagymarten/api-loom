@@ -1,5 +1,6 @@
 <p-popover
   #op
+  (onHide)="onHide()"
   [dismissable]="true"
   [style]="{ width: '25rem', maxHeight: '80vh', overflowY: 'auto' }"
 >
@@ -69,8 +70,9 @@
             <p-select
               [inputId]="uid + '-format-1'"
               [ariaLabelledBy]="uid + '-format-1' + '-label'"
-              [options]="formatOptionsNumbers"
+              [options]="formatOptions"
               [(ngModel)]="format"
+              (onChange)="onFormatChange()"
               optionLabel="label"
               placeholder="{{
                 'PATHS.PARAMETERS.POPUP.FORMAT_PLACEHOLDER' | translate
@@ -242,6 +244,7 @@
               [ariaLabelledBy]="uid + '-format-2' + '-label'"
               [options]="formatOptions"
               [(ngModel)]="format"
+              (onChange)="onFormatChange()"
               optionLabel="label"
               placeholder="{{
                 'PATHS.PARAMETERS.POPUP.FORMAT_PLACEHOLDER' | translate
@@ -258,6 +261,7 @@
               [id]="uid + '-default-2'"
               pInputText
               [(ngModel)]="defaultValue"
+              (ngModelChange)="onDefaultChange()"
               [placeholder]="
                 'PATHS.PARAMETERS.POPUP.DEFAULT_PLACEHOLDER' | translate
               "
@@ -348,6 +352,7 @@
             [id]="uid + '-example-2'"
             pInputText
             [(ngModel)]="example"
+            (ngModelChange)="onExampleChange()"
             [placeholder]="
               'PATHS.PARAMETERS.POPUP.EXAMPLE_PLACEHOLDER' | translate
             "
