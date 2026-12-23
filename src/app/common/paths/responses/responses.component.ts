@@ -152,6 +152,7 @@ export class ResponsesComponent implements OnInit, AfterViewInit {
   types = [
     { name: 'string' },
     { name: 'number' },
+    { name: 'integer' },
     { name: 'boolean' },
     { name: 'array' },
     { name: 'object' },

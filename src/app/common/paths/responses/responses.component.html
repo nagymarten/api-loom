@@ -123,11 +123,7 @@
     ></p-select>
 
     <p-select
-      *ngIf="
-        specVersion === '3.0.0' ||
-        specVersion === '3.1.0' ||
-        specVersion === '3.0'
-      "
+      *ngIf="specVersion !== '2.0' && headerParam.schema"
       [options]="types"
       [(ngModel)]="headerParam.schema!.type"
       optionLabel="name"
@@ -209,6 +205,7 @@
       ></p-button>
 
       <p-button
+        *ngIf="specVersion === '2.0' || headerParam.schema"
         icon="pi pi-list"
         class="icon-btn"
         [rounded]="true"
