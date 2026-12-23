@@ -1429,50 +1429,31 @@ export class DrawerMenuComponent implements OnInit {
       return;
     }
 
-    this.apiDataService.getSwaggerSpec().subscribe((swaggerSpec) => {
-      if (swaggerSpec && swaggerSpec.paths) {
-        const path = swaggerSpec.paths[pathKey.key];
+    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    const operation = swaggerSpec?.paths?.[pathKey.key]?.[methodKey.method];
 
-        if (!path || !path[methodKey.method]) {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: this.translate.instant(
-              'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.METHOD_NOT_FOUND',
-            ),
-          });
-          return;
-        }
+    if (!swaggerSpec || !operation) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: this.translate.instant(
+          'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.METHOD_NOT_FOUND',
+        ),
+      });
+      return;
+    }
 
-        path[methodKey.method].summary = newSummary;
+    operation.summary = newSummary;
+    this.apiDataService.updateSwaggerSpec(swaggerSpec);
+    this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
+    this.paths = this.getPaths(swaggerSpec);
 
-        const endpointIndex = this.paths[pathKey.key]?.findIndex(
-          (endpoint) => endpoint.method === methodKey.method,
-        );
-        if (endpointIndex !== -1) {
-          this.paths[pathKey.key][endpointIndex].summary = newSummary;
-        }
-
-        this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
-
-        this.paths = { ...this.paths };
-
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Success',
-          detail: this.translate.instant(
-            'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.SUCCESS',
-          ),
-        });
-      } else {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: this.translate.instant(
-            'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.SWAGGER_FETCH_FAILED',
-          ),
-        });
-      }
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Success',
+      detail: this.translate.instant(
+        'SIDEBAR.PATHS.TOAST_RENAME_ENDPOINT.SUCCESS',
+      ),
     });
   }
 

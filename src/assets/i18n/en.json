@@ -82,8 +82,8 @@
       "MODIFY_PATH": "Modify Path",
       "ENTER_NEW_PATH_NAME": "Enter new path name",
       "RENAME_ENDPOINT": "Rename Endpoint",
-      "NEW_METHOD": "New Method",
-      "ENTER_NEW_METHOD_NAME": "Enter new method name (e.g., get, post)",
+      "NEW_METHOD": "New summary",
+      "ENTER_NEW_METHOD_NAME": "Enter the new summary",
       "TOAST": {
         "MISSING": "Please enter a valid path name.",
         "NOT_FOUND": "Original path not found. Cannot rename.",
@@ -91,10 +91,10 @@
         "SUCCESS": "Path renamed successfully."
       },
       "TOAST_RENAME_ENDPOINT": {
-        "INVALID_INPUT": "Érvénytelen útvonal, metódus vagy összegzés. Kérjük, ellenőrizze a bemenetet.",
-        "METHOD_NOT_FOUND": "A megadott metódus nem található az adott útvonalhoz.",
-        "SWAGGER_FETCH_FAILED": "Nem sikerült lekérni a Swagger specifikációt.",
-        "SUCCESS": "Az végpont összegzése sikeresen frissítve."
+        "INVALID_INPUT": "Invalid path, method or summary. Please check the input.",
+        "METHOD_NOT_FOUND": "The method was not found on this path.",
+        "SWAGGER_FETCH_FAILED": "Could not read the Swagger specification.",
+        "SUCCESS": "Endpoint summary updated."
       },
       "CONFIRM_DELETE": {
         "MESSAGE": "Are you sure you want to delete the path \"{{path}}\"?",
