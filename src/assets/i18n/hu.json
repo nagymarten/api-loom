@@ -201,6 +201,7 @@
     "DICTIONARY": "Szótár"
   },
   "SCHEMA_TABS": {
+    "NAME_REFUSED": "Ez a tulajdonságnév nem használható",
     "NAME": "Név",
     "TYPE": "Típus",
     "REQUIRED": "Kötelező mező",
