@@ -167,6 +167,16 @@ export class SchemaExtensionsComponent implements OnChanges {
       return;
     }
 
+    if (newKey !== selected.fullKey && newKey in schema) {
+      this.setExtensionName(this.currentIndex);
+      this.toastMessageService.add({
+        severity: 'warn',
+        summary: this.translate.instant('TOAST.WARNING'),
+        detail: this.translate.instant('SCHEMAS.EXTENSIONS.NAME_TAKEN'),
+      });
+      return;
+    }
+
     if (newKey !== selected.fullKey) delete schema[selected.fullKey];
     schema[newKey] = value;
 
