@@ -140,6 +140,11 @@ export class ReferenceComponent implements OnInit {
     });
   }
 
+  // Servers, security and info.summary do not exist in Swagger 2.0.
+  get isSwagger2(): boolean {
+    return !!this.selectedExtensions?.swagger;
+  }
+
   addServer(): void {
     const newServer = {
       url: '',

@@ -24,6 +24,7 @@ import { DividerModule } from 'primeng/divider';
 import { ScrollerModule } from 'primeng/scroller';
 import { PanelModule } from 'primeng/panel';
 import { ApiDataService } from '../../../services/api-data.service';
+import { modelRefPrefix, modelsOf } from '../../utils/models';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Popover, PopoverModule } from 'primeng/popover';
@@ -1795,8 +1796,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.apiDataService.getSwaggerSpec().subscribe(
       (swaggerSpec: ExtendedSwaggerSpec | null) => {
         if (swaggerSpec) {
-          swaggerSpec!.components!.schemas![this.selectedSchemaName] =
-            this.selectedSchema;
+          const models = modelsOf(swaggerSpec);
+          if (models) models[this.selectedSchemaName] = this.selectedSchema;
           this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec!);
         }
       },
@@ -1832,14 +1833,18 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     // console.log('Selected selectedRefSchema:', this.selectedSchema);
     // console.log('Selected selectedRowData:', this.selectedCol);
 
+    const ref =
+      modelRefPrefix(this.apiDataService.getSelectedSwaggerSpecValue()) +
+      this.selectedRefSchema;
+
     if (this.selectedRef && typeof this.selectedRef.$ref === 'string') {
       this.selectedRef.$ref = this.selectedRef.$ref.replace(
-        /#\/components\/schemas\/[^/]+/,
-        `#/components/schemas/${this.selectedRefSchema}`,
+        /#\/(components\/schemas|definitions)\/[^/]+/,
+        ref,
       );
     } else if (scheme && !this.selectedCol.$ref) {
       delete this.selectedCol.type;
-      this.selectedCol.$ref = `#/components/schemas/${this.selectedRefSchema}`;
+      this.selectedCol.$ref = ref;
     } else {
       console.warn(
         '`selectedRef` is not in the expected format or does not have a $ref property:',

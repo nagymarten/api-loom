@@ -25,6 +25,7 @@ import { InputSwitchModule } from 'primeng/inputswitch';
 import { PanelModule } from 'primeng/panel';
 import { EnumOverlayPanelComponent } from '../enum-overlay-panel/enum-overlay-panel.component';
 import { ApiDataService } from '../../../services/api-data.service';
+import { modelsOf } from '../../utils/models';
 import { TranslateModule } from '@ngx-translate/core';
 import { TabsModule } from 'primeng/tabs';
 import { MultiSelectModule } from 'primeng/multiselect';
@@ -1409,8 +1410,8 @@ export class SubSchemeTypeComponent implements OnInit {
   updateSwaggerSpec(): void {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
 
-    swaggerSpec!.components!.schemas![this.selectedSchemaName] =
-      this.selectedSchema;
+    const models = modelsOf(swaggerSpec);
+    if (models) models[this.selectedSchemaName] = this.selectedSchema;
 
     this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec!);
   }

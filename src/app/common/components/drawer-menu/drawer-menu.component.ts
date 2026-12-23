@@ -20,6 +20,7 @@ import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { ContextMenu, ContextMenuModule } from 'primeng/contextmenu';
 import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { ApiDataService } from '../../../services/api-data.service';
+import { modelsOf, modelsSection } from '../../utils/models';
 import { filter, firstValueFrom, Subscription } from 'rxjs';
 import * as yaml from 'js-yaml';
 import { DialogModule } from 'primeng/dialog';
@@ -667,11 +668,7 @@ export class DrawerMenuComponent implements OnInit {
   }
 
   getModels(swaggerSpec: ExtendedSwaggerSpec): ModelRef[] {
-    if (!swaggerSpec.components || !swaggerSpec.components.schemas) {
-      return [];
-    }
-
-    return Object.keys(swaggerSpec.components.schemas)
+    return Object.keys(modelsOf(swaggerSpec) ?? {})
       .sort()
       .map((key) => ({
         name: key,
@@ -883,14 +880,9 @@ export class DrawerMenuComponent implements OnInit {
       return;
     }
 
-    if (!swaggerSpec.components) {
-      swaggerSpec.components = { schemas: {} };
-    }
-    if (!swaggerSpec.components.schemas) {
-      swaggerSpec.components.schemas = {};
-    }
+    const models = modelsSection(swaggerSpec);
 
-    if (swaggerSpec.components.schemas[newModelKey]) {
+    if (models[newModelKey]) {
       this.translate
         .get('TOAST.MODEL_EXISTS')
         .subscribe((translatedMessage) => {
@@ -904,7 +896,7 @@ export class DrawerMenuComponent implements OnInit {
       return;
     }
 
-    swaggerSpec.components.schemas[newModelKey] = {
+    models[newModelKey] = {
       title: newModelKey,
       type: 'object',
       properties: {

@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiDataService } from '../../services/api-data.service';
+import { modelsOf } from '../utils/models';
 import { Subscription } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { MatGridListModule } from '@angular/material/grid-list';
@@ -293,32 +294,16 @@ export class SchemasComponent implements OnInit, OnDestroy {
       this.specsVersion = swaggerSpec.openapi as typeof this.specsVersion;
     }
 
-    if (this.specsVersion === '2.0') {
-      if (swaggerSpec.definitions) {
-        swaggerSpec.definitions[this.selectedSchemaName] = this.selectedSchema;
-      } else {
-        console.error('No definitions found in Swagger spec.');
-        return;
-      }
-    } else {
-      if (swaggerSpec.components?.schemas) {
-        swaggerSpec.components.schemas[this.selectedSchemaName] =
-          this.selectedSchema;
-      } else {
-        console.error('No schemas found in Swagger spec.');
-        return;
-      }
+    const models = modelsOf(swaggerSpec);
+    if (!models) {
+      console.error('No models found in Swagger spec.');
+      return;
     }
 
-    if (swaggerSpec?.components?.schemas) {
-      swaggerSpec.components.schemas[this.selectedSchemaName] =
-        this.selectedSchema;
-      this.apiDataService.updateSwaggerSpec(swaggerSpec);
-      this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
-      this.fetchModelDetails();
-    } else {
-      console.error('No schemas found in Swagger spec.');
-    }
+    models[this.selectedSchemaName] = this.selectedSchema;
+    this.apiDataService.updateSwaggerSpec(swaggerSpec);
+    this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
+    this.fetchModelDetails();
   }
 
   onSchemaPathNameUpdated(newName: string): boolean {
@@ -356,11 +341,11 @@ export class SchemasComponent implements OnInit, OnDestroy {
   updateSwaggerSpec(): void {
     if (this.selectedSchemaName && this.selectedSchema) {
       const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
-      if (swaggerSpec && swaggerSpec.components!.schemas) {
+      const models = modelsOf(swaggerSpec);
+      if (swaggerSpec && models) {
         // console.log(swaggerSpec);
         // console.log(this.selectedSchema);
-        swaggerSpec.components!.schemas[this.selectedSchemaName] =
-          this.selectedSchema;
+        models[this.selectedSchemaName] = this.selectedSchema;
 
         this.apiDataService.updateSwaggerSpec(swaggerSpec);
 
@@ -396,8 +381,8 @@ export class SchemasComponent implements OnInit, OnDestroy {
       .getSelectedSwaggerSpec()
       .subscribe({
         next: (swaggerSpec: ExtendedSwaggerSpec | null) => {
-          if (swaggerSpec?.components?.schemas) {
-            const schemas = swaggerSpec.components.schemas;
+          const schemas = modelsOf(swaggerSpec);
+          if (schemas) {
             // console.log('Fetched schemas:', schemas);
 
             this.apiSchemas = Object.keys(schemas).map((schemaName) => ({

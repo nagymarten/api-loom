@@ -64,7 +64,7 @@ ng generate service service-name
     - `updateSwaggerSpec(spec)`: Updates spec in memory and storage
 
 ### Swagger/OpenAPI Handling
-- **Dual Version Support**: Opens both Swagger 2.0 and OpenAPI 3.x, but the model list and schema views read only `components.schemas`, not the 2.0 `definitions`
+- **Dual Version Support**: Opens both Swagger 2.0 and OpenAPI 3.x. Models come from `definitions` in 2.0 and `components.schemas` in 3.x (`common/utils/models.ts`); Servers, security, request body and response content are edited for 3.x only
 - **ExtendedSwaggerSpec Interface** (`models/swagger.types.ts`): the repo's own loose type for both versions; it extends no library type
 - **Version Detection**: Components check `spec.openapi` vs `spec.swagger` to determine structure
 
