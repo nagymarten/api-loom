@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { InputTextModule } from 'primeng/inputtext';
 import { FormsModule } from '@angular/forms';
@@ -12,6 +12,7 @@ import { SelectModule } from 'primeng/select';
 import { SchemaExtensionsComponent } from '../schemas/schema-extensions/schema-extensions.component';
 import { ApiDataService } from '../../services/api-data.service';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { PopoverModule } from 'primeng/popover';
 import { ChipModule } from 'primeng/chip';
 import { MultiSelectModule } from 'primeng/multiselect';
@@ -89,7 +90,7 @@ const FIELDS_OF_TYPE: Record<string, (keyof SecurityScheme)[]> = {
   templateUrl: './reference.component.html',
   styleUrls: ['./reference.component.css'],
 })
-export class ReferenceComponent implements OnInit {
+export class ReferenceComponent implements OnInit, OnDestroy {
   version = '';
   title = '';
   checkedInternal = false;
@@ -149,6 +150,7 @@ export class ReferenceComponent implements OnInit {
 
   private apiDataService = inject(ApiDataService);
   private route = inject(ActivatedRoute);
+  private specSubscription?: Subscription;
 
   ngOnInit(): void {
     this.licenseOptions = [{ name: 'URL' }, { name: 'Identifier' }];
@@ -160,6 +162,17 @@ export class ReferenceComponent implements OnInit {
       }
       this.fetchReference();
     });
+
+    // The sidebar can change the document while this page is open.
+    this.specSubscription = this.apiDataService
+      .getSelectedSwaggerSpec()
+      .subscribe((spec) => {
+        if (spec && spec !== this.selectedExtensions) this.fetchReference();
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.specSubscription?.unsubscribe();
   }
 
   // Servers, security and info.summary do not exist in Swagger 2.0.
