@@ -1,0 +1,159 @@
+import { NamedOption, SchemaObject } from '../../models/swagger.types';
+
+type Limit = 'minimum' | 'maximum';
+
+const EXCLUSIVE = {
+  minimum: 'exclusiveMinimum',
+  maximum: 'exclusiveMaximum',
+} as const;
+
+const COUNTS: Record<string, string> = {
+  minProperties: 'minProperties',
+  maxProperties: 'maxProperties',
+  minDictionaryProperties: 'minProperties',
+  maxDictionaryProperties: 'maxProperties',
+  minMultiselectProperties: 'minProperties',
+  maxMultiselectProperties: 'maxProperties',
+  minArrayItems: 'minItems',
+  maxArrayItems: 'maxItems',
+  minMultiselectArrayItems: 'minItems',
+  maxMultiselectArrayItems: 'maxItems',
+  stringMinLength: 'minLength',
+  stringMaxLength: 'maxLength',
+  stringMultiselectMinLength: 'minLength',
+  stringMultiselectMaxLength: 'maxLength',
+};
+
+const nameOf = (value: unknown): unknown =>
+  value instanceof Object ? (value as NamedOption).name : value;
+
+const isEmpty = (value: unknown): boolean =>
+  value === undefined || value === null || value === '';
+
+export function isExclusive(limit: unknown): boolean {
+  return limit === true || typeof limit === 'number';
+}
+
+/** The limit, also when OpenAPI 3.1 holds it in the exclusive keyword. */
+export function limitOf(schema: SchemaObject, limit: Limit): number | null {
+  const exclusive = schema[EXCLUSIVE[limit]];
+  return typeof exclusive === 'number' ? exclusive : (schema[limit] ?? null);
+}
+
+export function allowsOtherProperties(schema: SchemaObject): boolean {
+  return (schema.additionalProperties as unknown) !== false;
+}
+
+/**
+ * Writes a field of the type popover (`form`) to its own keyword. An empty value removes the keyword.
+ * Returns whether the schema changed.
+ */
+export function setSchemaField(
+  schema: SchemaObject,
+  field: string,
+  value: unknown,
+  form: object,
+  numericExclusive: boolean,
+): boolean {
+  const target = schema as Record<string, unknown>;
+  const write = (key: string, next: unknown): boolean => {
+    // What an input shows is text, so an untouched 0 or object must not be written back.
+    if (String(target[key] ?? '') === String(next ?? '')) return false;
+    if (isEmpty(next)) delete target[key];
+    else target[key] = next;
+    return true;
+  };
+  const writeLimit = (limit: Limit, next: unknown, exclusive: boolean) => {
+    if (
+      String(limitOf(schema, limit) ?? '') === String(next ?? '') &&
+      isExclusive(schema[EXCLUSIVE[limit]]) === exclusive
+    ) {
+      return false;
+    }
+    if (isEmpty(next)) {
+      delete schema[limit];
+      delete schema[EXCLUSIVE[limit]];
+    } else if (exclusive && numericExclusive) {
+      schema[EXCLUSIVE[limit]] = Number(next);
+      delete schema[limit];
+    } else {
+      schema[limit] = Number(next);
+      if (exclusive) schema[EXCLUSIVE[limit]] = true;
+      else delete schema[EXCLUSIVE[limit]];
+    }
+    return true;
+  };
+
+  if (COUNTS[field] || field.startsWith('multipleOf')) {
+    return write(
+      COUNTS[field] ?? 'multipleOf',
+      isEmpty(value) ? undefined : Number(value),
+    );
+  }
+
+  const limit = /^(min|max)imum(\w+)$/.exec(field);
+  if (limit) {
+    const side = limit[1] === 'min' ? 'Min' : 'Max';
+    return writeLimit(
+      `${limit[1]}imum` as Limit,
+      value,
+      !!Reflect.get(form, `exclusive${side}${limit[2]}`),
+    );
+  }
+
+  const exclusive = /^exclusive(Min|Max)/.exec(field);
+  if (exclusive) {
+    const key = exclusive[1] === 'Min' ? 'minimum' : 'maximum';
+    return writeLimit(key, limitOf(schema, key), !!value);
+  }
+
+  if (/pattern$/i.test(field)) return write('pattern', value);
+  if (/deprecated/i.test(field)) return write('deprecated', value || undefined);
+  if (/^unique/.test(field)) return write('uniqueItems', value || undefined);
+  if (field === 'enumDefault') return write('default', value);
+  if (field === 'enumExample') return write('example', value);
+  if (field === 'defaultBoolean') {
+    return write('default', nameOf(value) === 'true');
+  }
+  if (/^default/.test(field)) return write('default', typed(schema, value));
+  if (/^example/.test(field)) return write('example', typed(schema, value));
+
+  if (/Format$/.test(field)) {
+    const format = nameOf(value);
+    return write('format', format === 'None' ? undefined : format);
+  }
+
+  if (/Behavior$/.test(field)) {
+    const behavior = nameOf(value);
+    const readOnly = write('readOnly', behavior === 'ReadOnly' || undefined);
+    const writeOnly = write('writeOnly', behavior === 'WriteOnly' || undefined);
+    return readOnly || writeOnly;
+  }
+
+  if (/^allow/.test(field)) {
+    delete schema.allowAdditionalProperties;
+    if (value) delete target['additionalProperties'];
+    else target['additionalProperties'] = false;
+    return true;
+  }
+
+  if (/^isNullable/.test(field)) {
+    const types = [schema.type ?? 'string'].flat().filter((t) => t !== 'null');
+    if (value) types.push('null');
+    schema.type = types.length === 1 ? types[0] : types;
+    return true;
+  }
+
+  console.warn(`Unhandled field: ${field}`);
+  return false;
+}
+
+function typed(schema: SchemaObject, value: unknown): unknown {
+  const types = [schema.type ?? []].flat();
+  const isNumber =
+    (types.includes('integer') || types.includes('number')) &&
+    !types.includes('string');
+  return isNumber && !isEmpty(value) && Number.isFinite(Number(value))
+    ? Number(value)
+    : value;
+}

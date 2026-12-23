@@ -24,6 +24,12 @@ import { ScrollerModule } from 'primeng/scroller';
 import { PanelModule } from 'primeng/panel';
 import { ApiDataService } from '../../../services/api-data.service';
 import { modelRefPrefix, modelsOf } from '../../utils/models';
+import {
+  allowsOtherProperties,
+  isExclusive,
+  limitOf,
+  setSchemaField,
+} from '../../utils/schema-fields';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Popover, PopoverModule } from 'primeng/popover';
@@ -39,8 +45,6 @@ import {
   SchemaObject,
   NamedSchema,
   SchemaRow,
-  NamedOption,
-  FieldEvent,
 } from '../../../models/swagger.types';
 
 @Component({
@@ -140,7 +144,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   //Object
   minProperties: number | null = null;
   maxProperties: number | null = null;
-  allowAdditionalProperties = false;
+  allowAdditionalProperties = true;
   deprecatedObject = false;
   isNullableObject = false;
 
@@ -237,7 +241,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   uniqueMultiselectArrayItems = false;
   minMultiselectProperties: number | null = null;
   maxMultiselectProperties: number | null = null;
-  allowMultiselectAdditionalProperties = false;
+  allowMultiselectAdditionalProperties = true;
   multipleOfMultiselect: number | null = null;
   exampleMultiselect = '';
   defaultMultiselect = '';
@@ -535,20 +539,18 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
             this.multipleFormats.push(...this.stringFormats);
           }
 
-          this.minimumMultiselect = (selectedCol.minimum ||
-            selectedCol.exclusiveMinimum ||
-            null) as number | null;
-          this.maximumMultiselect = (selectedCol.maximum ||
-            selectedCol.exclusiveMaximum ||
-            null) as number | null;
-          this.exclusiveMinMultiselect =
-            !!selectedCol.exclusiveMinimum || false;
-          this.exclusiveMaxMultiselect =
-            !!selectedCol.exclusiveMaximum || false;
+          this.minimumMultiselect = limitOf(selectedCol, 'minimum');
+          this.maximumMultiselect = limitOf(selectedCol, 'maximum');
+          this.exclusiveMinMultiselect = isExclusive(
+            selectedCol.exclusiveMinimum,
+          );
+          this.exclusiveMaxMultiselect = isExclusive(
+            selectedCol.exclusiveMaximum,
+          );
           this.deprecatedMultiselect = selectedCol.deprecated || false;
           this.stringMultiselectPattern = selectedCol.pattern || '';
-          this.stringMultiselectMinLength = selectedCol.minLength || null;
-          this.stringMultiselectMaxLength = selectedCol.maxLength || null;
+          this.stringMultiselectMinLength = selectedCol.minLength ?? null;
+          this.stringMultiselectMaxLength = selectedCol.maxLength ?? null;
 
           if (selectedCol.writeOnly) {
             this.selectedMultiselectBehavior = { name: 'WriteOnly' };
@@ -558,16 +560,16 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
             this.selectedMultiselectBehavior = { name: 'Read/Write' };
           }
 
-          this.minMultiselectArrayItems = selectedCol.minItems || null;
-          this.maxMultiselectArrayItems = selectedCol.maxItems || null;
+          this.minMultiselectArrayItems = selectedCol.minItems ?? null;
+          this.maxMultiselectArrayItems = selectedCol.maxItems ?? null;
           this.uniqueMultiselectArrayItems = selectedCol.uniqueItems || false;
-          this.minMultiselectProperties = selectedCol.minProperties || null;
-          this.maxMultiselectProperties = selectedCol.maxProperties || null;
+          this.minMultiselectProperties = selectedCol.minProperties ?? null;
+          this.maxMultiselectProperties = selectedCol.maxProperties ?? null;
           this.allowMultiselectAdditionalProperties =
-            selectedCol.allowAdditionalProperties || false;
-          this.multipleOfMultiselect = selectedCol.multipleOf || null;
-          this.exampleMultiselect = (selectedCol.example as string) || '';
-          this.defaultMultiselect = (selectedCol.default as string) || '';
+            allowsOtherProperties(selectedCol);
+          this.multipleOfMultiselect = selectedCol.multipleOf ?? null;
+          this.exampleMultiselect = (selectedCol.example as string) ?? '';
+          this.defaultMultiselect = (selectedCol.default as string) ?? '';
           this.selectedMultipleFormat = {
             name: (selectedCol.format || null) as string,
           };
@@ -607,11 +609,10 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     // console.log('Selected column in overlay:', selectedCol);
     // console.log('Selected row in overlay:', rowData);
 
-    if (selectedCol.properties) {
-      this.minProperties = selectedCol.minProperties || null;
-      this.maxProperties = selectedCol.maxProperties || null;
-      this.allowAdditionalProperties =
-        selectedCol.allowAdditionalProperties || false;
+    if (selectedCol.type === 'object' || selectedCol.properties) {
+      this.minProperties = selectedCol.minProperties ?? null;
+      this.maxProperties = selectedCol.maxProperties ?? null;
+      this.allowAdditionalProperties = allowsOtherProperties(selectedCol);
       this.deprecated = selectedCol.deprecated || false;
       this.isNullableObject = false;
     } else if (
@@ -619,10 +620,9 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       selectedCol.type.includes('object') &&
       selectedCol.type.includes('null')
     ) {
-      this.minProperties = selectedCol.minProperties || null;
-      this.maxProperties = selectedCol.maxProperties || null;
-      this.allowAdditionalProperties =
-        selectedCol.allowAdditionalProperties || false;
+      this.minProperties = selectedCol.minProperties ?? null;
+      this.maxProperties = selectedCol.maxProperties ?? null;
+      this.allowAdditionalProperties = allowsOtherProperties(selectedCol);
       this.deprecated = selectedCol.deprecated || false;
       this.isNullableObject = true;
     }
@@ -637,11 +637,11 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedStringBehavior = { name: 'Read/Write' };
       }
-      this.defaultString = (selectedCol.default as string) || '';
-      this.exampleString = (selectedCol.example as string) || '';
+      this.defaultString = (selectedCol.default as string) ?? '';
+      this.exampleString = (selectedCol.example as string) ?? '';
       this.stringPattern = selectedCol.pattern || '';
-      this.stringMinLength = selectedCol.minLength || null;
-      this.stringMaxLength = selectedCol.maxLength || null;
+      this.stringMinLength = selectedCol.minLength ?? null;
+      this.stringMaxLength = selectedCol.maxLength ?? null;
       this.isStringDeprecated = selectedCol.deprecated || false;
       this.isNullableString = false;
     } else if (
@@ -659,11 +659,11 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedStringBehavior = { name: 'Read/Write' };
       }
-      this.defaultString = (selectedCol.default as string) || '';
-      this.exampleString = (selectedCol.example as string) || '';
+      this.defaultString = (selectedCol.default as string) ?? '';
+      this.exampleString = (selectedCol.example as string) ?? '';
       this.stringPattern = selectedCol.pattern || '';
-      this.stringMinLength = selectedCol.minLength || null;
-      this.stringMaxLength = selectedCol.maxLength || null;
+      this.stringMinLength = selectedCol.minLength ?? null;
+      this.stringMaxLength = selectedCol.maxLength ?? null;
       this.isStringDeprecated = selectedCol.deprecated || false;
       this.isNullableString = true;
     }
@@ -679,17 +679,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedIntegerBehavior = { name: 'Read/Write' };
       }
-      this.defaultInteger = (selectedCol.default as string) || '';
-      this.exampleInteger = (selectedCol.example as string) || '';
-      this.minimumInteger = (selectedCol.minimum ||
-        selectedCol.exclusiveMinimum ||
-        null) as number | null;
-      this.maximumInteger = (selectedCol.maximum ||
-        selectedCol.exclusiveMaximum ||
-        null) as number | null;
-      this.multipleOfInteger = selectedCol.multipleOf || null;
-      this.exclusiveMinInteger = !!selectedCol.exclusiveMinimum || false;
-      this.exclusiveMaxInteger = !!selectedCol.exclusiveMaximum || false;
+      this.defaultInteger = (selectedCol.default as string) ?? '';
+      this.exampleInteger = (selectedCol.example as string) ?? '';
+      this.minimumInteger = limitOf(selectedCol, 'minimum');
+      this.maximumInteger = limitOf(selectedCol, 'maximum');
+      this.multipleOfInteger = selectedCol.multipleOf ?? null;
+      this.exclusiveMinInteger = isExclusive(selectedCol.exclusiveMinimum);
+      this.exclusiveMaxInteger = isExclusive(selectedCol.exclusiveMaximum);
       this.deprecatedInteger = selectedCol.deprecated || false;
       this.isNullableInteger = false;
     } else if (
@@ -707,18 +703,14 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedIntegerBehavior = { name: 'Read/Write' };
       }
-      this.defaultInteger = (selectedCol.default as string) || '';
-      this.exampleInteger = (selectedCol.example as string) || '';
-      this.minimumInteger = (selectedCol.exclusiveMinimum ||
-        selectedCol.minimum ||
-        null) as number | null;
-      this.maximumInteger = (selectedCol.exclusiveMaximum ||
-        selectedCol.maximum ||
-        null) as number | null;
-      this.multipleOfInteger = selectedCol.multipleOf || null;
+      this.defaultInteger = (selectedCol.default as string) ?? '';
+      this.exampleInteger = (selectedCol.example as string) ?? '';
+      this.minimumInteger = limitOf(selectedCol, 'minimum');
+      this.maximumInteger = limitOf(selectedCol, 'maximum');
+      this.multipleOfInteger = selectedCol.multipleOf ?? null;
       this.deprecatedInteger = selectedCol.deprecated || false;
-      this.exclusiveMinInteger = !!selectedCol.exclusiveMinimum || false;
-      this.exclusiveMaxInteger = !!selectedCol.exclusiveMaximum || false;
+      this.exclusiveMinInteger = isExclusive(selectedCol.exclusiveMinimum);
+      this.exclusiveMaxInteger = isExclusive(selectedCol.exclusiveMaximum);
       this.isNullableInteger = true;
     }
 
@@ -733,17 +725,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedNumberBehavior = { name: 'Read/Write' };
       }
-      this.defaultNumber = (selectedCol.default as string) || '';
-      this.exampleNumber = (selectedCol.example as string) || '';
-      this.minimumNumber = (selectedCol.minimum ||
-        selectedCol.exclusiveMinimum ||
-        null) as number | null;
-      this.maximumNumber = (selectedCol.maximum ||
-        selectedCol.exclusiveMaximum ||
-        null) as number | null;
-      this.multipleOfNumber = selectedCol.multipleOf || null;
-      this.exclusiveMinNumber = !!selectedCol.exclusiveMinimum || false;
-      this.exclusiveMaxNumber = !!selectedCol.exclusiveMaximum || false;
+      this.defaultNumber = (selectedCol.default as string) ?? '';
+      this.exampleNumber = (selectedCol.example as string) ?? '';
+      this.minimumNumber = limitOf(selectedCol, 'minimum');
+      this.maximumNumber = limitOf(selectedCol, 'maximum');
+      this.multipleOfNumber = selectedCol.multipleOf ?? null;
+      this.exclusiveMinNumber = isExclusive(selectedCol.exclusiveMinimum);
+      this.exclusiveMaxNumber = isExclusive(selectedCol.exclusiveMaximum);
       this.deprecatedNumber = selectedCol.deprecated || false;
       this.isNullableNumber = false;
     } else if (
@@ -761,18 +749,14 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedNumberBehavior = { name: 'Read/Write' };
       }
-      this.defaultNumber = (selectedCol.default as string) || '';
-      this.exampleNumber = (selectedCol.example as string) || '';
-      this.minimumNumber = (selectedCol.exclusiveMinimum ||
-        selectedCol.minimum ||
-        null) as number | null;
-      this.maximumNumber = (selectedCol.exclusiveMaximum ||
-        selectedCol.maximum ||
-        null) as number | null;
-      this.multipleOfNumber = selectedCol.multipleOf || null;
+      this.defaultNumber = (selectedCol.default as string) ?? '';
+      this.exampleNumber = (selectedCol.example as string) ?? '';
+      this.minimumNumber = limitOf(selectedCol, 'minimum');
+      this.maximumNumber = limitOf(selectedCol, 'maximum');
+      this.multipleOfNumber = selectedCol.multipleOf ?? null;
       this.deprecatedNumber = selectedCol.deprecated || false;
-      this.exclusiveMinNumber = !!selectedCol.exclusiveMinimum || false;
-      this.exclusiveMaxNumber = !!selectedCol.exclusiveMaximum || false;
+      this.exclusiveMinNumber = isExclusive(selectedCol.exclusiveMinimum);
+      this.exclusiveMaxNumber = isExclusive(selectedCol.exclusiveMaximum);
       this.isNullableNumber = true;
     }
     if (selectedCol.type === 'boolean') {
@@ -831,8 +815,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedEnumBehavior = { name: 'Read/Write' };
       }
-      this.enumDefault = (enumValue.default as string) || '';
-      this.enumExample = (enumValue.example as string) || '';
+      this.enumDefault = (enumValue.default as string) ?? '';
+      this.enumExample = (enumValue.example as string) ?? '';
       this.deprecatedEnum = enumValue.deprecated || false;
     }
     if (selectedCol.type === 'array') {
@@ -846,8 +830,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
         this.selectedArrayBehavior = { name: 'Read/Write' };
       }
 
-      this.minArrayItems = arrayValue.minItems || null;
-      this.maxArrayItems = arrayValue.maxItems || null;
+      this.minArrayItems = arrayValue.minItems ?? null;
+      this.maxArrayItems = arrayValue.maxItems ?? null;
       this.uniqueArrayItems = arrayValue.uniqueItems || false;
       this.deprecatedArray = arrayValue.deprecated || false;
       this.arrayItems = arrayValue.items || false;
@@ -868,8 +852,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
         this.selectedArrayBehavior = { name: 'Read/Write' };
       }
 
-      this.minArrayItems = arrayValue.minItems || null;
-      this.maxArrayItems = arrayValue.maxItems || null;
+      this.minArrayItems = arrayValue.minItems ?? null;
+      this.maxArrayItems = arrayValue.maxItems ?? null;
       this.uniqueArrayItems = arrayValue.uniqueItems || false;
       this.deprecatedArray = arrayValue.deprecated || false;
       this.arrayItems = arrayValue.items || false;
@@ -891,8 +875,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
         this.selectedArrayBehavior = { name: 'Read/Write' };
       }
 
-      this.minArrayItems = arrayValue.minItems || null;
-      this.maxArrayItems = arrayValue.maxItems || null;
+      this.minArrayItems = arrayValue.minItems ?? null;
+      this.maxArrayItems = arrayValue.maxItems ?? null;
       this.uniqueArrayItems = arrayValue.uniqueItems || false;
       this.deprecatedArray = arrayValue.deprecated || false;
       this.arrayItems = arrayValue.items || false;
@@ -909,8 +893,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedDictionaryBehavior = { name: 'Read/Write' };
       }
-      this.minDictionaryProperties = dictionaryValue.minProperties || null;
-      this.maxDictionaryProperties = dictionaryValue.maxProperties || null;
+      this.minDictionaryProperties = dictionaryValue.minProperties ?? null;
+      this.maxDictionaryProperties = dictionaryValue.maxProperties ?? null;
       this.deprecatedDictionary = dictionaryValue.deprecated || false;
       this.additionalPropertiesDisc = dictionaryValue.additionalProperties;
     }
@@ -1036,528 +1020,26 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   }
 
   initializeFromSchema(schema: SchemaObject) {
-    this.minProperties = schema.minProperties || null;
-    this.maxProperties = schema.maxProperties || null;
-    this.allowAdditionalProperties = schema.allowAdditionalProperties || false;
+    this.minProperties = schema.minProperties ?? null;
+    this.maxProperties = schema.maxProperties ?? null;
+    this.allowAdditionalProperties = allowsOtherProperties(schema);
     this.deprecated = schema.deprecated || false;
   }
 
   onFieldBlur(field: string, event: Event): void {
-    const value = (event.target as HTMLInputElement | null)?.value || event;
-    this.onFieldChange(field, value);
+    this.onFieldChange(field, (event.target as HTMLInputElement).value);
   }
 
-  onFieldChange(field: string, value: unknown) {
-    if (this.selectedSchema) {
-      switch (field) {
-        case 'minProperties':
-          this.selectedSchema.minProperties = value as number;
-          break;
-        case 'maxProperties':
-          this.selectedSchema.maxProperties = value as number;
-          break;
-        case 'allowAdditionalProperties':
-          this.selectedSchema.allowAdditionalProperties = value as boolean;
-          break;
-        case 'deprecated':
-          this.selectedSchema.deprecated = value as boolean;
-          break;
-        case 'isNullableObject':
-          if (value) {
-            if (Array.isArray(this.selectedSchema.type)) {
-              if (!this.selectedSchema.type.includes('null')) {
-                this.selectedSchema.type.push('null');
-              }
-            } else if (typeof this.selectedSchema.type === 'string') {
-              this.selectedSchema.type = [this.selectedSchema.type, 'null'];
-            }
-          } else {
-            if (Array.isArray(this.selectedSchema.type)) {
-              this.selectedSchema.type = this.selectedSchema.type.filter(
-                (t: string) => t !== 'null',
-              );
-              if (this.selectedSchema.type.length === 1) {
-                this.selectedSchema.type = this.selectedSchema.type[0];
-              }
-            }
-          }
-          break;
-        default:
-          console.warn(`Unhandled field: ${field}`);
-      }
-    }
+  onFieldChange(field: string, value: unknown): void {
+    if (!this.selectedCol) return;
 
-    this.updateSwaggerSpec();
-  }
-
-  onStringFieldBlur(field: string, event: Event): void {
-    const value = (event.target as HTMLInputElement | null)?.value || event;
-    this.onStringFieldChange(field, value);
-  }
-
-  onDictionaryFieldBlur(field: string, event: Event): void {
-    const value = (event.target as HTMLInputElement | null)?.value || event;
-    this.onDictionaryFieldChange(field, value);
-  }
-
-  onIntegerFieldBlur(field: string, event: Event): void {
-    const value = (event.target as HTMLInputElement | null)?.value || event;
-    this.onIntegerFieldChange(field, value);
-  }
-
-  onStringFormatSelect(field: string, event: unknown) {
-    const value = (event as FieldEvent).target?.value || event;
-    this.onStringFieldChange(field, (value as NamedOption).name);
-  }
-
-  onBehaviorOptionsSelect(field: string, event: unknown) {
-    const value = (event as FieldEvent).target?.value || event;
-    this.onStringFieldChange(field, (value as NamedOption).name);
-  }
-  //TODO: make good if i change fiels
-  onStringFieldChange(field: string, value: unknown): void {
-    if (this.selectedSchema) {
-      const string = this.selectedCol;
-
-      if (!string) {
-        console.warn('Property not found in selected schema.');
-        return;
-      }
-      switch (field) {
-        case 'selectedStringFormat':
-          string.format = (value as string) || null;
-          break;
-        case 'selectedStringBehavior':
-          if (value === 'WriteOnly') {
-            string.writeOnly = true;
-            delete string.readOnly;
-          } else if (value === 'ReadOnly') {
-            string.readOnly = true;
-            delete string.writeOnly;
-          } else {
-            delete string.readOnly;
-            delete string.writeOnly;
-          }
-          break;
-        case 'defaultString':
-          string.default = value || '';
-          break;
-        case 'exampleString':
-          string.example = value || '';
-          break;
-        case 'stringPattern':
-          string.pattern = (value as string) || '';
-          break;
-        case 'stringMinLength':
-          string.minLength = value ? Number(value) : null;
-          break;
-        case 'stringMaxLength':
-          string.maxLength = value ? Number(value) : null;
-          break;
-        case 'isStringDeprecated':
-          string.deprecated = !!value;
-          break;
-        case 'isNullableString':
-          if (value) {
-            if (Array.isArray(string.type)) {
-              if (!string.type.includes('null')) {
-                string.type.push('null');
-              }
-            } else if (typeof string.type === 'string') {
-              string.type = [string.type, 'null'];
-            } else {
-              console.warn('Unexpected type, resetting to ["string", "null"]');
-              string.type = ['string', 'null'];
-            }
-          } else {
-            if (Array.isArray(string.type)) {
-              string.type = string.type.filter((t: string) => t !== 'null');
-              if (string.type.length === 1) {
-                string.type = string.type[0];
-              }
-            } else if (typeof string.type !== 'string') {
-              console.warn('Unexpected type, resetting to "string"');
-              string.type = 'string';
-            }
-          }
-
-          break;
-
-        default:
-          console.warn(`Unhandled field: ${field}`);
-      }
-
+    const spec = this.apiDataService.getSelectedSwaggerSpecValue();
+    const numericExclusive = !!spec?.openapi?.startsWith('3.1');
+    if (
+      setSchemaField(this.selectedCol, field, value, this, numericExclusive)
+    ) {
       this.updateSwaggerSpec();
     }
-  }
-
-  onMultipleFieldBlur(field: string, event: Event | boolean): void {
-    const value =
-      ((event as Event).target as HTMLInputElement | null)?.value || event;
-    this.onMultipleFieldChange(field, value);
-  }
-
-  onMultipleFieldChange(field: string, value: unknown): void {
-    if (this.selectedSchema) {
-      const multiple = this.selectedCol;
-
-      if (!multiple) {
-        console.warn('Property not found in selected schema.');
-        return;
-      }
-
-      switch (field) {
-        case 'selectedMultiselectBehavior':
-          if (value === 'WriteOnly') {
-            multiple.writeOnly = true;
-            delete multiple.readOnly;
-          } else if (value === 'ReadOnly') {
-            multiple.readOnly = true;
-            delete multiple.writeOnly;
-          } else {
-            delete multiple.readOnly;
-            delete multiple.writeOnly;
-          }
-          break;
-        case 'selectedMultipleFormat':
-          multiple.format = (value as NamedOption).name || null;
-          break;
-        case 'stringMultiselectMinLength':
-          multiple.minLength = value ? Number(value) : null;
-          break;
-        case 'stringMultiselectMaxLength':
-          multiple.maxLength = value ? Number(value) : null;
-          break;
-        case 'stringMultiselectPattern':
-          multiple.pattern = (value as string) || '';
-          break;
-        case 'exampleMultiselect':
-          multiple.example = value || '';
-          break;
-        case 'defaultMultiselect':
-          multiple.default = value || '';
-          break;
-        case 'multipleOfMultiselect':
-          multiple.multipleOf = value ? Number(value) : null;
-          break;
-        case 'minimumMultiselect':
-          if (multiple.minimum) {
-            multiple.minimum = value ? Number(value) : null;
-          } else if (multiple.exclusiveMinimum) {
-            multiple.exclusiveMinimum = value ? Number(value) : null;
-          }
-          break;
-        case 'maximumMultiselect':
-          if (multiple.maximum) {
-            multiple.minimum = value ? Number(value) : null;
-          } else if (multiple.exclusiveMaximum) {
-            multiple.exclusiveMaximum = value ? Number(value) : null;
-          }
-          break;
-        case 'exclusiveMinMultiselect':
-          if (!!value === true && multiple.minimum) {
-            multiple.exclusiveMinimum = multiple.minimum;
-            delete multiple.minimum;
-          } else if (!!value === false && multiple.exclusiveMinimum) {
-            multiple.minimum = multiple.exclusiveMinimum as number;
-            delete multiple.exclusiveMinimum;
-          }
-          break;
-
-        case 'exclusiveMaxMultiselect':
-          if (!!value === true && multiple.maximum) {
-            multiple.exclusiveMaximum = multiple.maximum;
-            delete multiple.maximum;
-          } else if (!!value === false && multiple.exclusiveMaximum) {
-            multiple.maximum = multiple.exclusiveMaximum as number;
-            delete multiple.exclusiveMaximum;
-          }
-          break;
-        case 'deprecatedMultiselect':
-          multiple.deprecated = !!value;
-          break;
-        case 'minMultiselectArrayItems':
-          multiple.minItems = value ? Number(value) : null;
-          break;
-        case 'maxMultiselectArrayItems':
-          multiple.maxItems = value ? Number(value) : null;
-          break;
-        case 'uniqueMultiselectArrayItems':
-          multiple.uniqueItems = !!value;
-          break;
-        case 'minMultiselectProperties':
-          multiple.minProperties = value as number;
-          break;
-        case 'maxMultiselectProperties':
-          multiple.maxProperties = value as number;
-          break;
-        case 'allowMultiselectAdditionalProperties':
-          multiple.allowAdditionalProperties = value as boolean;
-          break;
-        case 'isNullableMultiselect':
-          if (value) {
-            if (Array.isArray(multiple.type)) {
-              if (!multiple.type.includes('null')) {
-                multiple.type.push('null');
-              }
-            } else if (typeof multiple.type === 'string') {
-              multiple.type = [multiple.type, 'null'];
-            } else {
-              multiple.type = ['string', 'null'];
-            }
-          } else {
-            if (Array.isArray(multiple.type)) {
-              multiple.type = multiple.type.filter((t: string) => t !== 'null');
-              if (multiple.type.length === 1) {
-                multiple.type = multiple.type[0];
-              }
-            } else if (typeof multiple.type !== 'string') {
-              multiple.type = 'string';
-            }
-          }
-          break;
-
-        default:
-          console.warn(`Unhandled field: ${field}`);
-      }
-
-      this.updateSwaggerSpec();
-    }
-  }
-
-  onIntegerFieldChange(field: string, value: unknown): void {
-    if (this.selectedSchema) {
-      const integer = this.selectedCol;
-
-      if (!integer) {
-        console.warn('Property not found in selected schema.');
-        return;
-      }
-
-      switch (field) {
-        case 'selectedIntegerFormat':
-          integer.format = (value as NamedOption).name || null;
-          break;
-        case 'selectedIntegerBehavior':
-          if ((value as NamedOption).name === 'WriteOnly') {
-            integer.writeOnly = true;
-            delete integer.readOnly;
-          } else if ((value as NamedOption).name === 'ReadOnly') {
-            integer.readOnly = true;
-            delete integer.writeOnly;
-          } else {
-            delete integer.readOnly;
-            delete integer.writeOnly;
-          }
-          break;
-        case 'defaultInteger':
-          integer.default = value || '';
-          break;
-        case 'exampleInteger':
-          integer.example = value || '';
-          break;
-        case 'minimumInteger':
-          if (integer.minimum) {
-            integer.minimum = value ? Number(value) : null;
-          } else if (integer.exclusiveMinimum) {
-            integer.exclusiveMinimum = value ? Number(value) : null;
-          }
-          break;
-        case 'maximumInteger':
-          if (integer.maximum) {
-            integer.minimum = value ? Number(value) : null;
-          } else if (integer.exclusiveMaximum) {
-            integer.exclusiveMaximum = value ? Number(value) : null;
-          }
-          break;
-        case 'multipleOfInteger':
-          integer.multipleOf = value ? Number(value) : null;
-          break;
-        case 'exclusiveMinInteger':
-          if (!!value === true && integer.minimum) {
-            integer.exclusiveMinimum = integer.minimum;
-            delete integer.minimum;
-          } else if (!!value === false && integer.exclusiveMinimum) {
-            integer.minimum = integer.exclusiveMinimum as number;
-            delete integer.exclusiveMinimum;
-          }
-          break;
-
-        case 'exclusiveMaxInteger':
-          if (!!value === true && integer.maximum) {
-            integer.exclusiveMaximum = integer.maximum;
-            delete integer.maximum;
-          } else if (!!value === false && integer.exclusiveMaximum) {
-            integer.maximum = integer.exclusiveMaximum as number;
-            delete integer.exclusiveMaximum;
-          }
-          break;
-
-        case 'deprecatedInteger':
-          integer.deprecated = !!value;
-          break;
-        case 'isNullableInteger':
-          if (value) {
-            if (Array.isArray(integer.type)) {
-              if (!integer.type.includes('null')) {
-                integer.type.push('null');
-              }
-            } else if (typeof integer.type === 'string') {
-              integer.type = [integer.type, 'null'];
-            } else {
-              console.warn('Unexpected type, resetting to ["string", "null"]');
-              integer.type = ['string', 'null'];
-            }
-          } else {
-            if (Array.isArray(integer.type)) {
-              integer.type = integer.type.filter((t: string) => t !== 'null');
-              if (integer.type.length === 1) {
-                integer.type = integer.type[0];
-              }
-            } else if (typeof integer.type !== 'string') {
-              console.warn('Unexpected type, resetting to "string"');
-              integer.type = 'string';
-            }
-          }
-
-          break;
-
-        default:
-          console.warn(`Unhandled field: ${field}`);
-      }
-
-      this.updateSwaggerSpec();
-    }
-  }
-
-  onBooleanFieldChange(field: string, value: unknown): void {
-    if (this.selectedSchema) {
-      const boolean = this.selectedCol;
-
-      if (!boolean) {
-        console.warn('Property not found in selected schema.');
-        return;
-      }
-
-      switch (field) {
-        case 'selectedBooleanBehavior':
-          if ((value as NamedOption).name === 'WriteOnly') {
-            boolean.writeOnly = true;
-            delete boolean.readOnly;
-          } else if ((value as NamedOption).name === 'ReadOnly') {
-            boolean.readOnly = true;
-            delete boolean.writeOnly;
-          } else {
-            delete boolean.readOnly;
-            delete boolean.writeOnly;
-          }
-          break;
-        case 'defaultBoolean':
-          if (typeof (value as NamedOption).name === 'string') {
-            if ((value as NamedOption).name.toLowerCase() === 'true') {
-              boolean.default = true;
-            } else if ((value as NamedOption).name.toLowerCase() === 'false') {
-              boolean.default = false;
-            } else {
-              console.warn(
-                'Unexpected value for defaultBoolean:',
-                (value as NamedOption).name,
-              );
-              boolean.default = null;
-            }
-          } else {
-            boolean.default = !!(value as NamedOption).name;
-          }
-          break;
-        case 'isNullableBoolean':
-          if (value) {
-            if (Array.isArray(boolean.type)) {
-              if (!boolean.type.includes('null')) {
-                boolean.type.push('null');
-              }
-            } else if (typeof boolean.type === 'string') {
-              boolean.type = [boolean.type, 'null'];
-            } else {
-              console.warn('Unexpected type, resetting to ["string", "null"]');
-              boolean.type = ['string', 'null'];
-            }
-          } else {
-            if (Array.isArray(boolean.type)) {
-              boolean.type = boolean.type.filter((t: string) => t !== 'null');
-              if (boolean.type.length === 1) {
-                boolean.type = boolean.type[0];
-              }
-            } else if (typeof boolean.type !== 'string') {
-              console.warn('Unexpected type, resetting to "string"');
-              boolean.type = 'string';
-            }
-          }
-
-          break;
-        case 'deprecatedBoolean':
-          boolean.deprecated = !!value;
-          break;
-
-        default:
-          console.warn(`Unhandled field: ${field}`);
-      }
-
-      this.updateSwaggerSpec();
-    }
-  }
-
-  onEnumFieldChange(field: string, value: unknown): void {
-    if (this.selectedSchema) {
-      const enumValue = this.selectedCol;
-
-      if (!enumValue) {
-        console.warn('Property not found in selected schema.');
-        return;
-      }
-
-      switch (field) {
-        case 'selectedEnumBehavior':
-          if ((value as NamedOption).name === 'WriteOnly') {
-            enumValue.writeOnly = true;
-            delete enumValue.readOnly;
-          } else if ((value as NamedOption).name === 'ReadOnly') {
-            enumValue.readOnly = true;
-            delete enumValue.writeOnly;
-          } else {
-            delete enumValue.readOnly;
-            delete enumValue.writeOnly;
-          }
-          break;
-        case 'enumExample':
-          if (value !== null) {
-            enumValue.example = value;
-            break;
-          } else {
-            delete enumValue.example;
-            break;
-          }
-        case 'enumDefault':
-          if (value !== null) {
-            enumValue.default = value;
-            break;
-          } else {
-            delete enumValue.default;
-            break;
-          }
-        case 'deprecatedEnum':
-          enumValue.deprecated = !!value;
-          break;
-        default:
-          console.warn(`Unhandled field: ${field}`);
-      }
-
-      this.updateSwaggerSpec();
-    }
-  }
-
-  onNumberFieldBlur(field: string, event: Event): void {
-    const value = (event.target as HTMLInputElement | null)?.value || event;
-    this.onNumberFieldChange(field, value);
   }
 
   getTabIndex(label: string): number {
@@ -1567,237 +1049,14 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     return index === -1 ? 9999 : index;
   }
 
-  onNumberFieldChange(field: string, value: unknown): void {
-    if (this.selectedSchema) {
-      const number = this.selectedCol;
-
-      if (!number) {
-        console.warn('Property not found in selected schema.');
-        return;
-      }
-
-      switch (field) {
-        case 'selectedNumberFormat':
-          number.format = (value as NamedOption).name || null;
-          break;
-        case 'selectedNumberBehavior':
-          if ((value as NamedOption).name === 'WriteOnly') {
-            number.writeOnly = true;
-            delete number.readOnly;
-          } else if ((value as NamedOption).name === 'ReadOnly') {
-            number.readOnly = true;
-            delete number.writeOnly;
-          } else {
-            delete number.readOnly;
-            delete number.writeOnly;
-          }
-          break;
-        case 'defaultNumber':
-          number.default = value || '';
-          break;
-        case 'exampleNumber':
-          number.example = value || '';
-          break;
-        case 'minimumNumber':
-          if (number.minimum) {
-            number.minimum = value ? Number(value) : null;
-          } else if (number.exclusiveMinimum) {
-            number.exclusiveMinimum = value ? Number(value) : null;
-          }
-          break;
-        case 'maximumNumber':
-          if (number.maximum) {
-            number.minimum = value ? Number(value) : null;
-          } else if (number.exclusiveMaximum) {
-            number.exclusiveMaximum = value ? Number(value) : null;
-          }
-          break;
-        case 'multipleOfNumber':
-          number.multipleOf = value ? Number(value) : null;
-          break;
-        case 'exclusiveMinNumber':
-          if (!!value === true && number.minimum) {
-            number.exclusiveMinimum = number.minimum;
-            delete number.minimum;
-          } else if (!!value === false && number.exclusiveMinimum) {
-            number.minimum = number.exclusiveMinimum as number;
-            delete number.exclusiveMinimum;
-          }
-          break;
-
-        case 'exclusiveMaxNumber':
-          if (!!value === true && number.maximum) {
-            number.exclusiveMaximum = number.maximum;
-            delete number.maximum;
-          } else if (!!value === false && number.exclusiveMaximum) {
-            number.maximum = number.exclusiveMaximum as number;
-            delete number.exclusiveMaximum;
-          }
-          break;
-
-        case 'deprecatedNumber':
-          number.deprecated = !!value;
-          break;
-        case 'isNullableNumber':
-          if (value) {
-            if (Array.isArray(number.type)) {
-              if (!number.type.includes('null')) {
-                number.type.push('null');
-              }
-            } else if (typeof number.type === 'string') {
-              number.type = [number.type, 'null'];
-            } else {
-              console.warn('Unexpected type, resetting to ["string", "null"]');
-              number.type = ['string', 'null'];
-            }
-          } else {
-            if (Array.isArray(number.type)) {
-              number.type = number.type.filter((t: string) => t !== 'null');
-              if (number.type.length === 1) {
-                number.type = number.type[0];
-              }
-            } else if (typeof number.type !== 'string') {
-              console.warn('Unexpected type, resetting to "string"');
-              number.type = 'string';
-            }
-          }
-
-          break;
-
-        default:
-          console.warn(`Unhandled field: ${field}`);
-      }
-
-      this.updateSwaggerSpec();
-    }
-  }
-
-  onDictionaryFieldChange(field: string, value: unknown): void {
-    if (this.selectedSchema) {
-      const disc = this.selectedCol;
-
-      if (!disc) {
-        console.warn('Property not found in selected schema.');
-        return;
-      }
-
-      switch (field) {
-        case 'selectedDictionaryBehavior':
-          if ((value as NamedOption).name === 'WriteOnly') {
-            disc.writeOnly = true;
-            delete disc.readOnly;
-          } else if ((value as NamedOption).name === 'ReadOnly') {
-            disc.readOnly = true;
-            delete disc.writeOnly;
-          } else {
-            delete disc.readOnly;
-            delete disc.writeOnly;
-          }
-          break;
-        case 'minDictionaryProperties':
-          if (disc.minimum) {
-            disc.minimum = value ? Number(value) : null;
-          } else if (disc.exclusiveMinimum) {
-            disc.exclusiveMinimum = value ? Number(value) : null;
-          }
-          break;
-        case 'maxDictionaryProperties':
-          if (disc.maximum) {
-            disc.minimum = value ? Number(value) : null;
-          } else if (disc.exclusiveMaximum) {
-            disc.exclusiveMaximum = value ? Number(value) : null;
-          }
-          break;
-        case 'deprecatedDictionary':
-          disc.deprecated = !!value;
-          break;
-
-        default:
-          console.warn(`Unhandled field: ${field}`);
-      }
-
-      this.updateSwaggerSpec();
-    }
-  }
-
-  onArrayFieldBlur(field: string, event: Event): void {
-    const value = (event.target as HTMLInputElement | null)?.value || event;
-    this.onArrayFieldChange(field, value);
-  }
-
-  onArrayFieldChange(field: string, value: unknown): void {
-    if (this.selectedSchema) {
-      const array = this.selectedCol;
-
-      if (!array) {
-        console.warn('Property not found in selected schema.');
-        return;
-      }
-
-      switch (field) {
-        case 'selectedArrayBehavior':
-          if ((value as NamedOption).name === 'WriteOnly') {
-            array.writeOnly = true;
-            delete array.readOnly;
-          } else if ((value as NamedOption).name === 'ReadOnly') {
-            array.readOnly = true;
-            delete array.writeOnly;
-          } else {
-            delete array.readOnly;
-            delete array.writeOnly;
-          }
-          break;
-        case 'minArrayItems':
-          array.minItems = value ? Number(value) : null;
-          break;
-        case 'maxArrayItems':
-          array.maxItems = value ? Number(value) : null;
-          break;
-        case 'uniqueArrayItems':
-          array.uniqueItems = !!value;
-          break;
-        case 'deprecatedArray':
-          array.deprecated = !!value;
-          break;
-        case 'isNullableArray':
-          if (value) {
-            if (Array.isArray(array.type)) {
-              if (!array.type.includes('null')) {
-                array.type.push('null');
-              }
-            } else if (typeof array.type === 'string') {
-              array.type = [array.type, 'null'];
-            } else {
-              console.warn('Unexpected type, resetting to ["string", "null"]');
-              array.type = ['string', 'null'];
-            }
-          } else {
-            if (Array.isArray(array.type)) {
-              array.type = array.type.filter((t: string) => t !== 'null');
-              if (array.type.length === 1) {
-                array.type = array.type[0];
-              }
-            } else if (typeof array.type !== 'string') {
-              console.warn('Unexpected type, resetting to "string"');
-              array.type = 'string';
-            }
-          }
-          break;
-
-        default:
-          console.warn(`Unhandled field: ${field}`);
-      }
-
-      this.updateSwaggerSpec();
-    }
-  }
-
   updateSwaggerSpec(): void {
     this.apiDataService.getSwaggerSpec().subscribe(
       (swaggerSpec: ExtendedSwaggerSpec | null) => {
         if (swaggerSpec) {
           const models = modelsOf(swaggerSpec);
-          if (models) models[this.selectedSchemaName] = this.selectedSchema;
+          if (models && this.selectedSchemaName) {
+            models[this.selectedSchemaName] = this.selectedSchema;
+          }
           this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec!);
         }
       },
@@ -1915,19 +1174,19 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     const value = this.enumValues[index];
     this.enumExample = this.enumExample === value ? null : value;
 
-    this.onEnumFieldChange('enumExample', this.enumExample || null);
+    this.onFieldChange('enumExample', this.enumExample || null);
   }
 
   onMarkAsDefault(index: number) {
     const value = this.enumValues[index];
     this.enumDefault = this.enumDefault === value ? null : value;
-    this.onEnumFieldChange('enumDefault', this.enumDefault || null);
+    this.onFieldChange('enumDefault', this.enumDefault || null);
   }
 
   resetFieldsForNewType(selectedCol: SchemaObject, rowData: SchemaRow): void {
     this.minProperties = null;
     this.maxProperties = null;
-    this.allowAdditionalProperties = false;
+    this.allowAdditionalProperties = true;
     this.deprecatedObject = false;
     this.isNullableObject = false;
 
@@ -2027,8 +1286,6 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
         delete selectedCol[key];
       }
     });
-
-    selectedCol.description = '';
 
     if (selectedCol?.type === 'object' && !selectedCol.properties) {
       selectedCol.properties = {};

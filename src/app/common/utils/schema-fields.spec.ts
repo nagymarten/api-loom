@@ -1,0 +1,131 @@
+import { SchemaObject } from '../../models/swagger.types';
+import { limitOf, setSchemaField } from './schema-fields';
+
+describe('setSchemaField', () => {
+  const edit = (
+    schema: object,
+    field: string,
+    value: unknown,
+    { form = {}, numericExclusive = false } = {},
+  ) => {
+    const edited = structuredClone(schema) as SchemaObject;
+    setSchemaField(edited, field, value, form, numericExclusive);
+    return edited as unknown;
+  };
+  const integer = { type: 'integer', minimum: 1, maximum: 10 };
+
+  it('removes a keyword when its field is emptied', () => {
+    const schema = {
+      type: 'string',
+      default: 'a',
+      pattern: '^a',
+      minLength: 1,
+    };
+
+    expect(edit(schema, 'defaultString', '')).toEqual({
+      type: 'string',
+      pattern: '^a',
+      minLength: 1,
+    });
+    expect(edit({ pattern: '^a' }, 'stringPattern', '')).toEqual({});
+    expect(edit({ minLength: 1 }, 'stringMinLength', '')).toEqual({});
+  });
+
+  it('reports no change for an untouched field', () => {
+    const schema: SchemaObject = { type: 'integer', minimum: 0, default: 0 };
+
+    expect(setSchemaField(schema, 'minimumInteger', '0', {}, true)).toBeFalse();
+    expect(setSchemaField(schema, 'maximumInteger', '', {}, true)).toBeFalse();
+    expect(setSchemaField(schema, 'defaultInteger', '0', {}, true)).toBeFalse();
+    expect(schema).toEqual({ type: 'integer', minimum: 0, default: 0 });
+  });
+
+  it('writes the maximum, and a limit that was not there', () => {
+    expect(edit(integer, 'maximumInteger', '20')).toEqual({
+      ...integer,
+      maximum: 20,
+    });
+    expect(edit({ type: 'number' }, 'minimumNumber', '0')).toEqual({
+      type: 'number',
+      minimum: 0,
+    });
+  });
+
+  it('writes an exclusive limit in the form of the version', () => {
+    const v31 = { numericExclusive: true };
+
+    expect(edit({ minimum: 5 }, 'exclusiveMinInteger', true)).toEqual({
+      minimum: 5,
+      exclusiveMinimum: true,
+    });
+    expect(edit({ minimum: 5 }, 'exclusiveMinInteger', true, v31)).toEqual({
+      exclusiveMinimum: 5,
+    });
+
+    const exclusive = { minimum: 5, exclusiveMinimum: true };
+    expect(edit(exclusive, 'exclusiveMinInteger', false)).toEqual({
+      minimum: 5,
+    });
+    expect(
+      edit({ exclusiveMinimum: 5 }, 'exclusiveMinInteger', false, v31),
+    ).toEqual({ minimum: 5 });
+  });
+
+  it('keeps the exclusive toggle when the limit is entered after it', () => {
+    const options = {
+      form: { exclusiveMaxNumber: true },
+      numericExclusive: true,
+    };
+
+    expect(edit({}, 'maximumNumber', '3', options)).toEqual({
+      exclusiveMaximum: 3,
+    });
+  });
+
+  it('stores numbers for number types and text for the others', () => {
+    expect(edit(integer, 'exampleInteger', '7')).toEqual({
+      ...integer,
+      example: 7,
+    });
+    expect(edit({ type: 'string' }, 'exampleString', '7')).toEqual({
+      type: 'string',
+      example: '7',
+    });
+  });
+
+  it('uses the OpenAPI keywords for objects', () => {
+    expect(edit({}, 'maxDictionaryProperties', '4')).toEqual({
+      maxProperties: 4,
+    });
+    expect(edit({}, 'allowAdditionalProperties', false)).toEqual({
+      additionalProperties: false,
+    });
+    expect(
+      edit({ additionalProperties: false }, 'allowAdditionalProperties', true),
+    ).toEqual({});
+  });
+
+  it('removes the format on None', () => {
+    expect(
+      edit({ format: 'date' }, 'selectedStringFormat', { name: 'None' }),
+    ).toEqual({});
+  });
+
+  it('sets the behavior and the flags', () => {
+    expect(
+      edit({ readOnly: true }, 'selectedStringBehavior', { name: 'WriteOnly' }),
+    ).toEqual({ writeOnly: true });
+    expect(edit({}, 'deprecated', true)).toEqual({ deprecated: true });
+    expect(edit({ deprecated: true }, 'deprecated', false)).toEqual({});
+    expect(edit({}, 'uniqueArrayItems', true)).toEqual({ uniqueItems: true });
+    expect(edit({ type: 'string' }, 'isNullableString', true)).toEqual({
+      type: ['string', 'null'],
+    });
+  });
+
+  it('reads a limit from either keyword', () => {
+    expect(limitOf({ minimum: 0, exclusiveMinimum: true }, 'minimum')).toBe(0);
+    expect(limitOf({ exclusiveMinimum: 3 }, 'minimum')).toBe(3);
+    expect(limitOf({}, 'maximum')).toBeNull();
+  });
+});

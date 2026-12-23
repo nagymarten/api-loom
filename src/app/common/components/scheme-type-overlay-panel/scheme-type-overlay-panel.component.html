@@ -163,7 +163,7 @@
                         [placeholder]="'SCHEME_OVERLAY.READ_WRITE' | translate"
                         [style]="{ width: '100%' }"
                         (onChange)="
-                          onArrayFieldChange(
+                          onFieldChange(
                             'selectedArrayBehavior',
                             $event.value
                           )
@@ -183,9 +183,9 @@
                         placeholder=">= 0"
                         [(ngModel)]="minArrayItems"
                         [style]="{ width: '100%' }"
-                        (blur)="onArrayFieldBlur('minArrayItems', $event)"
+                        (blur)="onFieldBlur('minArrayItems', $event)"
                         (keydown.enter)="
-                          onArrayFieldBlur('minArrayItems', $event)
+                          onFieldBlur('minArrayItems', $event)
                         "
                       />
                     </div>
@@ -201,9 +201,9 @@
                         placeholder=">= 0"
                         [(ngModel)]="maxArrayItems"
                         [style]="{ width: '100%' }"
-                        (blur)="onArrayFieldBlur('maxArrayItems', $event)"
+                        (blur)="onFieldBlur('maxArrayItems', $event)"
                         (keydown.enter)="
-                          onArrayFieldBlur('maxArrayItems', $event)
+                          onFieldBlur('maxArrayItems', $event)
                         "
                       />
                     </div>
@@ -216,7 +216,7 @@
                         id="uniqe_items"
                         [(ngModel)]="uniqueArrayItems"
                         (onChange)="
-                          onArrayFieldChange('uniqueArrayItems', $event.checked)
+                          onFieldChange('uniqueArrayItems', $event.checked)
                         "
                       ></p-toggleSwitch>
 
@@ -227,7 +227,7 @@
                         id="deprecated"
                         [(ngModel)]="deprecatedArray"
                         (onChange)="
-                          onArrayFieldChange('deprecatedArray', $event.checked)
+                          onFieldChange('deprecatedArray', $event.checked)
                         "
                       ></p-toggleSwitch>
 
@@ -240,7 +240,7 @@
                             : ('SCHEME_OVERLAY.NOT_NULLABLE' | translate)
                         "
                         (onChange)="
-                          onArrayFieldChange('isNullableArray', $event.checked)
+                          onFieldChange('isNullableArray', $event.checked)
                         "
                         class="not-nullable-button"
                       ></p-toggleSwitch>
@@ -274,7 +274,7 @@
                         [style]="{ width: '100%' }"
                         optionLabel="name"
                         (onChange)="
-                          onIntegerFieldChange(
+                          onFieldChange(
                             'selectedIntegerFormat',
                             $event.value
                           )
@@ -293,7 +293,7 @@
                         [placeholder]="'SCHEME_OVERLAY.READ_WRITE' | translate"
                         [style]="{ width: '100%' }"
                         (onChange)="
-                          onIntegerFieldChange(
+                          onFieldChange(
                             'selectedIntegerBehavior',
                             $event.value
                           )
@@ -314,9 +314,9 @@
                         "
                         [(ngModel)]="defaultInteger"
                         [style]="{ width: '100%' }"
-                        (blur)="onIntegerFieldBlur('defaultInteger', $event)"
+                        (blur)="onFieldBlur('defaultInteger', $event)"
                         (keydown.enter)="
-                          onIntegerFieldBlur('defaultInteger', $event)
+                          onFieldBlur('defaultInteger', $event)
                         "
                       />
                     </div>
@@ -334,9 +334,9 @@
                         "
                         [(ngModel)]="exampleInteger"
                         [style]="{ width: '100%' }"
-                        (blur)="onIntegerFieldBlur('exampleInteger', $event)"
+                        (blur)="onFieldBlur('exampleInteger', $event)"
                         (keydown.enter)="
-                          onIntegerFieldBlur('exampleInteger', $event)
+                          onFieldBlur('exampleInteger', $event)
                         "
                       />
                     </div>
@@ -352,9 +352,9 @@
                         placeholder="0"
                         [(ngModel)]="minimumInteger"
                         [style]="{ width: '100%' }"
-                        (blur)="onIntegerFieldBlur('minimumInteger', $event)"
+                        (blur)="onFieldBlur('minimumInteger', $event)"
                         (keydown.enter)="
-                          onIntegerFieldBlur('minimumInteger', $event)
+                          onFieldBlur('minimumInteger', $event)
                         "
                       />
                     </div>
@@ -370,9 +370,9 @@
                         placeholder="100"
                         [(ngModel)]="maximumInteger"
                         [style]="{ width: '100%' }"
-                        (blur)="onIntegerFieldBlur('maximumInteger', $event)"
+                        (blur)="onFieldBlur('maximumInteger', $event)"
                         (keydown.enter)="
-                          onIntegerFieldBlur('maximumInteger', $event)
+                          onFieldBlur('maximumInteger', $event)
                         "
                       />
                     </div>
@@ -388,9 +388,9 @@
                         placeholder=">= 0"
                         [(ngModel)]="multipleOfInteger"
                         [style]="{ width: '100%' }"
-                        (blur)="onIntegerFieldBlur('multipleOfInteger', $event)"
+                        (blur)="onFieldBlur('multipleOfInteger', $event)"
                         (keydown.enter)="
-                          onIntegerFieldBlur('multipleOfInteger', $event)
+                          onFieldBlur('multipleOfInteger', $event)
                         "
                       />
                     </div>
@@ -403,7 +403,7 @@
                         id="exclusiveMin"
                         [(ngModel)]="exclusiveMinInteger"
                         (onChange)="
-                          onIntegerFieldChange(
+                          onFieldChange(
                             'exclusiveMinInteger',
                             $event.checked
                           )
@@ -417,7 +417,7 @@
                         id="exclusiveMax"
                         [(ngModel)]="exclusiveMaxInteger"
                         (onChange)="
-                          onIntegerFieldChange(
+                          onFieldChange(
                             'exclusiveMaxInteger',
                             $event.checked
                           )
@@ -431,7 +431,7 @@
                         id="deprecated"
                         [(ngModel)]="deprecatedInteger"
                         (onChange)="
-                          onIntegerFieldChange(
+                          onFieldChange(
                             'deprecatedInteger',
                             $event.checked
                           )
@@ -447,7 +447,7 @@
                             : ('SCHEME_OVERLAY.NOT_NULLABLE' | translate)
                         "
                         (onChange)="
-                          onIntegerFieldChange(
+                          onFieldChange(
                             'isNullableInteger',
                             $event.checked
                           )
@@ -476,7 +476,7 @@
                         "
                         [style]="{ width: '100%' }"
                         (onChange)="
-                          onNumberFieldChange(
+                          onFieldChange(
                             'selectedNumberFormat',
                             $event.value
                           )
@@ -496,7 +496,7 @@
                         [placeholder]="'SCHEME_OVERLAY.READ_WRITE' | translate"
                         [style]="{ width: '100%' }"
                         (onChange)="
-                          onNumberFieldChange(
+                          onFieldChange(
                             'selectedNumberBehavior',
                             $event.value
                           )
@@ -515,9 +515,9 @@
                         placeholder="{{ 'SCHEME_OVERLAY.DEFAULT' | translate }}"
                         [(ngModel)]="defaultNumber"
                         [style]="{ width: '100%' }"
-                        (blur)="onNumberFieldBlur('defaultNumber', $event)"
+                        (blur)="onFieldBlur('defaultNumber', $event)"
                         (keydown.enter)="
-                          onNumberFieldBlur('defaultNumber', $event)
+                          onFieldBlur('defaultNumber', $event)
                         "
                       />
                     </div>
@@ -533,9 +533,9 @@
                         placeholder="{{ 'SCHEME_OVERLAY.EXAMPLE' | translate }}"
                         [(ngModel)]="exampleNumber"
                         [style]="{ width: '100%' }"
-                        (blur)="onNumberFieldBlur('exampleNumber', $event)"
+                        (blur)="onFieldBlur('exampleNumber', $event)"
                         (keydown.enter)="
-                          onNumberFieldBlur('exampleNumber', $event)
+                          onFieldBlur('exampleNumber', $event)
                         "
                       />
                     </div>
@@ -551,9 +551,9 @@
                         placeholder=">= 0"
                         [(ngModel)]="minimumNumber"
                         [style]="{ width: '100%' }"
-                        (blur)="onNumberFieldBlur('minimumNumber', $event)"
+                        (blur)="onFieldBlur('minimumNumber', $event)"
                         (keydown.enter)="
-                          onNumberFieldBlur('minimumNumber', $event)
+                          onFieldBlur('minimumNumber', $event)
                         "
                       />
                     </div>
@@ -569,9 +569,9 @@
                         placeholder=">= 0"
                         [(ngModel)]="maximumNumber"
                         [style]="{ width: '100%' }"
-                        (blur)="onNumberFieldBlur('maximumNumber', $event)"
+                        (blur)="onFieldBlur('maximumNumber', $event)"
                         (keydown.enter)="
-                          onNumberFieldBlur('maximumNumber', $event)
+                          onFieldBlur('maximumNumber', $event)
                         "
                       />
                     </div>
@@ -587,9 +587,9 @@
                         placeholder=">= 0"
                         [(ngModel)]="multipleOfNumber"
                         [style]="{ width: '100%' }"
-                        (blur)="onNumberFieldBlur('multipleOfNumber', $event)"
+                        (blur)="onFieldBlur('multipleOfNumber', $event)"
                         (keydown.enter)="
-                          onNumberFieldBlur('multipleOfNumber', $event)
+                          onFieldBlur('multipleOfNumber', $event)
                         "
                       />
                     </div>
@@ -602,7 +602,7 @@
                         id="exclusiveMinSwitch"
                         [(ngModel)]="exclusiveMinNumber"
                         (onChange)="
-                          onNumberFieldChange(
+                          onFieldChange(
                             'exclusiveMinNumber',
                             $event.checked
                           )
@@ -616,7 +616,7 @@
                         id="exclusiveMaxSwitch"
                         [(ngModel)]="exclusiveMaxNumber"
                         (onChange)="
-                          onNumberFieldChange(
+                          onFieldChange(
                             'exclusiveMaxNumber',
                             $event.checked
                           )
@@ -630,7 +630,7 @@
                         id="deprecatedSwitch"
                         [(ngModel)]="deprecatedNumber"
                         (onChange)="
-                          onNumberFieldChange(
+                          onFieldChange(
                             'deprecatedNumber',
                             $event.checked
                           )
@@ -646,7 +646,7 @@
                             : ('SCHEME_OVERLAY.NOT_NULLABLE' | translate)
                         "
                         (onChange)="
-                          onNumberFieldChange(
+                          onFieldChange(
                             'isNullableNumber',
                             $event.checked
                           )
@@ -673,7 +673,7 @@
                         [placeholder]="'SCHEME_OVERLAY.FORMAT' | translate"
                         [style]="{ width: '100%' }"
                         (onChange)="
-                          onStringFormatSelect(
+                          onFieldChange(
                             'selectedStringFormat',
                             $event.value
                           )
@@ -692,7 +692,7 @@
                         [placeholder]="'SCHEME_OVERLAY.READ_WRITE' | translate"
                         [style]="{ width: '100%' }"
                         (onChange)="
-                          onBehaviorOptionsSelect(
+                          onFieldChange(
                             'selectedStringBehavior',
                             $event.value
                           )
@@ -711,9 +711,9 @@
                         [placeholder]="'SCHEME_OVERLAY.DEFAULT' | translate"
                         [(ngModel)]="defaultString"
                         [style]="{ width: '100%' }"
-                        (blur)="onStringFieldBlur('defaultString', $event)"
+                        (blur)="onFieldBlur('defaultString', $event)"
                         (keydown.enter)="
-                          onStringFieldBlur('defaultString', $event)
+                          onFieldBlur('defaultString', $event)
                         "
                       />
                     </div>
@@ -729,9 +729,9 @@
                         [placeholder]="'SCHEME_OVERLAY.EXAMPLE' | translate"
                         [(ngModel)]="exampleString"
                         [style]="{ width: '100%' }"
-                        (blur)="onStringFieldBlur('exampleString', $event)"
+                        (blur)="onFieldBlur('exampleString', $event)"
                         (keydown.enter)="
-                          onStringFieldBlur('exampleString', $event)
+                          onFieldBlur('exampleString', $event)
                         "
                       />
                     </div>
@@ -747,9 +747,9 @@
                         placeholder="^[A-Za-z0-9 _-]+$"
                         [(ngModel)]="stringPattern"
                         [style]="{ width: '100%' }"
-                        (blur)="onStringFieldBlur('stringPattern', $event)"
+                        (blur)="onFieldBlur('stringPattern', $event)"
                         (keydown.enter)="
-                          onStringFieldBlur('stringPattern', $event)
+                          onFieldBlur('stringPattern', $event)
                         "
                       />
                     </div>
@@ -765,9 +765,9 @@
                         placeholder=">= 0"
                         [(ngModel)]="stringMinLength"
                         [style]="{ width: '100%' }"
-                        (blur)="onStringFieldBlur('stringMinLength', $event)"
+                        (blur)="onFieldBlur('stringMinLength', $event)"
                         (keydown.enter)="
-                          onStringFieldBlur('stringMinLength', $event)
+                          onFieldBlur('stringMinLength', $event)
                         "
                       />
                     </div>
@@ -783,9 +783,9 @@
                         placeholder=">= 0"
                         [(ngModel)]="stringMaxLength"
                         [style]="{ width: '100%' }"
-                        (blur)="onStringFieldBlur('stringMaxLength', $event)"
+                        (blur)="onFieldBlur('stringMaxLength', $event)"
                         (keydown.enter)="
-                          onStringFieldBlur('stringMaxLength', $event)
+                          onFieldBlur('stringMaxLength', $event)
                         "
                       />
                     </div>
@@ -798,7 +798,7 @@
                         [(ngModel)]="isStringDeprecated"
                         id="isStringDeprecated"
                         (onChange)="
-                          onStringFieldChange(
+                          onFieldChange(
                             'isStringDeprecated',
                             $event.checked
                           )
@@ -814,7 +814,7 @@
                             : ('SCHEME_OVERLAY.NOT_NULLABLE' | translate)
                         "
                         (onChange)="
-                          onStringFieldChange(
+                          onFieldChange(
                             'isNullableString',
                             $event.checked
                           )
@@ -840,7 +840,7 @@
                       [placeholder]="'SCHEME_OVERLAY.READ_WRITE' | translate"
                       [style]="{ width: '100%' }"
                       (onChange)="
-                        onBooleanFieldChange(
+                        onFieldChange(
                           'selectedBooleanBehavior',
                           $event.value
                         )
@@ -863,7 +863,7 @@
                       "
                       [style]="{ width: '100%' }"
                       (onChange)="
-                        onBooleanFieldChange('defaultBoolean', $event.value)
+                        onFieldChange('defaultBoolean', $event.value)
                       "
                     ></p-select>
                   </div>
@@ -878,7 +878,7 @@
                       [(ngModel)]="deprecatedBoolean"
                       id="deprecated"
                       (onChange)="
-                        onBooleanFieldChange(
+                        onFieldChange(
                           'deprecatedBoolean',
                           $event.checked
                         )
@@ -894,7 +894,7 @@
                           : ('SCHEME_OVERLAY.NOT_NULLABLE' | translate)
                       "
                       (onChange)="
-                        onBooleanFieldChange(
+                        onFieldChange(
                           'isNullableBoolean',
                           $event.checked
                         )
@@ -996,7 +996,7 @@
                       [placeholder]="'SCHEME_OVERLAY.READ_WRITE' | translate"
                       [style]="{ width: '100%' }"
                       (onChange)="
-                        onEnumFieldChange('selectedEnumBehavior', $event.value)
+                        onFieldChange('selectedEnumBehavior', $event.value)
                       "
                       [appendTo]="'body'"
                     ></p-select>
@@ -1013,7 +1013,7 @@
                       [(ngModel)]="deprecatedEnum"
                       id="deprecatedSwitch"
                       (onChange)="
-                        onEnumFieldChange('deprecatedEnum', $event.checked)
+                        onFieldChange('deprecatedEnum', $event.checked)
                       "
                     ></p-toggleSwitch>
                   </div>
@@ -1034,13 +1034,13 @@
                         placeholder=">= 0"
                         [(ngModel)]="minDictionaryProperties"
                         (blur)="
-                          onDictionaryFieldBlur(
+                          onFieldBlur(
                             'minDictionaryProperties',
                             $event
                           )
                         "
                         (keydown.enter)="
-                          onDictionaryFieldBlur(
+                          onFieldBlur(
                             'minDictionaryProperties',
                             $event
                           )
@@ -1059,13 +1059,13 @@
                         placeholder=">= 0"
                         [(ngModel)]="maxDictionaryProperties"
                         (blur)="
-                          onDictionaryFieldBlur(
+                          onFieldBlur(
                             'maxDictionaryProperties',
                             $event
                           )
                         "
                         (keydown.enter)="
-                          onDictionaryFieldBlur(
+                          onFieldBlur(
                             'maxDictionaryProperties',
                             $event
                           )
@@ -1081,7 +1081,7 @@
                         id="deprecatedDictionarySwitch"
                         [(ngModel)]="deprecatedDictionary"
                         (onChange)="
-                          onDictionaryFieldChange(
+                          onFieldChange(
                             'deprecatedDictionary',
                             $event.checked
                           )
@@ -1100,7 +1100,7 @@
                         optionLabel="name"
                         [placeholder]="'SCHEME_OVERLAY.READ_WRITE' | translate"
                         (onChange)="
-                          onDictionaryFieldChange(
+                          onFieldChange(
                             'selectedDictionaryBehavior',
                             $event.value
                           )
@@ -1151,13 +1151,13 @@
                               [(ngModel)]="minimumMultiselect"
                               [style]="{ width: '100%' }"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'minimumMultiselect',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'minimumMultiselect',
                                   $event
                                 )
@@ -1175,13 +1175,13 @@
                               [(ngModel)]="maximumMultiselect"
                               [style]="{ width: '100%' }"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'maximumMultiselect',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'maximumMultiselect',
                                   $event
                                 )
@@ -1199,13 +1199,13 @@
                               [(ngModel)]="multipleOfMultiselect"
                               [style]="{ width: '100%' }"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'multipleOfMultiselect',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'multipleOfMultiselect',
                                   $event
                                 )
@@ -1220,7 +1220,7 @@
                               id="exclusiveMin"
                               [(ngModel)]="exclusiveMinMultiselect"
                               (onChange)="
-                                onMultipleFieldBlur(
+                                onFieldChange(
                                   'exclusiveMinMultiselect',
                                   $event.checked
                                 )
@@ -1232,7 +1232,7 @@
                               id="exclusiveMax"
                               [(ngModel)]="exclusiveMaxMultiselect"
                               (onChange)="
-                                onMultipleFieldBlur(
+                                onFieldChange(
                                   'exclusiveMaxMultiselect',
                                   $event.checked
                                 )
@@ -1244,7 +1244,7 @@
                               id="deprecated"
                               [(ngModel)]="deprecatedMultiselect"
                               (onChange)="
-                                onMultipleFieldBlur(
+                                onFieldChange(
                                   'deprecatedMultiselect',
                                   $event.checked
                                 )
@@ -1268,13 +1268,13 @@
                               [(ngModel)]="stringMultiselectPattern"
                               [style]="{ width: '100%' }"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'stringMultiselectPattern',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'stringMultiselectPattern',
                                   $event
                                 )
@@ -1292,13 +1292,13 @@
                               [(ngModel)]="stringMultiselectMinLength"
                               [style]="{ width: '100%' }"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'stringMultiselectMinLength',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'stringMultiselectMinLength',
                                   $event
                                 )
@@ -1316,13 +1316,13 @@
                               [(ngModel)]="stringMultiselectMaxLength"
                               [style]="{ width: '100%' }"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'stringMultiselectMaxLength',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'stringMultiselectMaxLength',
                                   $event
                                 )
@@ -1338,7 +1338,7 @@
                               [(ngModel)]="deprecatedMultiselect"
                               id="isMultiselectDeprecated"
                               (onChange)="
-                                onMultipleFieldChange(
+                                onFieldChange(
                                   'deprecatedMultiselect',
                                   $event.checked
                                 )
@@ -1362,7 +1362,7 @@
                               placeholder="Read/Write"
                               [style]="{ width: '100%' }"
                               (onChange)="
-                                onMultipleFieldChange(
+                                onFieldChange(
                                   'selectedMultiselectBehavior',
                                   $event.value
                                 )
@@ -1380,13 +1380,13 @@
                               [(ngModel)]="minMultiselectArrayItems"
                               [style]="{ width: '100%' }"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'minMultiselectArrayItems',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'minMultiselectArrayItems',
                                   $event
                                 )
@@ -1404,13 +1404,13 @@
                               [(ngModel)]="maxMultiselectArrayItems"
                               [style]="{ width: '100%' }"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'maxMultiselectArrayItems',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'maxMultiselectArrayItems',
                                   $event
                                 )
@@ -1424,7 +1424,7 @@
                               id="uniqe_items"
                               [(ngModel)]="uniqueMultiselectArrayItems"
                               (onChange)="
-                                onMultipleFieldChange(
+                                onFieldChange(
                                   'uniqueMultiselectArrayItems',
                                   $event.checked
                                 )
@@ -1436,7 +1436,7 @@
                               id="deprecated"
                               [(ngModel)]="deprecatedMultiselect"
                               (onChange)="
-                                onMultipleFieldChange(
+                                onFieldChange(
                                   'deprecatedMultiselect',
                                   $event.checked
                                 )
@@ -1459,13 +1459,13 @@
                               placeholder=">= 0"
                               [(ngModel)]="minMultiselectProperties"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'minMultiselectProperties',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'minMultiselectProperties',
                                   $event
                                 )
@@ -1483,13 +1483,13 @@
                               placeholder=">= 0"
                               [(ngModel)]="maxMultiselectProperties"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'maxMultiselectProperties',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'maxMultiselectProperties',
                                   $event
                                 )
@@ -1506,7 +1506,7 @@
                               id="allow_additional_properties"
                               [(ngModel)]="allowMultiselectAdditionalProperties"
                               (onChange)="
-                                onMultipleFieldChange(
+                                onFieldChange(
                                   'allowMultiselectAdditionalProperties',
                                   $event.checked
                                 )
@@ -1520,7 +1520,7 @@
                               id="deprecatedSwitch"
                               [(ngModel)]="deprecatedMultiselect"
                               (onChange)="
-                                onMultipleFieldChange(
+                                onFieldChange(
                                   'deprecatedMultiselect',
                                   $event.checked
                                 )
@@ -1544,13 +1544,13 @@
                               [(ngModel)]="minimumMultiselect"
                               [style]="{ width: '100%' }"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'minimumMultiselect',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'minimumMultiselect',
                                   $event
                                 )
@@ -1568,13 +1568,13 @@
                               [(ngModel)]="maximumMultiselect"
                               [style]="{ width: '100%' }"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'maximumMultiselect',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'maximumMultiselect',
                                   $event
                                 )
@@ -1592,13 +1592,13 @@
                               [(ngModel)]="multipleOfMultiselect"
                               [style]="{ width: '100%' }"
                               (blur)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'multipleOfMultiselect',
                                   $event
                                 )
                               "
                               (keydown.enter)="
-                                onMultipleFieldBlur(
+                                onFieldBlur(
                                   'multipleOfMultiselect',
                                   $event
                                 )
@@ -1612,7 +1612,7 @@
                               id="exclusiveMinSwitch"
                               [(ngModel)]="exclusiveMinMultiselect"
                               (onChange)="
-                                onMultipleFieldChange(
+                                onFieldChange(
                                   'exclusiveMinMultiselect',
                                   $event.checked
                                 )
@@ -1624,7 +1624,7 @@
                               id="exclusiveMaxSwitch"
                               [(ngModel)]="exclusiveMaxMultiselect"
                               (onChange)="
-                                onMultipleFieldChange(
+                                onFieldChange(
                                   'exclusiveMaxMultiselect',
                                   $event.checked
                                 )
@@ -1636,7 +1636,7 @@
                               id="deprecatedSwitch"
                               [(ngModel)]="deprecatedMultiselect"
                               (onChange)="
-                                onMultipleFieldChange(
+                                onFieldChange(
                                   'deprecatedMultiselect',
                                   $event.checked
                                 )
@@ -1659,7 +1659,7 @@
                             placeholder="Read/Write"
                             [style]="{ width: '100%' }"
                             (onChange)="
-                              onMultipleFieldChange(
+                              onFieldChange(
                                 'selectedMultiselectBehavior',
                                 $event.value
                               )
@@ -1678,7 +1678,7 @@
                             [style]="{ width: '100%' }"
                             optionLabel="name"
                             (onChange)="
-                              onMultipleFieldChange(
+                              onFieldChange(
                                 'selectedMultipleFormat',
                                 $event.value
                               )
@@ -1696,10 +1696,10 @@
                             [(ngModel)]="exampleMultiselect"
                             [style]="{ width: '100%' }"
                             (blur)="
-                              onMultipleFieldBlur('exampleMultiselect', $event)
+                              onFieldBlur('exampleMultiselect', $event)
                             "
                             (keydown.enter)="
-                              onMultipleFieldBlur('exampleMultiselect', $event)
+                              onFieldBlur('exampleMultiselect', $event)
                             "
                           />
                         </div>
@@ -1714,10 +1714,10 @@
                             [(ngModel)]="defaultMultiselect"
                             [style]="{ width: '100%' }"
                             (blur)="
-                              onMultipleFieldBlur('defaultMultiselect', $event)
+                              onFieldBlur('defaultMultiselect', $event)
                             "
                             (keydown.enter)="
-                              onMultipleFieldBlur('defaultMultiselect', $event)
+                              onFieldBlur('defaultMultiselect', $event)
                             "
                           />
                         </div>
@@ -1730,7 +1730,7 @@
                             [(ngModel)]="deprecatedMultiselect"
                             id="deprecated"
                             (onChange)="
-                              onMultipleFieldChange(
+                              onFieldChange(
                                 'deprecatedMultiselect',
                                 $event.checked
                               )
@@ -1743,7 +1743,7 @@
                               isNullableBoolean ? 'Nullable' : 'Not nullable'
                             "
                             (onChange)="
-                              onMultipleFieldChange(
+                              onFieldChange(
                                 'isNullableMultiselect',
                                 $event.checked
                               )
