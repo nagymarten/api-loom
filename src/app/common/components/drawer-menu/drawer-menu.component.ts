@@ -199,12 +199,9 @@ export class DrawerMenuComponent implements OnInit {
     this.initLanguage();
     this.initUserProfile();
 
-    const saved = localStorage.getItem('theme');
-    this.isDarkMode = saved === 'dark';
-
-    if (this.isDarkMode) {
-      document.documentElement.classList.add('my-app-dark');
-    }
+    // index.html starts dark.
+    this.isDarkMode = localStorage.getItem('theme') !== 'light';
+    document.documentElement.classList.toggle('my-app-dark', this.isDarkMode);
 
     await firstValueFrom(this.apiDataService.getAllSwaggerSpecsFromApi());
 
