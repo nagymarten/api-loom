@@ -113,6 +113,15 @@ export class PathsComponent implements OnInit, OnDestroy {
         this.fetchMethodDetails();
       }
     });
+
+    // The sidebar can change the summary while this page is open.
+    this.swaggerSubscription = this.apiDataService
+      .getSelectedSwaggerSpec()
+      .subscribe((spec) => {
+        const operation =
+          spec?.paths?.[this.apiPath]?.[this.method.toLowerCase()];
+        if (operation) this.showOperationTexts(operation);
+      });
   }
 
   setActiveTab(tab: string): void {
@@ -151,10 +160,7 @@ export class PathsComponent implements OnInit, OnDestroy {
     if (!methodDetails) {
       return;
     }
-    this.selectedMethod = methodDetails;
-    this.summary = methodDetails.summary || '';
-    this.operationId = methodDetails.operationId || '';
-    this.description = methodDetails.description || '';
+    this.showOperationTexts(methodDetails);
     this.responses = methodDetails.responses || {};
     this.parameters = methodDetails.parameters || [];
 
@@ -301,13 +307,22 @@ export class PathsComponent implements OnInit, OnDestroy {
     event: Event,
     field: 'summary' | 'operationId' | 'description',
   ): void {
-    const target = event.target as HTMLInputElement;
-    const value = target.value;
-    this.selectedMethod![field] = value;
-
-    if (field === 'description') {
-      this.onSchemaPathNameUpdated(this.selectedMethod);
+    const value = (event.target as HTMLInputElement).value;
+    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    const operation =
+      swaggerSpec?.paths?.[this.apiPath]?.[this.method.toLowerCase()];
+    if (!swaggerSpec || !operation || (operation[field] ?? '') === value) {
+      return;
     }
+
+    // An empty operationId would clash with the other empty ones.
+    if (value) {
+      operation[field] = value;
+    } else {
+      delete operation[field];
+    }
+    this.apiDataService.updateSwaggerSpec(swaggerSpec);
+    this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
 
     const toastKeyMap: Record<typeof field, string> = {
       summary: 'SCHEMAS.TOAST.SUMMARY_UPDATED',
@@ -322,21 +337,11 @@ export class PathsComponent implements OnInit, OnDestroy {
     });
   }
 
-  onSchemaPathNameUpdated(_updatedModelName: unknown): void {
-    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
-    if (swaggerSpec?.components?.schemas) {
-      swaggerSpec.paths[this.apiPath][this.method.toLowerCase()] =
-        this.selectedMethod!;
-
-      this.apiDataService.updateSwaggerSpec(swaggerSpec);
-
-      console.log(
-        'Updated Swagger spec with new schema path name:',
-        swaggerSpec,
-      );
-
-      this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
-    }
+  private showOperationTexts(operation: OperationObject): void {
+    this.selectedMethod = operation;
+    this.summary = operation.summary || '';
+    this.operationId = operation.operationId || '';
+    this.description = operation.description || '';
   }
 
   handleParametersChange(updatedParameters: ParameterObject[]): void {

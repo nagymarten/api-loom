@@ -82,8 +82,8 @@
       "MODIFY_PATH": "Útvonal módosítása",
       "ENTER_NEW_PATH_NAME": "Írja be az új útvonal nevét",
       "RENAME_ENDPOINT": "Végpont átnevezése",
-      "NEW_METHOD": "Új metódus",
-      "ENTER_NEW_METHOD_NAME": "Írja be az új metódus nevét (pl. get, post)",
+      "NEW_METHOD": "Új összegzés",
+      "ENTER_NEW_METHOD_NAME": "Írja be az új összegzést",
       "TOAST": {
         "MISSING": "Kérjük, adjon meg érvényes útvonalnevet.",
         "NOT_FOUND": "Az eredeti útvonal nem található. Átnevezés nem lehetséges.",

@@ -82,8 +82,8 @@
       "MODIFY_PATH": "Pfad bearbeiten",
       "ENTER_NEW_PATH_NAME": "Geben Sie den neuen Pfadnamen ein",
       "RENAME_ENDPOINT": "Endpunkt umbenennen",
-      "NEW_METHOD": "Neue Methode",
-      "ENTER_NEW_METHOD_NAME": "Geben Sie den neuen Methodennamen ein (z.B. get, post)",
+      "NEW_METHOD": "Neue Zusammenfassung",
+      "ENTER_NEW_METHOD_NAME": "Geben Sie die neue Zusammenfassung ein",
       "TOAST": {
         "MISSING": "Bitte geben Sie einen gültigen Pfadnamen ein.",
         "NOT_FOUND": "Ursprünglicher Pfad nicht gefunden. Umbenennung nicht möglich.",
