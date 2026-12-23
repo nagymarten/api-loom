@@ -420,14 +420,7 @@ export class ReferenceComponent implements OnInit {
     if (Object.keys(security).length === 0) {
       const index = this.selectedExtensions.security!.indexOf(security);
 
-      if (
-        index > -1 &&
-        !(
-          index === 0 &&
-          this.hasEmptySecurity &&
-          Object.keys(this.selectedExtensions.security![0]).length === 0
-        )
-      ) {
+      if (index > -1) {
         this.selectedExtensions.security!.splice(index, 1);
       }
     }
