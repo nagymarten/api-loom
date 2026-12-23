@@ -151,12 +151,6 @@ export class ApiDataService {
     localStorage.removeItem('swaggerSpec');
   }
 
-  clearSwaggerSpecMemory(): void {
-    localStorage.removeItem('swaggerSpec');
-    localStorage.removeItem('swaggerSpecs');
-    localStorage.removeItem('selectedSwaggerKey');
-  }
-
   // The database methods do nothing: specs live in localStorage only.
   saveSwaggerToDatabase(
     _filename?: string,

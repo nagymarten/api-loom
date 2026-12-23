@@ -540,8 +540,9 @@ export class DrawerMenuComponent implements OnInit {
   }
 
   logOut(): void {
-    this.apiDataService.clearSelectedSwaggerSpec();
-    this.apiDataService.clearSwaggerSpecMemory();
+    // The documents exist only in this browser, so they stay.
+    this.onNavigateHome();
+    this.router.navigate(['/']);
 
     this.keycloak.logout({
       redirectUri: window.location.origin,
