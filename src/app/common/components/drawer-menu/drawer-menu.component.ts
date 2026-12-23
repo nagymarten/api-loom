@@ -6,7 +6,6 @@ import {
   OnInit,
 } from '@angular/core';
 import { TabsModule } from 'primeng/tabs';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { ButtonModule } from 'primeng/button';
 import { ToolbarModule } from 'primeng/toolbar';
@@ -70,7 +69,6 @@ const SPEC_YAML = yaml.CORE_SCHEMA.extend({
   imports: [
     TabsModule,
     PopoverModule,
-    OverlayPanelModule,
     ButtonModule,
     ToolbarModule,
     AvatarModule,

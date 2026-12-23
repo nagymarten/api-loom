@@ -8,7 +8,6 @@ import {
   EventEmitter,
   ElementRef,
 } from '@angular/core';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
 import { Inject } from '@angular/core';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
@@ -49,7 +48,6 @@ import {
   standalone: true,
   imports: [
     CommonModule,
-    OverlayPanelModule,
     InputGroupModule,
     InputGroupAddonModule,
     ChipModule,

@@ -13,7 +13,6 @@ import { FormsModule } from '@angular/forms';
 import { FormGroup } from '@angular/forms';
 import { DividerModule } from 'primeng/divider';
 import { SplitButtonModule } from 'primeng/splitbutton';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
 import { TreeTableModule } from 'primeng/treetable';
 import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
@@ -46,7 +45,6 @@ import {
     ToastModule,
     TooltipModule,
     TreeTableModule,
-    OverlayPanelModule,
     MenuModule,
     FloatLabelModule,
     InputTextModule,

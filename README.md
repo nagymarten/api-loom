@@ -2,9 +2,9 @@
 
 **API Loom** is a modern, Angular-based OpenAPI/Swagger specification editor and viewer. Create, edit, and manage API specifications (Swagger 2.0 and OpenAPI 3.x) with a visual interface.
 
-[![Angular](https://img.shields.io/badge/Angular-19-red?logo=angular)](https://angular.io/)
-[![PrimeNG](https://img.shields.io/badge/PrimeNG-19-blue)](https://primeng.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue?logo=typescript)](https://www.typescriptlang.org/)
+[![Angular](https://img.shields.io/badge/Angular-21-red?logo=angular)](https://angular.io/)
+[![PrimeNG](https://img.shields.io/badge/PrimeNG-21-blue)](https://primeng.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?logo=typescript)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 ---
@@ -26,7 +26,7 @@
 
 ### Prerequisites
 
-- **Node.js** 20.x or later
+- **Node.js** 20.19+, 22.12+ or 24+
 - **npm** 11.x or later
 
 ### Installation
@@ -153,13 +153,13 @@ For detailed deployment instructions (Netlify, Vercel, self-hosted), see **[DEPL
 ## 🛠️ Technology Stack
 
 ### Core
-- **Angular 19** - Frontend framework
-- **TypeScript 5.8** - Type-safe development
+- **Angular 21** - Frontend framework
+- **TypeScript 5.9** - Type-safe development
 - **RxJS** - Reactive programming
 
 ### UI Components
-- **PrimeNG 19** - Component library
-- **Angular Material 19** - Additional components
+- **PrimeNG 21** - Component library
+- **Angular Material 21** - Additional components
 - **Tailwind CSS 4** - Utility-first styling
 - **ag-grid** - Data grids
 

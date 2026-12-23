@@ -5,7 +5,6 @@ import {
   Output,
   ViewChild,
 } from '@angular/core';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
 
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
@@ -15,7 +14,6 @@ import { ButtonModule } from 'primeng/button';
 @Component({
   selector: 'app-enum-overlay-panel',
   imports: [
-    OverlayPanelModule,
     CommonModule,
     TranslateModule,
     PopoverModule,

@@ -13,6 +13,7 @@ module.exports = tseslint.config(
     ],
     processor: angular.processInlineTemplates,
     rules: {
+      "@angular-eslint/prefer-inject": "off",
       // A leading underscore marks a parameter that a signature needs but the body does not.
       "@typescript-eslint/no-unused-vars": [
         "error",
@@ -42,6 +43,8 @@ module.exports = tseslint.config(
       ...angular.configs.templateRecommended,
       ...angular.configs.templateAccessibility,
     ],
-    rules: {},
+    rules: {
+      "@angular-eslint/template/prefer-control-flow": "off",
+    },
   }
 );

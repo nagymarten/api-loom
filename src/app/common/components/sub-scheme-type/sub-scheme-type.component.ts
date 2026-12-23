@@ -8,20 +8,18 @@ import {
   EventEmitter,
   ElementRef,
 } from '@angular/core';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { ChipModule } from 'primeng/chip';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
-import { TabMenuModule } from 'primeng/tabmenu';
 import { MenuItem } from 'primeng/api';
 import { SelectModule } from 'primeng/select';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'primeng/tooltip';
 import { DividerModule } from 'primeng/divider';
 import { ScrollerModule } from 'primeng/scroller';
-import { InputSwitchModule } from 'primeng/inputswitch';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { PanelModule } from 'primeng/panel';
 import { EnumOverlayPanelComponent } from '../enum-overlay-panel/enum-overlay-panel.component';
 import { ApiDataService } from '../../../services/api-data.service';
@@ -45,19 +43,17 @@ import {
   selector: 'app-sub-scheme-type',
   imports: [
     CommonModule,
-    OverlayPanelModule,
     InputGroupModule,
     InputGroupAddonModule,
     ChipModule,
     InputTextModule,
     ButtonModule,
-    TabMenuModule,
     SelectModule,
     FormsModule,
     TooltipModule,
     DividerModule,
     ScrollerModule,
-    InputSwitchModule,
+    ToggleSwitchModule,
     PanelModule,
     EnumOverlayPanelComponent,
     SubSchemeTypeComponent,

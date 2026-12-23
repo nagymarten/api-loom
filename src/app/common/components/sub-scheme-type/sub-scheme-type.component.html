@@ -40,7 +40,7 @@
                 ></p-multiSelect>
               </div>
 
-              <p-inputSwitch
+              <p-toggleswitch
                 id="isMultiselect"
                 [(ngModel)]="isMultiselect"
                 [pTooltip]="
@@ -56,7 +56,7 @@
                   selectedType?.name === 'enum' ||
                   selectedType?.name === 'dictionary'
                 "
-              ></p-inputSwitch>
+              ></p-toggleswitch>
             </div>
 
             <p-divider />
@@ -110,7 +110,7 @@
                             | translate
                         }}
                       </label>
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="allow_additional_properties"
                         [(ngModel)]="allowAdditionalProperties"
                         (onChange)="
@@ -119,20 +119,20 @@
                             $event.checked
                           )
                         "
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
                     </div>
 
                     <div class="toggle-group">
                       <label for="deprecatedSwitch">
                         {{ "SCHEME_OVERLAY.DEPRECATED" | translate }}
                       </label>
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="deprecatedSwitch"
                         [(ngModel)]="deprecated"
                         (onChange)="onFieldChange('deprecated', $event.checked)"
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
 
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="isNullableObject"
                         [(ngModel)]="isNullableObject"
                         [pTooltip]="
@@ -144,7 +144,7 @@
                           onFieldChange('isNullableObject', $event.checked)
                         "
                         class="not-nullable-button"
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
                     </div>
                   </div>
                 </div>
@@ -214,26 +214,26 @@
                       <label for="uniqe_items">{{
                         "SCHEME_OVERLAY.UNIQUE_ITEMS" | translate
                       }}</label>
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="uniqe_items"
                         [(ngModel)]="uniqueArrayItems"
                         (onChange)="
                           onArrayFieldChange('uniqueArrayItems', $event.checked)
                         "
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
 
                       <label for="deprecatedSwitch">{{
                         "SCHEME_OVERLAY.DEPRECATED" | translate
                       }}</label>
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="deprecated"
                         [(ngModel)]="deprecatedArray"
                         (onChange)="
                           onArrayFieldChange('deprecatedArray', $event.checked)
                         "
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
 
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="isNullableArray"
                         [(ngModel)]="isNullableArray"
                         [pTooltip]="
@@ -245,7 +245,7 @@
                           onArrayFieldChange('isNullableArray', $event.checked)
                         "
                         class="not-nullable-button"
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
                     </div>
                   </div>
                 </div>
@@ -401,7 +401,7 @@
                       <label for="exclusiveMin">{{
                         "SCHEME_OVERLAY.EXCLUSIVE_MIN" | translate
                       }}</label>
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="exclusiveMin"
                         [(ngModel)]="exclusiveMinInteger"
                         (onChange)="
@@ -410,12 +410,12 @@
                             $event.checked
                           )
                         "
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
 
                       <label for="exclusiveMax">{{
                         "SCHEME_OVERLAY.EXCLUSIVE_MAX" | translate
                       }}</label>
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="exclusiveMax"
                         [(ngModel)]="exclusiveMaxInteger"
                         (onChange)="
@@ -424,12 +424,12 @@
                             $event.checked
                           )
                         "
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
 
                       <label for="deprecated">{{
                         "SCHEME_OVERLAY.DEPRECATED" | translate
                       }}</label>
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="deprecated"
                         [(ngModel)]="deprecatedInteger"
                         (onChange)="
@@ -438,9 +438,9 @@
                             $event.checked
                           )
                         "
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
 
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="isNullableInteger"
                         [(ngModel)]="isNullableInteger"
                         [pTooltip]="
@@ -455,7 +455,7 @@
                           )
                         "
                         class="not-nullable-button"
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
                     </div>
                   </div>
                 </div>
@@ -600,7 +600,7 @@
                       <label for="exclusiveMinSwitch">{{
                         "SCHEME_OVERLAY.EXCLUSIVE_MIN" | translate
                       }}</label>
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="exclusiveMinSwitch"
                         [(ngModel)]="exclusiveMinNumber"
                         (onChange)="
@@ -609,12 +609,12 @@
                             $event.checked
                           )
                         "
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
 
                       <label for="exclusiveMaxSwitch">{{
                         "SCHEME_OVERLAY.EXCLUSIVE_MAX" | translate
                       }}</label>
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="exclusiveMaxSwitch"
                         [(ngModel)]="exclusiveMaxNumber"
                         (onChange)="
@@ -623,12 +623,12 @@
                             $event.checked
                           )
                         "
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
 
                       <label for="deprecatedSwitch">{{
                         "SCHEME_OVERLAY.DEPRECATED" | translate
                       }}</label>
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="deprecatedSwitch"
                         [(ngModel)]="deprecatedNumber"
                         (onChange)="
@@ -637,9 +637,9 @@
                             $event.checked
                           )
                         "
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
 
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="isNullableNumber"
                         [(ngModel)]="isNullableNumber"
                         [pTooltip]="
@@ -654,7 +654,7 @@
                           )
                         "
                         class="not-nullable-button"
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
                     </div>
                   </div>
                 </div>
@@ -796,7 +796,7 @@
                       <label for="isStringDeprecated">{{
                         "SCHEME_OVERLAY.DEPRECATED" | translate
                       }}</label>
-                      <p-inputSwitch
+                      <p-toggleswitch
                         [(ngModel)]="isStringDeprecated"
                         id="isStringDeprecated"
                         (onChange)="
@@ -805,9 +805,9 @@
                             $event.checked
                           )
                         "
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
 
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="isNullableString"
                         [(ngModel)]="isNullableString"
                         [pTooltip]="
@@ -822,7 +822,7 @@
                           )
                         "
                         class="not-nullable-button"
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
                     </div>
                   </div>
                 </div>
@@ -876,7 +876,7 @@
                     <label for="deprecatedSwitch">{{
                       "SCHEME_OVERLAY.DEPRECATED" | translate
                     }}</label>
-                    <p-inputSwitch
+                    <p-toggleswitch
                       [(ngModel)]="deprecatedBoolean"
                       id="deprecated"
                       (onChange)="
@@ -885,9 +885,9 @@
                           $event.checked
                         )
                       "
-                    ></p-inputSwitch>
+                    ></p-toggleswitch>
 
-                    <p-inputSwitch
+                    <p-toggleswitch
                       id="isNullableBoolean"
                       [(ngModel)]="isNullableBoolean"
                       [pTooltip]="
@@ -902,7 +902,7 @@
                         )
                       "
                       class="not-nullable-button"
-                    ></p-inputSwitch>
+                    ></p-toggleswitch>
                   </div>
                 </div>
               </ng-container>
@@ -997,13 +997,13 @@
                     <label for="deprecatedSwitch">{{
                       "SCHEME_OVERLAY.DEPRECATED" | translate
                     }}</label>
-                    <p-inputSwitch
+                    <p-toggleswitch
                       [(ngModel)]="deprecatedEnum"
                       id="deprecated"
                       (onChange)="
                         onEnumFieldChange('deprecatedEnum', $event.checked)
                       "
-                    ></p-inputSwitch>
+                    ></p-toggleswitch>
                   </div>
                 </div>
               </ng-container>
@@ -1065,7 +1065,7 @@
                       <label for="deprecatedDictionarySwitch">{{
                         "SCHEME_OVERLAY.DEPRECATED" | translate
                       }}</label>
-                      <p-inputSwitch
+                      <p-toggleswitch
                         id="deprecatedDictionarySwitch"
                         [(ngModel)]="deprecatedDictionary"
                         (onChange)="
@@ -1074,7 +1074,7 @@
                             $event.checked
                           )
                         "
-                      ></p-inputSwitch>
+                      ></p-toggleswitch>
                     </div>
 
                     <div class="form-group">
@@ -1204,7 +1204,7 @@
                           <div class="toggle-group">
                             <label for="exclusiveMin">exclusiveMin</label>
 
-                            <p-inputSwitch
+                            <p-toggleswitch
                               id="exclusiveMin"
                               [(ngModel)]="exclusiveMinMultiselect"
                               (onChange)="
@@ -1213,10 +1213,10 @@
                                   $event.checked
                                 )
                               "
-                            ></p-inputSwitch>
+                            ></p-toggleswitch>
                             <label for="exclusiveMax">exclusiveMax</label>
 
-                            <p-inputSwitch
+                            <p-toggleswitch
                               id="exclusiveMax"
                               [(ngModel)]="exclusiveMaxMultiselect"
                               (onChange)="
@@ -1225,10 +1225,10 @@
                                   $event.checked
                                 )
                               "
-                            ></p-inputSwitch>
+                            ></p-toggleswitch>
                             <label for="deprecated">deprecated</label>
 
-                            <p-inputSwitch
+                            <p-toggleswitch
                               id="deprecated"
                               [(ngModel)]="deprecatedMultiselect"
                               (onChange)="
@@ -1237,7 +1237,7 @@
                                   $event.checked
                                 )
                               "
-                            ></p-inputSwitch>
+                            ></p-toggleswitch>
                           </div>
                         </div>
                       </div>
@@ -1322,7 +1322,7 @@
                             <label for="isMultiselectDeprecated"
                               >deprecated</label
                             >
-                            <p-inputSwitch
+                            <p-toggleswitch
                               [(ngModel)]="deprecatedMultiselect"
                               id="isMultiselectDeprecated"
                               (onChange)="
@@ -1331,7 +1331,7 @@
                                   $event.checked
                                 )
                               "
-                            ></p-inputSwitch>
+                            ></p-toggleswitch>
                           </div>
                         </div>
                       </div>
@@ -1408,7 +1408,7 @@
 
                           <div class="toggle-group">
                             <label for="uniqe_items">uniqe items</label>
-                            <p-inputSwitch
+                            <p-toggleswitch
                               id="uniqe_items"
                               [(ngModel)]="uniqueMultiselectArrayItems"
                               (onChange)="
@@ -1417,10 +1417,10 @@
                                   $event.checked
                                 )
                               "
-                            ></p-inputSwitch>
+                            ></p-toggleswitch>
 
                             <label for="deprecatedSwitch">deprecated</label>
-                            <p-inputSwitch
+                            <p-toggleswitch
                               id="deprecated"
                               [(ngModel)]="deprecatedMultiselect"
                               (onChange)="
@@ -1429,7 +1429,7 @@
                                   $event.checked
                                 )
                               "
-                            ></p-inputSwitch>
+                            ></p-toggleswitch>
                           </div>
                         </div>
                       </div>
@@ -1490,7 +1490,7 @@
                             <label for="allow_additional_properties"
                               >allow additional properties</label
                             >
-                            <p-inputSwitch
+                            <p-toggleswitch
                               id="allow_additional_properties"
                               [(ngModel)]="allowMultiselectAdditionalProperties"
                               (onChange)="
@@ -1499,12 +1499,12 @@
                                   $event.checked
                                 )
                               "
-                            ></p-inputSwitch>
+                            ></p-toggleswitch>
                           </div>
 
                           <div class="toggle-group">
                             <label for="deprecatedSwitch">deprecated</label>
-                            <p-inputSwitch
+                            <p-toggleswitch
                               id="deprecatedSwitch"
                               [(ngModel)]="deprecatedMultiselect"
                               (onChange)="
@@ -1513,7 +1513,7 @@
                                   $event.checked
                                 )
                               "
-                            ></p-inputSwitch>
+                            ></p-toggleswitch>
                           </div>
                         </div>
                       </div>
@@ -1596,7 +1596,7 @@
 
                           <div class="toggle-group">
                             <label for="exclusiveMinSwitch">exclusiveMin</label>
-                            <p-inputSwitch
+                            <p-toggleswitch
                               id="exclusiveMinSwitch"
                               [(ngModel)]="exclusiveMinMultiselect"
                               (onChange)="
@@ -1605,10 +1605,10 @@
                                   $event.checked
                                 )
                               "
-                            ></p-inputSwitch>
+                            ></p-toggleswitch>
 
                             <label for="exclusiveMaxSwitch">exclusiveMax</label>
-                            <p-inputSwitch
+                            <p-toggleswitch
                               id="exclusiveMaxSwitch"
                               [(ngModel)]="exclusiveMaxMultiselect"
                               (onChange)="
@@ -1617,10 +1617,10 @@
                                   $event.checked
                                 )
                               "
-                            ></p-inputSwitch>
+                            ></p-toggleswitch>
 
                             <label for="deprecatedSwitch">deprecated</label>
-                            <p-inputSwitch
+                            <p-toggleswitch
                               id="deprecatedSwitch"
                               [(ngModel)]="deprecatedMultiselect"
                               (onChange)="
@@ -1629,7 +1629,7 @@
                                   $event.checked
                                 )
                               "
-                            ></p-inputSwitch>
+                            ></p-toggleswitch>
                           </div>
                         </div>
                       </div>
@@ -1714,7 +1714,7 @@
 
                         <div class="toggle-group">
                           <label for="deprecatedSwitch">deprecated</label>
-                          <p-inputSwitch
+                          <p-toggleswitch
                             [(ngModel)]="deprecatedMultiselect"
                             id="deprecated"
                             (onChange)="
@@ -1723,8 +1723,8 @@
                                 $event.checked
                               )
                             "
-                          ></p-inputSwitch>
-                          <p-inputSwitch
+                          ></p-toggleswitch>
+                          <p-toggleswitch
                             id="isNullableBoolean"
                             [(ngModel)]="isNullableMultiselect"
                             [pTooltip]="
@@ -1737,7 +1737,7 @@
                               )
                             "
                             class="not-nullable-button"
-                          ></p-inputSwitch>
+                          ></p-toggleswitch>
                         </div>
                       </div>
                     </p-tabpanel>

@@ -14,7 +14,6 @@ import { BadgeModule } from 'primeng/badge';
 import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { BlockUIModule } from 'primeng/blockui';
 import { ButtonModule } from 'primeng/button';
-import { CalendarModule } from 'primeng/calendar';
 import { DatePickerModule } from 'primeng/datepicker';
 import { CarouselModule } from 'primeng/carousel';
 import { CascadeSelectModule } from 'primeng/cascadeselect';
@@ -27,7 +26,6 @@ import { ContextMenuModule } from 'primeng/contextmenu';
 import { DataViewModule } from 'primeng/dataview';
 import { DialogModule } from 'primeng/dialog';
 import { DividerModule } from 'primeng/divider';
-import { DeferModule } from 'primeng/defer';
 import { DockModule } from 'primeng/dock';
 import { DragDropModule } from 'primeng/dragdrop';
 import { SelectModule } from 'primeng/select';
@@ -40,7 +38,6 @@ import { GalleriaModule } from 'primeng/galleria';
 import { IftaLabelModule } from 'primeng/iftalabel';
 import { InplaceModule } from 'primeng/inplace';
 import { InputMaskModule } from 'primeng/inputmask';
-import { InputSwitchModule } from 'primeng/inputswitch';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -55,12 +52,10 @@ import { MegaMenuModule } from 'primeng/megamenu';
 import { MenuModule } from 'primeng/menu';
 import { MenubarModule } from 'primeng/menubar';
 import { MessageModule } from 'primeng/message';
-import { MessagesModule } from 'primeng/messages';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { MeterGroupModule } from 'primeng/metergroup';
 import { OrganizationChartModule } from 'primeng/organizationchart';
 import { OrderListModule } from 'primeng/orderlist';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
 import { PaginatorModule } from 'primeng/paginator';
 import { PanelModule } from 'primeng/panel';
 import { PanelMenuModule } from 'primeng/panelmenu';
@@ -71,7 +66,6 @@ import { ProgressBarModule } from 'primeng/progressbar';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { RatingModule } from 'primeng/rating';
 import { SelectButtonModule } from 'primeng/selectbutton';
-import { SidebarModule } from 'primeng/sidebar';
 import { ScrollerModule } from 'primeng/scroller';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { ScrollTopModule } from 'primeng/scrolltop';
@@ -83,7 +77,6 @@ import { StepperModule } from 'primeng/stepper';
 import { SplitButtonModule } from 'primeng/splitbutton';
 import { StepsModule } from 'primeng/steps';
 import { TableModule } from 'primeng/table';
-import { TabMenuModule } from 'primeng/tabmenu';
 import { TagModule } from 'primeng/tag';
 import { TerminalModule } from 'primeng/terminal';
 import { TieredMenuModule } from 'primeng/tieredmenu';
@@ -119,7 +112,6 @@ import { DrawerModule } from 'primeng/drawer';
     BreadcrumbModule,
     BlockUIModule,
     ButtonModule,
-    CalendarModule,
     DatePickerModule,
     CarouselModule,
     CascadeSelectModule,
@@ -133,7 +125,6 @@ import { DrawerModule } from 'primeng/drawer';
     DialogModule,
     DividerModule,
     DrawerModule,
-    DeferModule,
     DockModule,
     DragDropModule,
     SelectModule,
@@ -146,7 +137,6 @@ import { DrawerModule } from 'primeng/drawer';
     IftaLabelModule,
     InplaceModule,
     InputMaskModule,
-    InputSwitchModule,
     InputTextModule,
     TextareaModule,
     InputNumberModule,
@@ -161,12 +151,10 @@ import { DrawerModule } from 'primeng/drawer';
     MenuModule,
     MenubarModule,
     MessageModule,
-    MessagesModule,
     MultiSelectModule,
     MeterGroupModule,
     OrganizationChartModule,
     OrderListModule,
-    OverlayPanelModule,
     PaginatorModule,
     PanelModule,
     PanelMenuModule,
@@ -177,7 +165,6 @@ import { DrawerModule } from 'primeng/drawer';
     RadioButtonModule,
     RatingModule,
     SelectButtonModule,
-    SidebarModule,
     ScrollerModule,
     ScrollPanelModule,
     ScrollTopModule,
@@ -189,7 +176,6 @@ import { DrawerModule } from 'primeng/drawer';
     SplitButtonModule,
     StepsModule,
     TableModule,
-    TabMenuModule,
     TagModule,
     TerminalModule,
     TieredMenuModule,
@@ -225,7 +211,6 @@ import { DrawerModule } from 'primeng/drawer';
     BreadcrumbModule,
     BlockUIModule,
     ButtonModule,
-    CalendarModule,
     DatePickerModule,
     CarouselModule,
     CascadeSelectModule,
@@ -239,7 +224,6 @@ import { DrawerModule } from 'primeng/drawer';
     DialogModule,
     DividerModule,
     DrawerModule,
-    DeferModule,
     DockModule,
     DragDropModule,
     SelectModule,
@@ -252,7 +236,6 @@ import { DrawerModule } from 'primeng/drawer';
     IftaLabelModule,
     InplaceModule,
     InputMaskModule,
-    InputSwitchModule,
     InputTextModule,
     TextareaModule,
     InputNumberModule,
@@ -267,12 +250,10 @@ import { DrawerModule } from 'primeng/drawer';
     MenuModule,
     MenubarModule,
     MessageModule,
-    MessagesModule,
     MultiSelectModule,
     MeterGroupModule,
     OrganizationChartModule,
     OrderListModule,
-    OverlayPanelModule,
     PaginatorModule,
     PanelModule,
     PanelMenuModule,
@@ -283,7 +264,6 @@ import { DrawerModule } from 'primeng/drawer';
     RadioButtonModule,
     RatingModule,
     SelectButtonModule,
-    SidebarModule,
     ScrollerModule,
     ScrollPanelModule,
     ScrollTopModule,
@@ -295,7 +275,6 @@ import { DrawerModule } from 'primeng/drawer';
     SplitButtonModule,
     StepsModule,
     TableModule,
-    TabMenuModule,
     TagModule,
     TerminalModule,
     TieredMenuModule,
