@@ -23,6 +23,29 @@ import {
   SecurityRequirement,
 } from '../../models/swagger.types';
 
+// An empty optional field is invalid or noise: write values, remove only what was cleared.
+function setOptional(target: object, key: string, value: unknown): void {
+  const fields = target as Record<string, unknown>;
+  if (value) fields[key] = value;
+  else if (fields[key]) delete fields[key];
+}
+
+function setOptionalGroup(
+  target: object,
+  key: string,
+  values: Record<string, string>,
+): void {
+  const fields = target as Record<string, unknown>;
+  const before = fields[key] as object | undefined;
+  const next = { ...before };
+  Object.entries(values).forEach(([name, value]) =>
+    setOptional(next, name, value),
+  );
+
+  if (Object.keys(next).length > 0) fields[key] = next;
+  else if (before && Object.keys(before).length > 0) delete fields[key];
+}
+
 @Component({
   selector: 'app-reference',
   imports: [
@@ -125,6 +148,8 @@ export class ReferenceComponent implements OnInit {
     };
 
     this.servers.push(newServer);
+    // A document without servers got a detached list from fetchReference.
+    this.selectedExtensions.servers = this.servers;
     this.onReferenceChange(null);
   }
 
@@ -635,32 +660,23 @@ export class ReferenceComponent implements OnInit {
   }
 
   onReferenceChange(_event: unknown): void {
-    if (!this.selectedExtensions.info) {
-      this.selectedExtensions.info = {};
-    }
+    const info = (this.selectedExtensions.info ||= {});
 
-    this.selectedExtensions.info.version = this.version;
-    this.selectedExtensions.info.title = this.title;
-    this.selectedExtensions.info.summary = this.summary;
-    this.selectedExtensions['x-internal'] = this.checkedInternal;
-    this.selectedExtensions.info.description = this.description;
-
-    if (!this.selectedExtensions.info.contact) {
-      this.selectedExtensions.info.contact = {};
-    }
-
-    this.selectedExtensions.info.contact.name = this.contactName;
-    this.selectedExtensions.info.contact.url = this.contactUrl;
-    this.selectedExtensions.info.contact.email = this.contactEmail;
-
-    this.selectedExtensions.info.termsOfService = this.termsOfService;
-
-    if (!this.selectedExtensions.info.license) {
-      this.selectedExtensions.info.license = {};
-    }
-
-    this.selectedExtensions.info.license.name = this.licenseName;
-    this.selectedExtensions.info.license.url = this.licenseUrl;
+    info.version = this.version;
+    info.title = this.title;
+    setOptional(info, 'summary', this.summary);
+    setOptional(info, 'description', this.description);
+    setOptional(info, 'termsOfService', this.termsOfService);
+    setOptionalGroup(info, 'contact', {
+      name: this.contactName,
+      url: this.contactUrl,
+      email: this.contactEmail,
+    });
+    setOptionalGroup(info, 'license', {
+      name: this.licenseName,
+      url: this.licenseUrl,
+    });
+    setOptional(this.selectedExtensions, 'x-internal', this.checkedInternal);
 
     this.updateSwaggerSpec();
   }
