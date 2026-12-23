@@ -325,7 +325,7 @@ export class DrawerMenuComponent implements OnInit {
 
   private setupContextMenuItems(): void {
     this.translate
-      .get([
+      .stream([
         'SIDEBAR.REFERENCES.RIGHTMENU.ADDOPENAPI',
         'SIDEBAR.REFERENCES.RIGHTMENU.NEWMODEL',
         'SIDEBAR.REFERENCES.RIGHTMENU.IMPORT',
@@ -339,8 +339,6 @@ export class DrawerMenuComponent implements OnInit {
         'SIDEBAR.MODELS.RIGHTMENU.NEW_MODEL',
         'SIDEBAR.MODELS.RIGHTMENU.COPY_PATH',
         'SIDEBAR.MODELS.RIGHTMENU.COPY_RELATIVE_PATH',
-        'SIDEBAR.MODELS.RIGHTMENU.RENAME_MODEL',
-        'SIDEBAR.MODELS.RIGHTMENU.DELETE_MODEL',
       ])
       .subscribe((translations) => {
         this.modelContextMenuItems = [

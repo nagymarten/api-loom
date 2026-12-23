@@ -7,6 +7,8 @@
     "PUBLISH_TO_DB": "Publish to database"
   },
   "TOAST": {
+    "MODEL_EXISTS": "A model with this name already exists",
+    "MODEL_EMPTY": "Model name cannot be empty",
     "WARNING": "Warning",
     "SUCCESS": "Success",
     "ERROR": "Error",
@@ -56,6 +58,8 @@
   },
   "SIDEBAR": {
     "REFERENCES": {
+      "MODIFY_REFERENCE": "Rename Reference",
+      "ENTER_NEW_REFERENCE_NAME": "Enter new reference name",
       "LABEL": "References",
       "RIGHTMENU": {
         "ADDOPENAPI": "Add OpenAPI",
@@ -214,7 +218,7 @@
     "TITLE": "Title",
     "VERSION": "Version",
     "INTERNAL": "INTERNAL",
-    "SELECT_AVALUE": "Select a value",
+    "SELECT_A_VALUE": "Select a value",
     "NEW_ENUM_VALUE": "New enum value",
     "VARIABLES": "Variables",
     "ALLOWED_VALUES": "Allowed values",
@@ -315,6 +319,7 @@
       }
     },
     "PARAMETERS": {
+      "REF": "Reference",
       "HEADERS": "Headers",
       "QUERY_PARAMETERS": "Query Parameters",
       "COOKIES": "Cookies",

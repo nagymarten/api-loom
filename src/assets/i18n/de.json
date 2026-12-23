@@ -7,6 +7,8 @@
     "PUBLISH_TO_DB": "In Datenbank veröffentlichen"
   },
   "TOAST": {
+    "MODEL_EXISTS": "Ein Modell mit diesem Namen existiert bereits",
+    "MODEL_EMPTY": "Modellname darf nicht leer sein",
     "WARNING": "Warnung",
     "SUCCESS": "Erfolg",
     "ERROR": "Fehler",
@@ -55,6 +57,8 @@
   },
   "SIDEBAR": {
     "REFERENCES": {
+      "MODIFY_REFERENCE": "Referenz umbenennen",
+      "ENTER_NEW_REFERENCE_NAME": "Geben Sie den neuen Referenznamen ein",
       "LABEL": "Referenzen",
       "RIGHTMENU": {
         "ADDOPENAPI": "OpenAPI hinzufügen",
@@ -70,6 +74,14 @@
     },
     "OVERVIEW_BUTTON": "API-Übersicht",
     "PATHS": {
+      "CONFIRM_DELETE_ENDPOINT": {
+        "MESSAGE": "Sind Sie sicher, dass Sie den Endpunkt \"{{method}}\" vom Pfad \"{{path}}\" löschen möchten?",
+        "HEADER": "Löschung bestätigen",
+        "ACCEPT": "Löschen",
+        "REJECT": "Abbrechen",
+        "SUCCESS_SUMMARY": "Gelöscht",
+        "SUCCESS_DETAIL": "Endpunkt wurde erfolgreich gelöscht."
+      },
       "LABEL": "Pfade",
       "RIGHTMENU": {
         "NEW_PATH": "Neuer Pfad",
@@ -130,14 +142,6 @@
         "SUCCESS_SUMMARY": "Gelöscht",
         "SUCCESS_DETAIL": "Modell wurde erfolgreich gelöscht.",
         "NO_MODEL_SELECTED": "Kein Modell zum Löschen ausgewählt."
-      },
-      "CONFIRM_DELETE_ENDPOINT": {
-        "MESSAGE": "Sind Sie sicher, dass Sie den Endpunkt \"{{method}}\" vom Pfad \"{{path}}\" löschen möchten?",
-        "HEADER": "Löschung bestätigen",
-        "ACCEPT": "Löschen",
-        "REJECT": "Abbrechen",
-        "SUCCESS_SUMMARY": "Gelöscht",
-        "SUCCESS_DETAIL": "Endpunkt wurde erfolgreich gelöscht."
       },
       "ADD_MODEL": "Modell hinzufügen",
       "ENTER_NEW_MODEL_NAME": "Geben Sie den neuen Modellnamen ein",
@@ -314,6 +318,7 @@
       }
     },
     "PARAMETERS": {
+      "REF": "Referenz",
       "HEADERS": "Kopfzeilen",
       "QUERY_PARAMETERS": "Abfrageparameter",
       "COOKIES": "Cookies",
