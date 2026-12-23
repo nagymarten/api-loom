@@ -32,6 +32,7 @@ describe('Closing a popover', () => {
     fixture.autoDetectChanges();
     const inZone: boolean[] = [];
     fixture.componentInstance.selectedColumn = {};
+    fixture.componentInstance.text = 'New';
     fixture.componentInstance.schemaUpdated.subscribe(() =>
       inZone.push(NgZone.isInAngularZone()),
     );
