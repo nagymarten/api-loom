@@ -209,8 +209,9 @@ export class ReferenceComponent implements OnInit {
       });
     });
 
-    this.securitySchemes = this.selectedExtensions.components!.securitySchemes =
-      this.selectedExtensions.components!.securitySchemes || {};
+    // Never add `components` here: a Swagger 2.0 document has none.
+    const components = this.selectedExtensions.components;
+    this.securitySchemes = components ? (components.securitySchemes ||= {}) : {};
 
     Object.keys(this.securitySchemes).forEach((key) => {
       const flows = this.securitySchemes[key]?.flows || {};

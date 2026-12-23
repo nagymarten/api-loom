@@ -35,7 +35,7 @@
     "DESCRIPTION": "You can import an existing Swagger/OpenAPI file or create a new one.",
     "FEATURES": {
       "IMPORT": "Import YAML or JSON files using the import button.",
-      "DEFAULT_STRUCTURE": "New specs are created with a default structure (v3.1 or v3.0).",
+      "DEFAULT_STRUCTURE": "New specs are created with a default structure (v3.1, v3.0 or v2.0).",
       "EDIT_SIDEBAR": "Edit paths and models using the sidebar once a spec is loaded.",
       "RIGHT_CLICK": "Right-click any item in the sidebar to see additional actions."
     }
