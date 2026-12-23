@@ -4,8 +4,11 @@ import {
   ElementRef,
   inject,
   Input,
+  OnChanges,
+  OnDestroy,
   OnInit,
   QueryList,
+  SimpleChanges,
   ViewChild,
   ViewChildren,
 } from '@angular/core';
@@ -32,8 +35,11 @@ import {
   ExtendedSwaggerSpec,
   MediaTypeObject,
   ContentEntry,
+  OperationObject,
   SchemaObject,
 } from '../../../models/swagger.types';
+import { Subscription } from 'rxjs';
+import { sameContent } from '../../utils/same-content';
 
 @Component({
   selector: 'app-path-request-page',
@@ -60,7 +66,7 @@ import {
   templateUrl: './path-request-page.component.html',
   styleUrls: ['./path-request-page.component.css'],
 })
-export class PathRequestPageComponent implements OnInit {
+export class PathRequestPageComponent implements OnInit, OnChanges, OnDestroy {
   @Input() methodDetails!: FormGroup;
   @Input() apiPath!: string;
   @Input() method!: string;
@@ -81,6 +87,7 @@ export class PathRequestPageComponent implements OnInit {
   private debounceTimer: ReturnType<typeof setTimeout> | undefined;
   requestBodyContentKeys: string[] = [];
   updateableSwaggerSpec: ExtendedSwaggerSpec | undefined;
+  private specSubscription?: Subscription;
 
   @ViewChild('buttonContainer', { static: true }) buttonContainer!: ElementRef;
   @ViewChildren('buttonRef') buttonRefs!: QueryList<ElementRef>;
@@ -91,25 +98,30 @@ export class PathRequestPageComponent implements OnInit {
   private confirmationService = inject(ConfirmationService);
 
   ngOnInit(): void {
-    this.initializeRequestPage();
-    this.initializeMenuItemsMap();
-  }
-
-  private initializeRequestPage(): void {
-    this.initializeRequestBody();
     this.initializeMenuItems();
 
-    this.refreshRequestBodyContentKeys();
-    const contentKeys = this.requestBodyContentKeys;
-    if (contentKeys.length > 0) {
-      setTimeout(() => {
-        const firstButton =
-          this.buttonContainer.nativeElement.querySelector('.p-splitbutton');
-        if (firstButton) {
-          this.selectContentType(contentKeys[0]);
+    // Renaming a model in the sidebar changes the references in the open body.
+    this.specSubscription = this.apiDataService
+      .getSelectedSwaggerSpec()
+      .subscribe(() => {
+        const operation = this.storedOperation();
+        const content = operation?.requestBody?.content ?? {};
+        if (operation && !sameContent(content, this.requestBodyContent)) {
+          this.initializeRequestBody();
         }
       });
+  }
+
+  // The page stays when another endpoint is opened.
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['apiPath'] || changes['method']) {
+      clearTimeout(this.debounceTimer);
+      this.initializeRequestBody();
     }
+  }
+
+  ngOnDestroy(): void {
+    this.specSubscription?.unsubscribe();
   }
 
   private initializeMenuItems(): void {
@@ -279,70 +291,31 @@ export class PathRequestPageComponent implements OnInit {
     this.updateSwaggerSpec();
   }
 
+  private storedOperation(): OperationObject | undefined {
+    const spec = this.apiDataService.getSelectedSwaggerSpecValue();
+    return spec?.paths?.[this.apiPath]?.[this.method];
+  }
+
   initializeRequestBody(): void {
-    if (!this.methodDetails || !this.methodDetails.get('requestBody')) {
-      console.warn(
-        '⚠️ Warning: methodDetails or requestBody control is not defined. Skipping request body initialization.',
-      );
-      return;
-    }
+    const stored = this.storedOperation()?.requestBody ?? {};
+    const requestBody = JSON.parse(JSON.stringify(stored)) as typeof stored;
 
-    let requestBody = this.methodDetails.get('requestBody')?.value;
+    this.description = requestBody.description || '';
+    this.requestBodyContent = requestBody.content ?? {};
+    this.requestBodyContentAsArray = Object.entries(
+      this.requestBodyContent,
+    ).map(([key, value]) => ({
+      contentType: key,
+      schema: value?.schema || null,
+    }));
 
-    if (
-      !requestBody ||
-      (typeof requestBody === 'string' && requestBody.trim() === '')
-    ) {
-      this.description = '';
-      this.requestBodyContent = {};
-      this.requestBodyContentAsArray = [];
-      this.filteredMenuItems = [...this.menuItems];
-      return;
-    }
+    this.initializeMenuItemsMap();
+    this.initializeFilteredMenuItems();
 
-    try {
-      if (typeof requestBody === 'string') {
-        requestBody = JSON.parse(requestBody);
-      }
-
-      if (requestBody && typeof requestBody === 'object') {
-        this.description = requestBody.description || '';
-
-        this.requestBodyContent = Object.assign({}, requestBody.content) || {};
-
-        this.requestBodyContentAsArray = Object.entries(
-          this.requestBodyContent,
-        ).map(([key, value]) => ({
-          contentType: key,
-          schema: value?.schema || null,
-        }));
-
-        this.refreshRequestBodyContentKeys();
-        const contentKeys = this.requestBodyContentKeys;
-        if (contentKeys.length > 0) {
-          this.selectedContentType = contentKeys[0];
-
-          this.selectedSchema =
-            this.requestBodyContent[this.selectedContentType]?.schema || null;
-        }
-
-        this.initializeFilteredMenuItems();
-      } else {
-        console.warn(
-          'Warning: requestBody is empty or invalid. Resetting content.',
-        );
-        this.description = '';
-        this.requestBodyContent = {};
-        this.requestBodyContentAsArray = [];
-        this.filteredMenuItems = [...this.menuItems];
-      }
-    } catch (error) {
-      console.error('Error parsing requestBody:', error);
-      this.description = '';
-      this.requestBodyContent = {};
-      this.requestBodyContentAsArray = [];
-      this.filteredMenuItems = [...this.menuItems];
-    }
+    const selected = this.requestBodyContent[this.selectedContentType]
+      ? this.selectedContentType
+      : (this.requestBodyContentKeys[0] ?? '');
+    this.selectContentType(selected);
   }
 
   deleteContentType(contentType: string): void {
