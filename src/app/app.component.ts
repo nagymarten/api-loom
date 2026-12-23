@@ -2,6 +2,7 @@ import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { TranslateService, TranslateModule } from '@ngx-translate/core';
 import { AuthService } from './services/auth.service';
+import type { KeycloakProfile } from 'keycloak-js';
 import { TabsModule } from 'primeng/tabs';
 import { OverlayPanelModule } from 'primeng/overlaypanel';
 import { PopoverModule } from 'primeng/popover';
@@ -13,7 +14,7 @@ import { StyleClassModule } from 'primeng/styleclass';
 import { ImportsModule } from './imports';
 import { DrawerMenuComponent } from './common/components/drawer-menu/drawer-menu.component';
 import { MenuBreadcrumbComponent } from './common/components/menu-bredcrumb/menu-bredcrumb.component';
-import { RefreshDatabaseButtonComponent } from "./common/components/refresh-database-button/refresh-database-button.component";
+import { RefreshDatabaseButtonComponent } from './common/components/refresh-database-button/refresh-database-button.component';
 export class AppModule {}
 
 @Component({
@@ -33,17 +34,17 @@ export class AppModule {}
     StyleClassModule,
     DrawerMenuComponent,
     MenuBreadcrumbComponent,
-    RefreshDatabaseButtonComponent
-],
+    RefreshDatabaseButtonComponent,
+  ],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css'],
 })
 export class AppComponent implements OnInit {
   title = 'api-conf';
-  user: any;
+  user: KeycloakProfile | null | undefined;
   roles: string[] = [];
   isAuthenticated = false;
-  visible: boolean = false;
+  visible = false;
   private translate = inject(TranslateService);
   private authService = inject(AuthService);
 
@@ -76,5 +77,5 @@ export class AppComponent implements OnInit {
     await this.authService.logout();
   }
 
-  result: string = '';
+  result = '';
 }

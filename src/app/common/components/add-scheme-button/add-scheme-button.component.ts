@@ -13,35 +13,36 @@ import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'primeng/tooltip';
 import { DividerModule } from 'primeng/divider';
 import { ScrollerModule } from 'primeng/scroller';
+import { SchemaRow } from '../../../models/swagger.types';
 
 interface Type {
   name: string;
 }
 
 @Component({
-    selector: 'app-add-scheme-button',
-    imports: [
-        CommonModule,
-        OverlayPanelModule,
-        InputGroupModule,
-        InputGroupAddonModule,
-        ChipModule,
-        InputTextModule,
-        ButtonModule,
-        TabMenuModule,
-        DropdownModule,
-        FormsModule,
-        TooltipModule,
-        DividerModule,
-        ScrollerModule,
-    ],
-    templateUrl: './add-scheme-button.component.html',
-    styleUrl: './add-scheme-button.component.css'
+  selector: 'app-add-scheme-button',
+  imports: [
+    CommonModule,
+    OverlayPanelModule,
+    InputGroupModule,
+    InputGroupAddonModule,
+    ChipModule,
+    InputTextModule,
+    ButtonModule,
+    TabMenuModule,
+    DropdownModule,
+    FormsModule,
+    TooltipModule,
+    DividerModule,
+    ScrollerModule,
+  ],
+  templateUrl: './add-scheme-button.component.html',
+  styleUrl: './add-scheme-button.component.css',
 })
 export class AddSchemeButtonComponent {
-  @Input() rowData: any;
-  @Input() col: any;
-  @Input() jsonTree!: TreeNode<any>[];
+  @Input() rowData!: SchemaRow;
+  @Input() col!: { field: string };
+  @Input() jsonTree!: TreeNode<SchemaRow>[];
 
   @Output() addScheme = new EventEmitter<Event>();
 
@@ -51,7 +52,7 @@ export class AddSchemeButtonComponent {
   selectedType: Type | undefined;
   combineTypes: Type[] | undefined;
 
-  showAddPropertyForm: boolean = false;
+  showAddPropertyForm = false;
   scrollHeight!: string;
   selectedCombineType!: string;
 

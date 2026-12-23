@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import type { KeycloakProfile } from 'keycloak-js';
 import { KeycloakService } from 'keycloak-angular';
 
 @Injectable({
@@ -14,7 +15,7 @@ export class AuthService {
   async logout(): Promise<void> {
     try {
       await this.keycloakService.logout();
-      window.location.href = '/'; 
+      window.location.href = '/';
     } catch (error) {
       console.error('Logout Error:', error);
     }
@@ -24,14 +25,14 @@ export class AuthService {
     return this.keycloakService.isLoggedIn();
   }
 
-  async getUserProfile(): Promise<any> {
+  async getUserProfile(): Promise<KeycloakProfile | null> {
     if (await this.isLoggedIn()) {
       return this.keycloakService.loadUserProfile();
     }
     return null;
   }
 
-  async getUser(): Promise<any> {
+  async getUser(): Promise<KeycloakProfile | null> {
     if (await this.isLoggedIn()) {
       const userProfile = await this.keycloakService.loadUserProfile();
       return userProfile;

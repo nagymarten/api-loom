@@ -25,13 +25,20 @@ import { InputSwitchModule } from 'primeng/inputswitch';
 import { PanelModule } from 'primeng/panel';
 import { EnumOverlayPanelComponent } from '../enum-overlay-panel/enum-overlay-panel.component';
 import { ApiDataService } from '../../../services/api-data.service';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslateModule } from '@ngx-translate/core';
 import { TabsModule } from 'primeng/tabs';
 import { MultiSelectModule } from 'primeng/multiselect';
 
 interface Type {
   name: string;
 }
+import {
+  SchemaObject,
+  NamedSchema,
+  SchemaRow,
+  NamedOption,
+  FieldEvent,
+} from '../../../models/swagger.types';
 
 @Component({
   selector: 'app-sub-scheme-type',
@@ -61,17 +68,17 @@ interface Type {
   styleUrl: './sub-scheme-type.component.css',
 })
 export class SubSchemeTypeComponent implements OnInit {
-  @Input() rowData: any;
-  @Input() selectedCol: any;
-  @Input() apiSchemas: any;
-  @Input() selectedSchema: any;
-  @Input() selectedSchemaName: any;
-  @Input() selectedArrayItems: any;
+  @Input() rowData!: SchemaRow;
+  @Input() selectedCol!: SchemaObject;
+  @Input() apiSchemas!: NamedSchema[];
+  @Input() selectedSchema!: SchemaObject;
+  @Input() selectedSchemaName!: string;
+  @Input() selectedArrayItems!: SchemaObject;
 
   @ViewChild('scroller') scroller!: ElementRef;
 
   @Output() updateRow = new EventEmitter<string>();
-  @Output() schemaUpdated: EventEmitter<any> = new EventEmitter<any>();
+  @Output() schemaUpdated = new EventEmitter<SchemaObject>();
 
   responseExamples: MenuItem[] = [
     { label: 'Type', icon: 'pi pi-fw pi-tag' },
@@ -91,22 +98,22 @@ export class SubSchemeTypeComponent implements OnInit {
   ];
   selectedType: Type | undefined;
   intFormats: Type[] = [{ name: 'int32' }, { name: 'int64' }];
-  selectedIntType: any;
+  selectedIntType: Type | undefined;
   combineTypes: Type[] = [{ name: 'AND' }, { name: 'XOR' }, { name: 'OR' }];
-  showAddPropertyForm: boolean = false;
-  scrollHeight: string = '250px';
+  showAddPropertyForm = false;
+  scrollHeight = '250px';
   selectedCombineType: Type | undefined;
-  selectedRefSchema: string = '';
-  selectedBehavior: any;
-  default: string = '';
-  example: string = '';
+  selectedRefSchema = '';
+  selectedBehavior: Type | undefined;
+  default = '';
+  example = '';
   minimum: number | null = null;
   maximum: number | null = null;
   multipleOf: number | null = null;
-  exclusiveMin: boolean = false;
-  exclusiveMax: boolean = false;
-  deprecated: boolean = false;
-  allow_additional_properties: boolean = false;
+  exclusiveMin = false;
+  exclusiveMax = false;
+  deprecated = false;
+  allow_additional_properties = false;
   apiSchemasS = Array.from({ length: 50 }, (_, i) => ({
     name: `Item ${i + 1}`,
   }));
@@ -114,82 +121,82 @@ export class SubSchemeTypeComponent implements OnInit {
   //Object
   minProperties: number | null = null;
   maxProperties: number | null = null;
-  allowAdditionalProperties: boolean = false;
-  deprecatedObject: boolean = false;
-  isNullableObject: boolean = false;
+  allowAdditionalProperties = false;
+  deprecatedObject = false;
+  isNullableObject = false;
 
   //String
   selectedStringFormat: Type | undefined;
   selectedStringBehavior: Type | undefined;
-  defaultString: string = '';
-  exampleString: string = '';
-  stringPattern: string = '';
+  defaultString = '';
+  exampleString = '';
+  stringPattern = '';
   stringMinLength: number | null = null;
   stringMaxLength: number | null = null;
-  isStringDeprecated: boolean = false;
-  isNullableString: boolean = false;
+  isStringDeprecated = false;
+  isNullableString = false;
 
   //Integer
   selectedIntegerFormat: Type | undefined;
   selectedIntegerBehavior: Type | undefined;
-  defaultInteger: string = '';
-  exampleInteger: string = '';
+  defaultInteger = '';
+  exampleInteger = '';
   minimumInteger: number | null = null;
   maximumInteger: number | null = null;
   multipleOfInteger: number | null = null;
-  exclusiveMinInteger: boolean = false;
-  exclusiveMaxInteger: boolean = false;
-  deprecatedInteger: boolean = false;
-  isNullableInteger: boolean = false;
+  exclusiveMinInteger = false;
+  exclusiveMaxInteger = false;
+  deprecatedInteger = false;
+  isNullableInteger = false;
 
   //Number
   selectedNumberFormat: Type | undefined;
   selectedNumberBehavior: Type | undefined;
-  defaultNumber: string = '';
-  exampleNumber: string = '';
+  defaultNumber = '';
+  exampleNumber = '';
   minimumNumber: number | null = null;
   maximumNumber: number | null = null;
   multipleOfNumber: number | null = null;
-  exclusiveMinNumber: boolean = false;
-  exclusiveMaxNumber: boolean = false;
-  deprecatedNumber: boolean = false;
-  isNullableNumber: boolean = false;
+  exclusiveMinNumber = false;
+  exclusiveMaxNumber = false;
+  deprecatedNumber = false;
+  isNullableNumber = false;
 
   //Boolean
   selectedBooleanBehavior: Type | undefined;
   defaultBoolean: Type | undefined;
-  deprecatedBoolean: boolean = false;
-  isNullableBoolean: boolean = false;
+  deprecatedBoolean = false;
+  isNullableBoolean = false;
 
   //Enum
   selectedEnumBehavior: Type | undefined;
-  deprecatedEnum: boolean = false;
+  deprecatedEnum = false;
   enumDefault: string | null = null;
   enumExample: string | null = null;
-  enumValue: string = '';
+  enumValue = '';
   enumValues: string[] = [];
-  showEnumInput: boolean = false;
+  showEnumInput = false;
 
   //Array
   selectedArrayBehavior: Type | undefined;
   minArrayItems: number | null = null;
   maxArrayItems: number | null = null;
-  uniqueArrayItems: boolean = false;
-  deprecatedArray: boolean = false;
-  arrayItemsSub: any = null;
-  isNullableArray: boolean = false;
-  arrayItems: any = null;
+  uniqueArrayItems = false;
+  deprecatedArray = false;
+  arrayItemsSub: SchemaObject | false | null = null;
+  isNullableArray = false;
+  arrayItems: SchemaObject | false | null = null;
 
   //Dictionary
   selectedDictionaryBehavior: Type | undefined;
   minDictionaryProperties: number | null = null;
   maxDictionaryProperties: number | null = null;
-  deprecatedDictionary: boolean = false;
-  additionalPropertiesDisc: any = null;
+  deprecatedDictionary = false;
+  additionalPropertiesDisc: SchemaObject | null | undefined = null;
 
   minItems: number | null = null;
   maxItems: number | null = null;
-  uniqueItems: boolean = false;
+  uniqueItems = false;
 
   stringFormats: Type[] = [
     { name: 'None' },
@@ -224,8 +231,8 @@ export class SubSchemeTypeComponent implements OnInit {
   numberFormats = [{ name: 'float' }, { name: 'double' }];
 
   booleanDefaults = [{ name: 'true' }, { name: 'false' }];
-  activeTabIndex: number = 0;
-  isMultiselect: boolean = false;
+  activeTabIndex = 0;
+  isMultiselect = false;
   multiselectTypes: Type[] = [
     { name: 'object' },
     { name: 'array' },
@@ -234,33 +241,33 @@ export class SubSchemeTypeComponent implements OnInit {
     { name: 'string' },
     { name: 'boolean' },
   ];
-  selectedRef: any;
-  filteredSchemas: any[] = [];
-  searchQuery: string = '';
-  selectedMultipleTypes: any[] = [];
+  selectedRef: SchemaObject | undefined;
+  filteredSchemas: NamedSchema[] = [];
+  searchQuery = '';
+  selectedMultipleTypes: Type[] = [];
   temporaryMultiSelectMenu: MenuItem[] = [];
   minimumMultiselect: number | null = null;
   maximumMultiselect: number | null = null;
-  exclusiveMinMultiselect: boolean = false;
-  exclusiveMaxMultiselect: boolean = false;
-  deprecatedMultiselect: boolean = false;
-  stringMultiselectPattern: string = '';
+  exclusiveMinMultiselect = false;
+  exclusiveMaxMultiselect = false;
+  deprecatedMultiselect = false;
+  stringMultiselectPattern = '';
   stringMultiselectMinLength: number | null = null;
   stringMultiselectMaxLength: number | null = null;
   selectedMultiselectBehavior: Type | undefined;
   minMultiselectArrayItems: number | null = null;
   maxMultiselectArrayItems: number | null = null;
-  uniqueMultiselectArrayItems: boolean = false;
+  uniqueMultiselectArrayItems = false;
   minMultiselectProperties: number | null = null;
   maxMultiselectProperties: number | null = null;
-  allowMultiselectAdditionalProperties: boolean = false;
+  allowMultiselectAdditionalProperties = false;
   multipleOfMultiselect: number | null = null;
-  exampleMultiselect: string = '';
-  defaultMultiselect: string = '';
-  isNullableMultiselect: boolean = false;
+  exampleMultiselect = '';
+  defaultMultiselect = '';
+  isNullableMultiselect = false;
   multipleFormats: Type[] = [];
   selectedMultipleFormat: Type | undefined;
-  isMultiselectAndMoreThanOne: boolean = true;
+  isMultiselectAndMoreThanOne = true;
   multiselectMenu: MenuItem[] = [
     { label: 'Object' },
     { label: 'Array' },
@@ -270,15 +277,14 @@ export class SubSchemeTypeComponent implements OnInit {
     { label: 'Boolean' },
     { label: 'Common' },
   ];
-  activeMultiselectTabIndex: any;
+  activeMultiselectTabIndex: string | number | undefined;
 
   //TODO: Fix to work
 
   constructor(private apiDataService: ApiDataService) {}
 
   ngOnInit() {
-    if (Object.keys(this.selectedArrayItems || {}).length === 0) {
-    } else {
+    if (Object.keys(this.selectedArrayItems || {}).length !== 0) {
       const cleanString = (value: string) =>
         value
           .replace(/\{\d+\}/g, '')
@@ -294,7 +300,7 @@ export class SubSchemeTypeComponent implements OnInit {
         return value.split(' or ')[0].trim();
       };
 
-      const cleanedValue = cleanString(this.selectedArrayItems.type);
+      const cleanedValue = cleanString(this.selectedArrayItems.type as string);
       const rootType = extractRootType(cleanedValue);
 
       const originalType = { name: rootType };
@@ -321,7 +327,7 @@ export class SubSchemeTypeComponent implements OnInit {
       }
       if (this.selectedArrayItems.type === 'string') {
         this.selectedStringFormat = {
-          name: this.selectedArrayItems.format || null,
+          name: (this.selectedArrayItems.format || null) as string,
         };
         if (this.selectedArrayItems.writeOnly) {
           this.selectedStringBehavior = { name: 'WriteOnly' };
@@ -330,8 +336,8 @@ export class SubSchemeTypeComponent implements OnInit {
         } else {
           this.selectedStringBehavior = { name: 'Read/Write' };
         }
-        this.defaultString = this.selectedArrayItems.default || '';
-        this.exampleString = this.selectedArrayItems.example || '';
+        this.defaultString = (this.selectedArrayItems.default as string) || '';
+        this.exampleString = (this.selectedArrayItems.example as string) || '';
         this.stringPattern = this.selectedArrayItems.pattern || '';
         this.stringMinLength = this.selectedArrayItems.minLength || null;
         this.stringMaxLength = this.selectedArrayItems.maxLength || null;
@@ -343,7 +349,7 @@ export class SubSchemeTypeComponent implements OnInit {
         this.selectedArrayItems.type.includes('null')
       ) {
         this.selectedStringFormat = {
-          name: this.selectedArrayItems.format || null,
+          name: (this.selectedArrayItems.format || null) as string,
         };
         if (this.selectedArrayItems.writeOnly) {
           this.selectedStringBehavior = { name: 'WriteOnly' };
@@ -352,8 +358,8 @@ export class SubSchemeTypeComponent implements OnInit {
         } else {
           this.selectedStringBehavior = { name: 'Read/Write' };
         }
-        this.defaultString = this.selectedArrayItems.default || '';
-        this.exampleString = this.selectedArrayItems.example || '';
+        this.defaultString = (this.selectedArrayItems.default as string) || '';
+        this.exampleString = (this.selectedArrayItems.example as string) || '';
         this.stringPattern = this.selectedArrayItems.pattern || '';
         this.stringMinLength = this.selectedArrayItems.minLength || null;
         this.stringMaxLength = this.selectedArrayItems.maxLength || null;
@@ -363,7 +369,7 @@ export class SubSchemeTypeComponent implements OnInit {
 
       if (this.selectedArrayItems.type === 'integer') {
         this.selectedIntegerFormat = {
-          name: this.selectedArrayItems.format || null,
+          name: (this.selectedArrayItems.format || null) as string,
         };
         if (this.selectedArrayItems.writeOnly) {
           this.selectedIntegerBehavior = { name: 'WriteOnly' };
@@ -372,16 +378,14 @@ export class SubSchemeTypeComponent implements OnInit {
         } else {
           this.selectedIntegerBehavior = { name: 'Read/Write' };
         }
-        this.defaultInteger = this.selectedArrayItems.default || '';
-        this.exampleInteger = this.selectedArrayItems.example || '';
-        this.minimumInteger =
-          this.selectedArrayItems.minimum ||
+        this.defaultInteger = (this.selectedArrayItems.default as string) || '';
+        this.exampleInteger = (this.selectedArrayItems.example as string) || '';
+        this.minimumInteger = (this.selectedArrayItems.minimum ||
           this.selectedArrayItems.exclusiveMinimum ||
-          null;
-        this.maximumInteger =
-          this.selectedArrayItems.maximum ||
+          null) as number | null;
+        this.maximumInteger = (this.selectedArrayItems.maximum ||
           this.selectedArrayItems.exclusiveMaximum ||
-          null;
+          null) as number | null;
         this.multipleOfInteger = this.selectedArrayItems.multipleOf || null;
         this.exclusiveMinInteger =
           !!this.selectedArrayItems.exclusiveMinimum || false;
@@ -395,7 +399,7 @@ export class SubSchemeTypeComponent implements OnInit {
         this.selectedArrayItems.type.includes('null')
       ) {
         this.selectedIntegerFormat = {
-          name: this.selectedArrayItems.format || null,
+          name: (this.selectedArrayItems.format || null) as string,
         };
         if (this.selectedArrayItems.writeOnly) {
           this.selectedIntegerBehavior = { name: 'WriteOnly' };
@@ -404,16 +408,14 @@ export class SubSchemeTypeComponent implements OnInit {
         } else {
           this.selectedIntegerBehavior = { name: 'Read/Write' };
         }
-        this.defaultInteger = this.selectedArrayItems.default || '';
-        this.exampleInteger = this.selectedArrayItems.example || '';
-        this.minimumInteger =
-          this.selectedArrayItems.exclusiveMinimum ||
+        this.defaultInteger = (this.selectedArrayItems.default as string) || '';
+        this.exampleInteger = (this.selectedArrayItems.example as string) || '';
+        this.minimumInteger = (this.selectedArrayItems.exclusiveMinimum ||
           this.selectedArrayItems.minimum ||
-          null;
-        this.maximumInteger =
-          this.selectedArrayItems.exclusiveMaximum ||
+          null) as number | null;
+        this.maximumInteger = (this.selectedArrayItems.exclusiveMaximum ||
           this.selectedArrayItems.maximum ||
-          null;
+          null) as number | null;
         this.multipleOfInteger = this.selectedArrayItems.multipleOf || null;
         this.deprecatedInteger = this.selectedArrayItems.deprecated || false;
         this.exclusiveMinInteger =
@@ -466,7 +468,7 @@ export class SubSchemeTypeComponent implements OnInit {
   }
 
   onSelectedMultipleTypesChange(
-    selectedMultipleTypes: { name: string }[]
+    selectedMultipleTypes: { name: string }[],
   ): void {
     this.selectedMultipleTypes = [];
     this.multipleFormats = [];
@@ -485,13 +487,13 @@ export class SubSchemeTypeComponent implements OnInit {
           this.selectedMultipleTypes.some(
             (selectedType) =>
               menuItem.label &&
-              selectedType.name === menuItem.label.toLowerCase()
-          )
+              (selectedType as Type).name === menuItem.label.toLowerCase(),
+          ),
       );
 
       if (
         !this.temporaryMultiSelectMenu.some(
-          (menuItem) => menuItem.label === 'Common'
+          (menuItem) => menuItem.label === 'Common',
         )
       ) {
         this.temporaryMultiSelectMenu.push({ label: 'Common' });
@@ -499,7 +501,7 @@ export class SubSchemeTypeComponent implements OnInit {
 
       if (
         this.selectedMultipleTypes.some(
-          (selectedType) => selectedType.name === 'integer'
+          (selectedType) => (selectedType as Type).name === 'integer',
         )
       ) {
         this.multipleFormats.push(...this.intFormats);
@@ -507,7 +509,7 @@ export class SubSchemeTypeComponent implements OnInit {
 
       if (
         this.selectedMultipleTypes.some(
-          (selectedType) => selectedType.name === 'number'
+          (selectedType) => (selectedType as Type).name === 'number',
         )
       ) {
         this.multipleFormats.push(...this.numberFormats);
@@ -515,7 +517,7 @@ export class SubSchemeTypeComponent implements OnInit {
 
       if (
         this.selectedMultipleTypes.some(
-          (selectedType) => selectedType.name === 'string'
+          (selectedType) => (selectedType as Type).name === 'string',
         )
       ) {
         this.multipleFormats.push(...this.stringFormats);
@@ -533,17 +535,18 @@ export class SubSchemeTypeComponent implements OnInit {
 
   getTabIndex(label: string): number {
     const index = this.temporaryMultiSelectMenu.findIndex(
-      (tab) => tab.label === label
+      (tab) => tab.label === label,
     );
     return index === -1 ? 9999 : index;
   }
 
-  onMultipleFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onMultipleFieldBlur(field: string, event: Event | boolean): void {
+    const value =
+      ((event as Event).target as HTMLInputElement | null)?.value || event;
     this.onMultipleFieldChange(field, value);
   }
 
-  onMultipleFieldChange(field: string, value: any): void {
+  onMultipleFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const multiple = this.selectedCol;
 
@@ -566,7 +569,7 @@ export class SubSchemeTypeComponent implements OnInit {
           }
           break;
         case 'selectedMultipleFormat':
-          multiple.format = value.name || null;
+          multiple.format = (value as NamedOption).name || null;
           break;
         case 'stringMultiselectMinLength':
           multiple.minLength = value ? Number(value) : null;
@@ -575,7 +578,7 @@ export class SubSchemeTypeComponent implements OnInit {
           multiple.maxLength = value ? Number(value) : null;
           break;
         case 'stringMultiselectPattern':
-          multiple.pattern = value || '';
+          multiple.pattern = (value as string) || '';
           break;
         case 'exampleMultiselect':
           multiple.example = value || '';
@@ -605,7 +608,7 @@ export class SubSchemeTypeComponent implements OnInit {
             multiple.exclusiveMinimum = multiple.minimum;
             delete multiple.minimum;
           } else if (!!value === false && multiple.exclusiveMinimum) {
-            multiple.minimum = multiple.exclusiveMinimum;
+            multiple.minimum = multiple.exclusiveMinimum as number;
             delete multiple.exclusiveMinimum;
           }
           break;
@@ -615,7 +618,7 @@ export class SubSchemeTypeComponent implements OnInit {
             multiple.exclusiveMaximum = multiple.maximum;
             delete multiple.maximum;
           } else if (!!value === false && multiple.exclusiveMaximum) {
-            multiple.maximum = multiple.exclusiveMaximum;
+            multiple.maximum = multiple.exclusiveMaximum as number;
             delete multiple.exclusiveMaximum;
           }
           break;
@@ -632,13 +635,13 @@ export class SubSchemeTypeComponent implements OnInit {
           multiple.uniqueItems = !!value;
           break;
         case 'minMultiselectProperties':
-          multiple.minProperties = value;
+          multiple.minProperties = value as number;
           break;
         case 'maxMultiselectProperties':
-          multiple.maxProperties = value;
+          multiple.maxProperties = value as number;
           break;
         case 'allowMultiselectAdditionalProperties':
-          multiple.allowAdditionalProperties = value;
+          multiple.allowAdditionalProperties = value as boolean;
           break;
         case 'isNullableMultiselect':
           if (value) {
@@ -657,8 +660,7 @@ export class SubSchemeTypeComponent implements OnInit {
               if (multiple.type.length === 1) {
                 multiple.type = multiple.type[0];
               }
-            } else if (typeof multiple.type === 'string') {
-            } else {
+            } else if (typeof multiple.type !== 'string') {
               multiple.type = 'string';
             }
           }
@@ -711,7 +713,7 @@ export class SubSchemeTypeComponent implements OnInit {
     const selectedTypeName = this.selectedType.name;
 
     const isInCombineTypes = ['allOf', 'anyOf', 'oneOf'].includes(
-      selectedTypeName
+      selectedTypeName,
     );
 
     const isSpecialType = [
@@ -726,7 +728,7 @@ export class SubSchemeTypeComponent implements OnInit {
     ].includes(selectedTypeName);
 
     const isInReferences = this.apiSchemas.some(
-      (schema: any) => schema.name === selectedTypeName
+      (schema: NamedSchema) => schema.name === selectedTypeName,
     );
 
     if (isInCombineTypes) {
@@ -737,17 +739,17 @@ export class SubSchemeTypeComponent implements OnInit {
       this.selectedType.name = selectedTypeName;
     } else if (isInReferences) {
       const matchedSchema = this.apiSchemas.find(
-        (schema: any) => schema.name === selectedTypeName
+        (schema: NamedSchema) => schema.name === selectedTypeName,
       );
       if (matchedSchema) {
         this.selectedRefSchema = selectedTypeName;
-        this.initializeFromSchema(matchedSchema);
+        this.initializeFromSchema(matchedSchema as unknown as SchemaObject);
         this.activeItem = this.responseExamples[1];
         this.scrollToSelected();
       }
     } else {
       console.warn(
-        `${selectedTypeName} is neither in combineTypes, references, nor a special type.`
+        `${selectedTypeName} is neither in combineTypes, references, nor a special type.`,
       );
     }
   }
@@ -755,7 +757,7 @@ export class SubSchemeTypeComponent implements OnInit {
   scrollToSelected(): void {
     if (this.selectedRefSchema) {
       const selectedElement = document.getElementById(
-        `item-${this.selectedRefSchema}`
+        `item-${this.selectedRefSchema}`,
       );
       if (selectedElement) {
         selectedElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -781,32 +783,32 @@ export class SubSchemeTypeComponent implements OnInit {
     }
   }
 
-  initializeFromSchema(schema: any) {
+  initializeFromSchema(schema: SchemaObject) {
     this.minProperties = schema.minProperties || null;
     this.maxProperties = schema.maxProperties || null;
     this.allowAdditionalProperties = schema.allowAdditionalProperties || false;
     this.deprecated = schema.deprecated || false;
   }
 
-  onFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onFieldBlur(field: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value || event;
     this.onFieldChange(field, value);
   }
 
-  onFieldChange(field: string, value: any) {
+  onFieldChange(field: string, value: unknown) {
     if (this.selectedSchema) {
       switch (field) {
         case 'minProperties':
-          this.selectedSchema.minProperties = value;
+          this.selectedSchema.minProperties = value as number;
           break;
         case 'maxProperties':
-          this.selectedSchema.maxProperties = value;
+          this.selectedSchema.maxProperties = value as number;
           break;
         case 'allowAdditionalProperties':
-          this.selectedSchema.allowAdditionalProperties = value;
+          this.selectedSchema.allowAdditionalProperties = value as boolean;
           break;
         case 'deprecated':
-          this.selectedSchema.deprecated = value;
+          this.selectedSchema.deprecated = value as boolean;
           break;
         case 'isNullableObject':
           if (value) {
@@ -820,7 +822,7 @@ export class SubSchemeTypeComponent implements OnInit {
           } else {
             if (Array.isArray(this.selectedSchema.type)) {
               this.selectedSchema.type = this.selectedSchema.type.filter(
-                (t: string) => t !== 'null'
+                (t: string) => t !== 'null',
               );
               if (this.selectedSchema.type.length === 1) {
                 this.selectedSchema.type = this.selectedSchema.type[0];
@@ -843,18 +845,18 @@ export class SubSchemeTypeComponent implements OnInit {
       const query = this.searchQuery.toLowerCase();
 
       this.filteredSchemas = this.apiSchemas.filter(
-        (schema: { name: string }) => schema.name.toLowerCase().includes(query)
+        (schema: { name: string }) => schema.name.toLowerCase().includes(query),
       );
     }
 
     if (this.selectedRefSchema) {
       const selectedRefIndex = this.filteredSchemas.findIndex(
-        (schema) => schema.name === this.selectedRefSchema
+        (schema) => schema.name === this.selectedRefSchema,
       );
 
       if (selectedRefIndex === -1) {
         const selectedSchemaObject = this.apiSchemas.find(
-          (schema: { name: string }) => schema.name === this.selectedRefSchema
+          (schema: { name: string }) => schema.name === this.selectedRefSchema,
         );
         if (selectedSchemaObject) {
           this.filteredSchemas.unshift(selectedSchemaObject);
@@ -866,32 +868,32 @@ export class SubSchemeTypeComponent implements OnInit {
     }
   }
 
-  onStringFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onStringFieldBlur(field: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value || event;
     this.onStringFieldChange(field, value);
   }
 
-  onDictionaryFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onDictionaryFieldBlur(field: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value || event;
     this.onDictionaryFieldChange(field, value);
   }
 
-  onIntegerFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onIntegerFieldBlur(field: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value || event;
     this.onIntegerFieldChange(field, value);
   }
 
-  onStringFormatSelect(field: string, event: any) {
-    const value = event.target?.value || event;
-    this.onStringFieldChange(field, value.name);
+  onStringFormatSelect(field: string, event: unknown) {
+    const value = (event as FieldEvent).target?.value || event;
+    this.onStringFieldChange(field, (value as NamedOption).name);
   }
 
-  onBehaviorOptionsSelect(field: string, event: any) {
-    const value = event.target?.value || event;
-    this.onStringFieldChange(field, value.name);
+  onBehaviorOptionsSelect(field: string, event: unknown) {
+    const value = (event as FieldEvent).target?.value || event;
+    this.onStringFieldChange(field, (value as NamedOption).name);
   }
   //TODO: make good if i change fiels
-  onStringFieldChange(field: string, value: any): void {
+  onStringFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const string = this.selectedCol;
 
@@ -902,7 +904,7 @@ export class SubSchemeTypeComponent implements OnInit {
 
       switch (field) {
         case 'selectedStringFormat':
-          string.format = value.name || null;
+          string.format = (value as NamedOption).name || null;
           break;
         case 'selectedStringBehavior':
           if (value === 'WriteOnly') {
@@ -923,7 +925,7 @@ export class SubSchemeTypeComponent implements OnInit {
           string.example = value || '';
           break;
         case 'stringPattern':
-          string.pattern = value || '';
+          string.pattern = (value as string) || '';
           break;
         case 'stringMinLength':
           string.minLength = value ? Number(value) : null;
@@ -952,8 +954,7 @@ export class SubSchemeTypeComponent implements OnInit {
               if (string.type.length === 1) {
                 string.type = string.type[0];
               }
-            } else if (typeof string.type === 'string') {
-            } else {
+            } else if (typeof string.type !== 'string') {
               console.warn('Unexpected type, resetting to "string"');
               string.type = 'string';
             }
@@ -969,7 +970,7 @@ export class SubSchemeTypeComponent implements OnInit {
     }
   }
 
-  onIntegerFieldChange(field: string, value: any): void {
+  onIntegerFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const integer = this.selectedArrayItems;
 
@@ -980,13 +981,13 @@ export class SubSchemeTypeComponent implements OnInit {
 
       switch (field) {
         case 'selectedIntegerFormat':
-          integer.format = value.name || null;
+          integer.format = (value as NamedOption).name || null;
           break;
         case 'selectedIntegerBehavior':
-          if (value.name === 'WriteOnly') {
+          if ((value as NamedOption).name === 'WriteOnly') {
             integer.writeOnly = true;
             delete integer.readOnly;
-          } else if (value.name === 'ReadOnly') {
+          } else if ((value as NamedOption).name === 'ReadOnly') {
             integer.readOnly = true;
             delete integer.writeOnly;
           } else {
@@ -1022,7 +1023,7 @@ export class SubSchemeTypeComponent implements OnInit {
             integer.exclusiveMinimum = integer.minimum;
             delete integer.minimum;
           } else if (!!value === false && integer.exclusiveMinimum) {
-            integer.minimum = integer.exclusiveMinimum;
+            integer.minimum = integer.exclusiveMinimum as number;
             delete integer.exclusiveMinimum;
           }
           break;
@@ -1032,7 +1033,7 @@ export class SubSchemeTypeComponent implements OnInit {
             integer.exclusiveMaximum = integer.maximum;
             delete integer.maximum;
           } else if (!!value === false && integer.exclusiveMaximum) {
-            integer.maximum = integer.exclusiveMaximum;
+            integer.maximum = integer.exclusiveMaximum as number;
             delete integer.exclusiveMaximum;
           }
           break;
@@ -1058,8 +1059,7 @@ export class SubSchemeTypeComponent implements OnInit {
               if (integer.type.length === 1) {
                 integer.type = integer.type[0];
               }
-            } else if (typeof integer.type === 'string') {
-            } else {
+            } else if (typeof integer.type !== 'string') {
               console.warn('Unexpected type, resetting to "string"');
               integer.type = 'string';
             }
@@ -1075,7 +1075,7 @@ export class SubSchemeTypeComponent implements OnInit {
     }
   }
 
-  onBooleanFieldChange(field: string, value: any): void {
+  onBooleanFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const boolean = this.selectedCol;
 
@@ -1086,10 +1086,10 @@ export class SubSchemeTypeComponent implements OnInit {
 
       switch (field) {
         case 'selectedBooleanBehavior':
-          if (value.name === 'WriteOnly') {
+          if ((value as NamedOption).name === 'WriteOnly') {
             boolean.writeOnly = true;
             delete boolean.readOnly;
-          } else if (value.name === 'ReadOnly') {
+          } else if ((value as NamedOption).name === 'ReadOnly') {
             boolean.readOnly = true;
             delete boolean.writeOnly;
           } else {
@@ -1098,17 +1098,20 @@ export class SubSchemeTypeComponent implements OnInit {
           }
           break;
         case 'defaultBoolean':
-          if (typeof value.name === 'string') {
-            if (value.name.toLowerCase() === 'true') {
+          if (typeof (value as NamedOption).name === 'string') {
+            if ((value as NamedOption).name.toLowerCase() === 'true') {
               boolean.default = true;
-            } else if (value.name.toLowerCase() === 'false') {
+            } else if ((value as NamedOption).name.toLowerCase() === 'false') {
               boolean.default = false;
             } else {
-              console.warn('Unexpected value for defaultBoolean:', value.name);
+              console.warn(
+                'Unexpected value for defaultBoolean:',
+                (value as NamedOption).name,
+              );
               boolean.default = null;
             }
           } else {
-            boolean.default = !!value.name;
+            boolean.default = !!(value as NamedOption).name;
           }
           break;
         case 'isNullableBoolean':
@@ -1129,8 +1132,7 @@ export class SubSchemeTypeComponent implements OnInit {
               if (boolean.type.length === 1) {
                 boolean.type = boolean.type[0];
               }
-            } else if (typeof boolean.type === 'string') {
-            } else {
+            } else if (typeof boolean.type !== 'string') {
               console.warn('Unexpected type, resetting to "string"');
               boolean.type = 'string';
             }
@@ -1149,7 +1151,7 @@ export class SubSchemeTypeComponent implements OnInit {
     }
   }
 
-  onEnumFieldChange(field: string, value: any): void {
+  onEnumFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const enumValue = this.selectedCol;
 
@@ -1160,10 +1162,10 @@ export class SubSchemeTypeComponent implements OnInit {
 
       switch (field) {
         case 'selectedEnumBehavior':
-          if (value.name === 'WriteOnly') {
+          if ((value as NamedOption).name === 'WriteOnly') {
             enumValue.writeOnly = true;
             delete enumValue.readOnly;
-          } else if (value.name === 'ReadOnly') {
+          } else if ((value as NamedOption).name === 'ReadOnly') {
             enumValue.readOnly = true;
             delete enumValue.writeOnly;
           } else {
@@ -1198,12 +1200,12 @@ export class SubSchemeTypeComponent implements OnInit {
     }
   }
 
-  onNumberFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onNumberFieldBlur(field: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value || event;
     this.onNumberFieldChange(field, value);
   }
 
-  onNumberFieldChange(field: string, value: any): void {
+  onNumberFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const number = this.selectedCol;
 
@@ -1214,13 +1216,13 @@ export class SubSchemeTypeComponent implements OnInit {
 
       switch (field) {
         case 'selectedNumberFormat':
-          number.format = value.name || null;
+          number.format = (value as NamedOption).name || null;
           break;
         case 'selectedNumberBehavior':
-          if (value.name === 'WriteOnly') {
+          if ((value as NamedOption).name === 'WriteOnly') {
             number.writeOnly = true;
             delete number.readOnly;
-          } else if (value.name === 'ReadOnly') {
+          } else if ((value as NamedOption).name === 'ReadOnly') {
             number.readOnly = true;
             delete number.writeOnly;
           } else {
@@ -1256,7 +1258,7 @@ export class SubSchemeTypeComponent implements OnInit {
             number.exclusiveMinimum = number.minimum;
             delete number.minimum;
           } else if (!!value === false && number.exclusiveMinimum) {
-            number.minimum = number.exclusiveMinimum;
+            number.minimum = number.exclusiveMinimum as number;
             delete number.exclusiveMinimum;
           }
           break;
@@ -1266,7 +1268,7 @@ export class SubSchemeTypeComponent implements OnInit {
             number.exclusiveMaximum = number.maximum;
             delete number.maximum;
           } else if (!!value === false && number.exclusiveMaximum) {
-            number.maximum = number.exclusiveMaximum;
+            number.maximum = number.exclusiveMaximum as number;
             delete number.exclusiveMaximum;
           }
           break;
@@ -1292,8 +1294,7 @@ export class SubSchemeTypeComponent implements OnInit {
               if (number.type.length === 1) {
                 number.type = number.type[0];
               }
-            } else if (typeof number.type === 'string') {
-            } else {
+            } else if (typeof number.type !== 'string') {
               console.warn('Unexpected type, resetting to "string"');
               number.type = 'string';
             }
@@ -1309,7 +1310,7 @@ export class SubSchemeTypeComponent implements OnInit {
     }
   }
 
-  onDictionaryFieldChange(field: string, value: any): void {
+  onDictionaryFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const disc = this.selectedCol;
 
@@ -1320,10 +1321,10 @@ export class SubSchemeTypeComponent implements OnInit {
 
       switch (field) {
         case 'selectedDictionaryBehavior':
-          if (value.name === 'WriteOnly') {
+          if ((value as NamedOption).name === 'WriteOnly') {
             disc.writeOnly = true;
             delete disc.readOnly;
-          } else if (value.name === 'ReadOnly') {
+          } else if ((value as NamedOption).name === 'ReadOnly') {
             disc.readOnly = true;
             delete disc.writeOnly;
           } else {
@@ -1357,12 +1358,12 @@ export class SubSchemeTypeComponent implements OnInit {
     }
   }
 
-  onArrayFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onArrayFieldBlur(field: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value || event;
     this.onArrayFieldChange(field, value);
   }
 
-  onArrayFieldChange(field: string, value: any): void {
+  onArrayFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const array = this.selectedCol;
 
@@ -1373,10 +1374,10 @@ export class SubSchemeTypeComponent implements OnInit {
 
       switch (field) {
         case 'selectedArrayBehavior':
-          if (value.name === 'WriteOnly') {
+          if ((value as NamedOption).name === 'WriteOnly') {
             array.writeOnly = true;
             delete array.readOnly;
-          } else if (value.name === 'ReadOnly') {
+          } else if ((value as NamedOption).name === 'ReadOnly') {
             array.readOnly = true;
             delete array.writeOnly;
           } else {
@@ -1406,12 +1407,12 @@ export class SubSchemeTypeComponent implements OnInit {
   }
 
   updateSwaggerSpec(): void {
-    let swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
 
-    swaggerSpec.components.schemas[this.selectedSchemaName] =
+    swaggerSpec!.components!.schemas![this.selectedSchemaName] =
       this.selectedSchema;
 
-    this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
+    this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec!);
   }
 
   onOverlayHide(): void {
@@ -1424,52 +1425,52 @@ export class SubSchemeTypeComponent implements OnInit {
     this.updateRowData(this.selectedType);
   }
 
-  onSchemeSelect(scheme: any) {
+  onSchemeSelect(scheme: NamedSchema) {
     this.selectedRefSchema = scheme.name;
     this.scrollToSelected();
   }
 
-  onCombineTypeChange() {}
-
-  updateRowData(selectedType: any): void {
+  updateRowData(selectedType: Type | string[] | undefined): void {
     this.resetFieldsForNewType(this.selectedCol, this.rowData);
 
     if (this.selectedCol?.type === 'array') {
       if (this.selectedCol.items) {
         if (Array.isArray(this.selectedCol.items)) {
           this.selectedCol.items.forEach(
-            (item: any) => (item.type = selectedType.name)
+            (item: SchemaObject) => (item.type = (selectedType as Type).name),
           );
         } else if (typeof this.selectedCol.items === 'object') {
-          this.selectedCol.items.type = selectedType.name;
+          this.selectedCol.items.type = (selectedType as Type).name;
         }
       } else {
         this.selectedCol.items = {
-          type: selectedType.name,
+          type: (selectedType as Type).name,
         };
-        if (selectedType.name === 'array') {
+        if ((selectedType as Type).name === 'array') {
           this.selectedCol.items.items = {};
-        } else if (selectedType.name === 'object') {
+        } else if ((selectedType as Type).name === 'object') {
           this.selectedCol.items.properties = {};
-        } else if (selectedType.name === 'dictionary') {
+        } else if ((selectedType as Type).name === 'dictionary') {
           this.selectedCol.items.additionalProperties = {};
         }
       }
     } else if (this.selectedCol?.type === 'dictionary') {
       if (this.selectedCol.additionalProperties) {
         if (typeof this.selectedCol.additionalProperties === 'object') {
-          this.selectedCol.additionalProperties.type = selectedType.name;
+          this.selectedCol.additionalProperties.type = (
+            selectedType as Type
+          ).name;
         }
       } else {
         this.selectedCol.additionalProperties = {
-          type: selectedType.name,
+          type: (selectedType as Type).name,
         };
       }
     } else {
       console.log(
-        `Type '${this.selectedCol?.type}' is neither array nor dictionary, updating type directly.`
+        `Type '${this.selectedCol?.type}' is neither array nor dictionary, updating type directly.`,
       );
-      this.selectedCol.type = selectedType.name;
+      this.selectedCol.type = (selectedType as Type).name;
     }
   }
 
@@ -1487,7 +1488,7 @@ export class SubSchemeTypeComponent implements OnInit {
     this.onEnumFieldChange('enumDefault', this.enumDefault || null);
   }
 
-  resetFieldsForNewType(selectedCol: any, rowData: any) {
+  resetFieldsForNewType(selectedCol: SchemaObject, rowData: SchemaRow) {
     this.minProperties = null;
     this.maxProperties = null;
     this.allowAdditionalProperties = false;
@@ -1560,13 +1561,15 @@ export class SubSchemeTypeComponent implements OnInit {
     this.uniqueItems = false;
     this.selectedCol.format = undefined;
 
-    ['properties', 'additionalProperties', 'items'].forEach((key) => {
-      if (selectedCol && selectedCol[key]) {
-        delete selectedCol[key];
-      } else {
-        rowData.showAddButton = false;
-      }
-    });
+    (['properties', 'additionalProperties', 'items'] as const).forEach(
+      (key) => {
+        if (selectedCol && selectedCol[key]) {
+          delete selectedCol[key];
+        } else {
+          rowData.showAddButton = false;
+        }
+      },
+    );
 
     //TODO: Only showAddButton when its object or item or dictionary has object
     if (selectedCol?.type === 'object') {

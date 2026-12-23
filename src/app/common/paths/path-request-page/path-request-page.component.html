@@ -19,8 +19,13 @@
     <p-divider />
     <div class="body-section">
       <div class="body-header mb-4">
-        <i class="pi pi-objects-column" style="color: var(--p-primary-color)"></i>
-        <strong style="color: var(--p-primary-color)">{{ "PATHS.LABELS.BODY" | translate }} </strong>
+        <i
+          class="pi pi-objects-column"
+          style="color: var(--p-primary-color)"
+        ></i>
+        <strong style="color: var(--p-primary-color)"
+          >{{ "PATHS.LABELS.BODY" | translate }}
+        </strong>
 
         <p-menu #menu [model]="filteredMenuItems" [popup]="true">
           <ng-template pTemplate="start">
@@ -98,7 +103,7 @@
         </div>
         <app-schema-tabs
           *ngIf="requestBodyContentAsArray.length > 0"
-          [selectedSchema]="selectedSchema"
+          [selectedSchema]="selectedSchema!"
           [selectedSchemaName]="selectedContentType"
           [nameOfId]="nameOfId"
           [apiDataService]="getApiDataService"

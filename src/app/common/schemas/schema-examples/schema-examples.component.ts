@@ -13,6 +13,7 @@ import { TabsModule } from 'primeng/tabs';
 import { ListboxModule } from 'primeng/listbox';
 import { TooltipModule } from 'primeng/tooltip';
 import { FloatLabelModule } from 'primeng/floatlabel';
+import { SchemaObject } from '../../../models/swagger.types';
 
 @Component({
   selector: 'app-schema-examples',
@@ -29,34 +30,33 @@ import { FloatLabelModule } from 'primeng/floatlabel';
     ListboxModule,
     FormsModule,
     TooltipModule,
-    FloatLabelModule
+    FloatLabelModule,
   ],
   templateUrl: './schema-examples.component.html',
   styleUrls: ['./schema-examples.component.css'],
   providers: [MessageService],
 })
 export class SchemaExamplesComponent implements OnInit {
-  @Input() selectedSchema: any;
+  @Input() selectedSchema!: SchemaObject;
   @Output() exampleChanged = new EventEmitter<string>();
 
   responseExamples: { label: string; index: number }[] = [];
   activeItem: { label: string; index: number } | null = null;
   examplesControl = new FormControl('');
-  currentIndex: number = 0;
-  selectedExample: any = null;
-  selectedExamples: any[] = [];
-
+  currentIndex = 0;
+  selectedExample: unknown = null;
+  selectedExamples: unknown[] = [];
 
   constructor(
     private clipboard: Clipboard,
-    private toastMessageService: MessageService
+    private toastMessageService: MessageService,
   ) {}
 
   ngOnInit(): void {
     this.initializeExamples();
   }
 
-  generateExampleFromSchema(schema: any): any {
+  generateExampleFromSchema(schema: SchemaObject): unknown {
     if (!schema || typeof schema !== 'object') return null;
 
     switch (schema.type) {
@@ -79,18 +79,19 @@ export class SchemaExamplesComponent implements OnInit {
           return [this.generateExampleFromSchema(schema.items)];
         }
         return [];
-      case 'object':
-        const exampleObject: { [key: string]: any } = {};
+      case 'object': {
+        const exampleObject: Record<string, unknown> = {};
         if (schema.properties) {
           for (const key in schema.properties) {
-            if (schema.properties.hasOwnProperty(key)) {
+            if (Object.prototype.hasOwnProperty.call(schema.properties, key)) {
               exampleObject[key] = this.generateExampleFromSchema(
-                schema.properties[key]
+                schema.properties[key],
               );
             }
           }
         }
         return exampleObject;
+      }
       case 'null':
         return null;
       default:
@@ -104,16 +105,16 @@ export class SchemaExamplesComponent implements OnInit {
       this.selectedSchema.examples.length === 0
     ) {
       const defaultExample = this.generateExampleFromSchema(
-        this.selectedSchema
+        this.selectedSchema,
       );
       this.selectedSchema.examples = [defaultExample];
     }
 
     this.responseExamples = this.selectedSchema.examples.map(
-      (_example: any, index: number) => ({
+      (_example: unknown, index: number) => ({
         label: `Example ${index + 1}`,
         index: index,
-      })
+      }),
     );
 
     this.activeItem = this.responseExamples[0];
@@ -136,7 +137,7 @@ export class SchemaExamplesComponent implements OnInit {
   }
 
   setExampleValue(index: number): void {
-    const exampleData = this.selectedSchema.examples[index];
+    const exampleData = this.selectedSchema.examples![index];
     if (exampleData) {
       const exampleJSON = JSON.stringify(exampleData, null, 2);
       this.examplesControl.setValue(exampleJSON);
@@ -144,20 +145,24 @@ export class SchemaExamplesComponent implements OnInit {
     }
   }
 
-  saveCurrentExample(event?: any): void {
+  saveCurrentExample(event?: Event & { value?: string }): void {
     try {
-      let newValue: any;
+      let newValue: string | null;
 
-      if (event && event.target && event.target.value !== undefined) {
-        newValue = event.target.value;
+      if (
+        event &&
+        event.target &&
+        (event.target as HTMLTextAreaElement).value !== undefined
+      ) {
+        newValue = (event.target as HTMLTextAreaElement).value;
       } else if (event && event.value !== undefined) {
         newValue = event.value;
       } else {
-        newValue = this.examplesControl.value; 
+        newValue = this.examplesControl.value;
       }
 
       const updatedExample = JSON.parse(newValue || '{}');
-      this.selectedSchema.examples[this.currentIndex] = updatedExample;
+      this.selectedSchema.examples![this.currentIndex] = updatedExample;
     } catch (error) {
       console.error('Invalid JSON format:', error);
     }
@@ -165,7 +170,7 @@ export class SchemaExamplesComponent implements OnInit {
 
   generateAndAddExample(): void {
     const newExample = this.generateExampleFromSchema(this.selectedSchema);
-    this.selectedSchema.examples.push(newExample);
+    this.selectedSchema.examples!.push(newExample);
 
     this.initializeExamples();
 
@@ -187,10 +192,10 @@ export class SchemaExamplesComponent implements OnInit {
   }
 
   deleteExample(): void {
-    if (this.selectedSchema.examples.length > 0) {
-      this.selectedSchema.examples.splice(this.currentIndex, 1);
+    if (this.selectedSchema.examples!.length > 0) {
+      this.selectedSchema.examples!.splice(this.currentIndex, 1);
 
-      if (this.selectedSchema.examples.length === 0) {
+      if (this.selectedSchema.examples!.length === 0) {
         this.responseExamples = [];
         this.examplesControl.setValue('');
         this.activeItem = null;
@@ -199,7 +204,7 @@ export class SchemaExamplesComponent implements OnInit {
         this.initializeExamples();
         this.currentIndex = Math.min(
           this.currentIndex,
-          this.selectedSchema.examples.length - 1
+          this.selectedSchema.examples!.length - 1,
         );
         this.activeItem = this.responseExamples[this.currentIndex];
         this.setExampleValue(this.currentIndex);

@@ -29,6 +29,12 @@ import { TextareaModule } from 'primeng/textarea';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import {
+  ExtendedSwaggerSpec,
+  MediaTypeObject,
+  ContentEntry,
+  SchemaObject,
+} from '../../../models/swagger.types';
 
 @Component({
   selector: 'app-path-request-page',
@@ -60,23 +66,23 @@ export class PathRequestPageComponent implements OnInit {
   @Input() methodDetails!: FormGroup;
   @Input() apiPath!: string;
   @Input() method!: string;
-  @Input() swaggerSpec!: any;
+  @Input() swaggerSpec!: ExtendedSwaggerSpec;
 
   requestBodyValue!: string;
   menuItems: MenuItem[] = [];
   filteredMenuItems: MenuItem[] = [];
-  activeTab: string = 'schema';
-  selectedSchema: any;
-  filterText: string = '';
-  description: string = '';
-  requestBodyContent: { [key: string]: any } = {};
-  selectedContentType: string = '';
-  requestBodyContentAsArray: any[] = [];
-  nameOfId: string = 'myappika';
-  menuItemsMap: { [key: string]: MenuItem[] } = {};
-  private debounceTimer: any;
+  activeTab = 'schema';
+  selectedSchema: SchemaObject | null | undefined;
+  filterText = '';
+  description = '';
+  requestBodyContent: Record<string, MediaTypeObject> = {};
+  selectedContentType = '';
+  requestBodyContentAsArray: ContentEntry[] = [];
+  nameOfId = 'myappika';
+  menuItemsMap: Record<string, MenuItem[]> = {};
+  private debounceTimer: ReturnType<typeof setTimeout> | undefined;
   requestBodyContentKeys: string[] = [];
-  updateableSwaggerSpec: any;
+  updateableSwaggerSpec: ExtendedSwaggerSpec | undefined;
 
   @ViewChild('buttonContainer', { static: true }) buttonContainer!: ElementRef;
   @ViewChildren('buttonRef') buttonRefs!: QueryList<ElementRef>;
@@ -85,8 +91,6 @@ export class PathRequestPageComponent implements OnInit {
   private apiDataService = inject(ApiDataService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
-
-  constructor() {}
 
   ngOnInit(): void {
     this.initializeRequestPage();
@@ -230,7 +234,7 @@ export class PathRequestPageComponent implements OnInit {
       this.filteredMenuItems = [...this.menuItems];
     } else {
       this.filteredMenuItems = this.menuItems.filter((item) =>
-        item.label?.toLowerCase().includes(this.filterText.toLowerCase())
+        item.label?.toLowerCase().includes(this.filterText.toLowerCase()),
       );
     }
   }
@@ -280,7 +284,7 @@ export class PathRequestPageComponent implements OnInit {
   initializeRequestBody(): void {
     if (!this.methodDetails || !this.methodDetails.get('requestBody')) {
       console.warn(
-        '⚠️ Warning: methodDetails or requestBody control is not defined. Skipping request body initialization.'
+        '⚠️ Warning: methodDetails or requestBody control is not defined. Skipping request body initialization.',
       );
       return;
     }
@@ -309,7 +313,7 @@ export class PathRequestPageComponent implements OnInit {
         this.requestBodyContent = Object.assign({}, requestBody.content) || {};
 
         this.requestBodyContentAsArray = Object.entries(
-          this.requestBodyContent
+          this.requestBodyContent,
         ).map(([key, value]) => ({
           contentType: key,
           schema: value?.schema || null,
@@ -327,7 +331,7 @@ export class PathRequestPageComponent implements OnInit {
         this.initializeFilteredMenuItems();
       } else {
         console.warn(
-          'Warning: requestBody is empty or invalid. Resetting content.'
+          'Warning: requestBody is empty or invalid. Resetting content.',
         );
         this.description = '';
         this.requestBodyContent = {};
@@ -347,24 +351,24 @@ export class PathRequestPageComponent implements OnInit {
     this.confirmationService.confirm({
       message: this.translate.instant(
         'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.MESSAGE',
-        { contentType }
+        { contentType },
       ),
       header: this.translate.instant(
-        'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.HEADER'
+        'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.HEADER',
       ),
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: this.translate.instant(
-        'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.ACCEPT'
+        'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.ACCEPT',
       ),
       rejectLabel: this.translate.instant(
-        'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.REJECT'
+        'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.REJECT',
       ),
       accept: () => {
         const wasSelected = this.selectedContentType === contentType;
 
         delete this.requestBodyContent[contentType];
         this.requestBodyContentAsArray = this.requestBodyContentAsArray.filter(
-          (item) => item.contentType !== contentType
+          (item) => item.contentType !== contentType,
         );
 
         this.initializeFilteredMenuItems();
@@ -386,11 +390,11 @@ export class PathRequestPageComponent implements OnInit {
         this.messageService.add({
           severity: 'success',
           summary: this.translate.instant(
-            'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.SUCCESS_SUMMARY'
+            'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.SUCCESS_SUMMARY',
           ),
           detail: this.translate.instant(
             'SIDEBAR.PATHS.CONFIRM_DELETE_CONTENT_TYPE.SUCCESS_DETAIL',
-            { contentType }
+            { contentType },
           ),
           life: 3000,
         });
@@ -470,47 +474,47 @@ export class PathRequestPageComponent implements OnInit {
 
     if (!swaggerSpec.paths[this.apiPath][this.method].requestBody) {
       console.warn(
-        `Request body for method '${this.method}' is missing. Creating it.`
+        `Request body for method '${this.method}' is missing. Creating it.`,
       );
       swaggerSpec.paths[this.apiPath][this.method].requestBody = {
         content: {},
       };
     }
 
-    if (!swaggerSpec.paths[this.apiPath][this.method].requestBody.content) {
+    if (!swaggerSpec.paths[this.apiPath][this.method].requestBody!.content) {
       console.warn(`Request body content is missing. Creating it.`);
-      swaggerSpec.paths[this.apiPath][this.method].requestBody.content = {};
+      swaggerSpec.paths[this.apiPath][this.method].requestBody!.content = {};
     }
 
     if (
-      !swaggerSpec.paths[this.apiPath][this.method].requestBody.content[
+      !swaggerSpec.paths[this.apiPath][this.method].requestBody!.content![
         this.selectedContentType
       ]
     ) {
       console.warn(
-        `Content type '${this.selectedContentType}' is missing. Creating it.`
+        `Content type '${this.selectedContentType}' is missing. Creating it.`,
       );
-      swaggerSpec.paths[this.apiPath][this.method].requestBody.content[
+      swaggerSpec.paths[this.apiPath][this.method].requestBody!.content![
         this.selectedContentType
       ] = { schema: {} };
     }
 
-    swaggerSpec.paths[this.apiPath][this.method].requestBody.description =
+    swaggerSpec.paths[this.apiPath][this.method].requestBody!.description =
       this.selectedSchema.description;
 
-    swaggerSpec.paths[this.apiPath][this.method].requestBody.content =
+    swaggerSpec.paths[this.apiPath][this.method].requestBody!.content =
       this.requestBodyContent;
 
     this.apiDataService.updateSwaggerSpec(swaggerSpec);
     this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
   }
 
-  onSchemaUpdated(updatedSchema: any): void {
+  onSchemaUpdated(updatedSchema: SchemaObject): void {
     this.selectedSchema = updatedSchema;
 
-    let swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
 
-    swaggerSpec.paths[this.apiPath][this.method].requestBody.content[
+    swaggerSpec.paths[this.apiPath][this.method].requestBody!.content![
       this.selectedContentType
     ].schema = this.selectedSchema;
 
@@ -533,15 +537,17 @@ export class PathRequestPageComponent implements OnInit {
     }, delay);
   }
 
-  findDescription(obj: any): string {
+  findDescription(obj: Record<string, unknown>): string {
     if (!obj || typeof obj !== 'object') return '';
 
     for (const key in obj) {
-      if (obj.hasOwnProperty(key)) {
+      if (Object.prototype.hasOwnProperty.call(obj, key)) {
         if (key === 'description' && typeof obj[key] === 'string') {
           return obj[key];
         } else if (typeof obj[key] === 'object') {
-          const desc = this.findDescription(obj[key]);
+          const desc = this.findDescription(
+            obj[key] as Record<string, unknown>,
+          );
           if (desc) return desc;
         }
       }

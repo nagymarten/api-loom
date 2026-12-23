@@ -253,7 +253,7 @@
                   [apiSchemas]="apiSchemas"
                   [selectedSchema]="selectedSchema"
                   [selectedSchemaName]="selectedSchemaName"
-                  [selectedArrayItems]="arrayItems"
+                  [selectedArrayItems]="$any(arrayItems)"
                 ></app-sub-scheme-type>
               </ng-container>
 
@@ -908,11 +908,11 @@
               <ng-container *ngIf="selectedType?.name === 'enum'">
                 <div class="flex flex-col gap-6">
                   <div class="flex flex-col gap-2">
-                    <label
+                    <span
                       class="font-semibold text-sm text-gray-700 dark:text-gray-200"
                     >
                       {{ "SCHEME_OVERLAY.ENUM" | translate }}
-                    </label>
+                    </span>
 
                     <div
                       *ngFor="
@@ -1116,7 +1116,7 @@
                   [apiSchemas]="apiSchemas"
                   [selectedSchema]="selectedSchema"
                   [selectedSchemaName]="selectedSchemaName"
-                  [selectedArrayItems]="additionalPropertiesDisc"
+                  [selectedArrayItems]="$any(additionalPropertiesDisc)"
                 >
                 </app-sub-scheme-type>
               </ng-container>
@@ -1124,7 +1124,7 @@
               <ng-container
                 *ngIf="isMultiselect && isMultiselectAndMoreThanOne"
               >
-                <p-tabs [(value)]="activeMultiselectTabIndex">
+                <p-tabs [(value)]="activeMultiselectTabIndex!">
                   <p-tablist>
                     <p-tab
                       *ngFor="
@@ -1795,12 +1795,12 @@
                   label="{{ item.name }}"
                   (click)="onSchemeSelect(item)"
                   [ngClass]="{
-                    'selected-button': item.name === selectedRefSchema
+                    'selected-button': item.name === selectedRefSchema,
                   }"
                   [style]="{
                     'background-color':
                       item.name === selectedRefSchema ? '#d4edda' : '',
-                    color: item.name === selectedRefSchema ? '#155724' : ''
+                    color: item.name === selectedRefSchema ? '#155724' : '',
                   }"
                 ></p-button>
                 <i

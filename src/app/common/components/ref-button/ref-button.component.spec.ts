@@ -8,13 +8,15 @@ describe('RefButtonComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [RefButtonComponent]
-    })
-    .compileComponents();
+      imports: [RefButtonComponent],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(RefButtonComponent);
     component = fixture.componentInstance;
-    fixture.componentRef.setInput('rowData', { showReferenceButton: true, type: 'Pet' });
+    fixture.componentRef.setInput('rowData', {
+      showReferenceButton: true,
+      type: 'Pet',
+    });
     fixture.componentRef.setInput('col', { field: 'name' });
     fixture.detectChanges();
   });
@@ -25,7 +27,7 @@ describe('RefButtonComponent', () => {
 
   it('should emit the referenced type on click', () => {
     const emitted: string[] = [];
-    component.onGoRefSchemeClick.subscribe((type) => emitted.push(type));
+    component.goRefSchemeClick.subscribe((type) => emitted.push(type));
 
     fixture.nativeElement.querySelector('button').click();
 

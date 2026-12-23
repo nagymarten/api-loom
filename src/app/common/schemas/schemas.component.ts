@@ -16,7 +16,12 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { ExtendedSwaggerSpec } from '../../models/swagger.types';
+import {
+  ExtendedSwaggerSpec,
+  SchemaObject,
+  SchemaRow,
+  NamedSchema,
+} from '../../models/swagger.types';
 import { MatIconModule } from '@angular/material/icon';
 import { TreeTableModule } from 'primeng/treetable';
 import { MenuItem, MessageService, TreeNode } from 'primeng/api';
@@ -70,7 +75,7 @@ interface Column {
   styleUrls: ['./schemas.component.css'],
   providers: [MessageService],
 })
-export class SchemasComponent implements OnInit {
+export class SchemasComponent implements OnInit, OnDestroy {
   @ViewChild(SchemeTypeOverlayPanelComponent)
   childComponent!: SchemeTypeOverlayPanelComponent;
 
@@ -94,28 +99,28 @@ export class SchemasComponent implements OnInit {
     'integer',
     'null',
   ];
-  schemas: string = '';
-  schema: string = '';
-  apiSchemas: any[] = [];
+  schemas = '';
+  schema = '';
+  apiSchemas: NamedSchema[] = [];
   swaggerSubscription!: Subscription;
-  selectedSchema: any;
-  selectedSchemaName: string = '';
-  activeTab: string = 'schema';
+  selectedSchema: SchemaObject | undefined;
+  selectedSchemaName = '';
+  activeTab = 'schema';
   descriptionProperty: string | null = null;
   cols!: Column[];
   jsonTree: TreeNode[] = [];
   responseExamples: MenuItem[] = [];
   activeItem!: MenuItem;
-  selectedRowData: any;
-  selectedCol: any;
-  nameOfId: string = 'myappika';
-  examplesSubscheema: any;
-  rowData: any;
-  selectedSchemaTitle: string = '';
-  isEditingTitle: boolean = false;
-  selectedSchemaDescription: string = '';
-  isEditingDescription: boolean = false;
-  checked: boolean = false;
+  selectedRowData: SchemaRow | undefined;
+  selectedCol: SchemaObject | undefined;
+  nameOfId = 'myappika';
+  examplesSubscheema: SchemaObject | undefined;
+  rowData: SchemaRow | undefined;
+  selectedSchemaTitle = '';
+  isEditingTitle = false;
+  selectedSchemaDescription = '';
+  isEditingDescription = false;
+  checked = false;
   specsVersion: '2.0' | '3.0' | '3.1.0' | '3.0.0' = '2.0';
 
   private messageService = inject(MessageService);
@@ -124,7 +129,7 @@ export class SchemasComponent implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
-    private apiDataService: ApiDataService
+    private apiDataService: ApiDataService,
   ) {}
 
   ngOnInit(): void {
@@ -139,9 +144,12 @@ export class SchemasComponent implements OnInit {
       this.selectedSchemaDescription = this.selectedSchema.description || '';
     }
   }
-  onSchemaTitelBlur(event: any): void {
-    this.onSchemaPathNameUpdated(event.target.value);
-    this.router.navigate(['/schemas', event.target.value]);
+  onSchemaTitelBlur(event: Event): void {
+    this.onSchemaPathNameUpdated((event.target as HTMLInputElement).value);
+    this.router.navigate([
+      '/schemas',
+      (event.target as HTMLInputElement).value,
+    ]);
 
     this.messageService.add({
       severity: 'success',
@@ -150,9 +158,9 @@ export class SchemasComponent implements OnInit {
     });
   }
 
-  onSchemaDescriptionBlur(event: any): void {
-    this.selectedSchema.description = event.target.value;
-    this.onSchemaUpdated(this.selectedSchema);
+  onSchemaDescriptionBlur(event: Event): void {
+    this.selectedSchema!.description = (event.target as HTMLInputElement).value;
+    this.onSchemaUpdated(this.selectedSchema!);
     this.fetchModelDetails();
 
     this.messageService.add({
@@ -170,7 +178,7 @@ export class SchemasComponent implements OnInit {
     return this.apiDataService;
   }
 
-  getSchemaName(schema: any): string {
+  getSchemaName(schema: SchemaObject): string {
     if (Array.isArray(schema?.type)) {
       const nonNullTypes = schema.type.filter((t: string) => t !== 'null');
       const formattedType =
@@ -182,20 +190,20 @@ export class SchemasComponent implements OnInit {
     return schema?.allOf
       ? this.formatTypeWithCount('allOf', Object.keys(schema.allOf).length)
       : schema?.oneOf
-      ? this.formatTypeWithCount('oneOf', Object.keys(schema.oneOf).length)
-      : schema?.anyOf
-      ? this.formatTypeWithCount('anyOf', Object.keys(schema.anyOf).length)
-      : schema?.properties
-      ? this.formatTypeWithCount(
-          'object',
-          Object.keys(schema.properties).length
-        )
-      : schema?.enum
-      ? this.formatTypeWithCount('enum', schema.enum.length)
-      : schema?.type || 'unknown';
+        ? this.formatTypeWithCount('oneOf', Object.keys(schema.oneOf).length)
+        : schema?.anyOf
+          ? this.formatTypeWithCount('anyOf', Object.keys(schema.anyOf).length)
+          : schema?.properties
+            ? this.formatTypeWithCount(
+                'object',
+                Object.keys(schema.properties).length,
+              )
+            : schema?.enum
+              ? this.formatTypeWithCount('enum', schema.enum.length)
+              : schema?.type || 'unknown';
   }
 
-  formatType = (type: any): string => {
+  formatType = (type: string | string[]): string => {
     if (Array.isArray(type)) {
       return type.join(' | ');
     } else {
@@ -203,13 +211,13 @@ export class SchemasComponent implements OnInit {
     }
   };
 
-  tabIndexMap: { [key: string]: number } = {
+  tabIndexMap: Record<string, number> = {
     schema: 0,
     examples: 1,
     extensions: 2,
   };
 
-  shouldShowAddButton(schema: any): boolean {
+  shouldShowAddButton(schema: SchemaObject): boolean {
     if (!schema) {
       return false;
     }
@@ -238,7 +246,7 @@ export class SchemasComponent implements OnInit {
       'array',
       'dictionary',
     ];
-    if (excludedTypes.includes(schema.type)) {
+    if (excludedTypes.includes(schema.type as string)) {
       return false;
     }
 
@@ -261,17 +269,17 @@ export class SchemasComponent implements OnInit {
     return value.trim();
   }
 
-  onSchemaUpdated(updatedSchema: any): void {
+  onSchemaUpdated(updatedSchema: SchemaObject): void {
     console.log('Schema updated in child:', updatedSchema);
 
     this.selectedSchema = updatedSchema;
 
-    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
 
     if (!swaggerSpec.openapi) {
-      this.specsVersion = swaggerSpec.swagger;
+      this.specsVersion = swaggerSpec.swagger as typeof this.specsVersion;
     } else {
-      this.specsVersion = swaggerSpec.openapi;
+      this.specsVersion = swaggerSpec.openapi as typeof this.specsVersion;
     }
 
     if (this.specsVersion === '2.0') {
@@ -302,7 +310,7 @@ export class SchemasComponent implements OnInit {
     }
   }
 
-  onSchemaPathNameUpdated(updatedSchemaName: any): void {
+  onSchemaPathNameUpdated(updatedSchemaName: string): void {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
     if (swaggerSpec?.components?.schemas) {
       delete swaggerSpec.components.schemas[this.selectedSchemaName];
@@ -310,7 +318,7 @@ export class SchemasComponent implements OnInit {
       this.selectedSchemaName = updatedSchemaName;
 
       swaggerSpec.components.schemas[this.selectedSchemaName] =
-        this.selectedSchema;
+        this.selectedSchema!;
       this.apiDataService.updateSwaggerSpec(swaggerSpec);
 
       this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
@@ -338,10 +346,10 @@ export class SchemasComponent implements OnInit {
   updateSwaggerSpec(): void {
     if (this.selectedSchemaName && this.selectedSchema) {
       const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
-      if (swaggerSpec && swaggerSpec.components.schemas) {
+      if (swaggerSpec && swaggerSpec.components!.schemas) {
         // console.log(swaggerSpec);
         // console.log(this.selectedSchema);
-        swaggerSpec.components.schemas[this.selectedSchemaName] =
+        swaggerSpec.components!.schemas[this.selectedSchemaName] =
           this.selectedSchema;
 
         this.apiDataService.updateSwaggerSpec(swaggerSpec);
@@ -349,7 +357,7 @@ export class SchemasComponent implements OnInit {
         this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
       } else {
         console.error(
-          'Error: Could not fetch the Swagger spec or schema components.'
+          'Error: Could not fetch the Swagger spec or schema components.',
         );
       }
     } else {
@@ -366,7 +374,7 @@ export class SchemasComponent implements OnInit {
     return refParts[refParts.length - 1];
   }
 
-  getSchemaByRef(ref: string): any {
+  getSchemaByRef(ref: string): SchemaObject | undefined {
     const schemaName = this.extractSchemaNameFromRef(ref);
     return this.apiSchemas.find((schema) => schema.name === schemaName)
       ?.details;
@@ -449,7 +457,7 @@ export class SchemasComponent implements OnInit {
     this.activeTab = tab;
   }
 
-  objectKeys(obj: any): string[] {
+  objectKeys(obj: object): string[] {
     return obj ? Object.keys(obj) : [];
   }
 

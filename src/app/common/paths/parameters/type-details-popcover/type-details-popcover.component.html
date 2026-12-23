@@ -23,10 +23,11 @@
             {{ "PATHS.PARAMETERS.POPUP.PARAMETER_PROPERTIES" | translate }}
           </h5>
           <div class="flex items-center gap-2">
-            <label class="text-sm">
+            <label [for]="uid + '-deprecated-1'" class="text-sm">
               {{ "PATHS.PARAMETERS.POPUP.DEPRECATED" | translate }}
             </label>
             <p-inputSwitch
+              [inputId]="uid + '-deprecated-1'"
               [(ngModel)]="deprecated"
               (onChange)="onDeprecatedToggle()"
             ></p-inputSwitch>
@@ -34,10 +35,16 @@
         </div>
 
         <div class="flex flex-col gap-2" *ngIf="specVersion !== '2.0'">
-          <label class="text-sm font-medium">
+          <label
+            [for]="uid + '-style-1'"
+            [id]="uid + '-style-1' + '-label'"
+            class="text-sm font-medium"
+          >
             {{ "PATHS.PARAMETERS.POPUP.STYLE" | translate }}
           </label>
           <p-select
+            [inputId]="uid + '-style-1'"
+            [ariaLabelledBy]="uid + '-style-1' + '-label'"
             [options]="styles"
             [(ngModel)]="style"
             (onChange)="onStyleChange()"
@@ -52,10 +59,16 @@
 
         <div class="grid grid-cols-2 gap-4">
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label
+              [for]="uid + '-format-1'"
+              [id]="uid + '-format-1' + '-label'"
+              class="text-sm font-medium"
+            >
               {{ "PATHS.PARAMETERS.POPUP.FORMAT" | translate }}
             </label>
             <p-select
+              [inputId]="uid + '-format-1'"
+              [ariaLabelledBy]="uid + '-format-1' + '-label'"
               [options]="formatOptionsNumbers"
               [(ngModel)]="format"
               optionLabel="label"
@@ -66,10 +79,11 @@
             ></p-select>
           </div>
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-default-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.DEFAULT" | translate }}
             </label>
             <input
+              [id]="uid + '-default-1'"
               pInputText
               [(ngModel)]="defaultValue"
               (ngModelChange)="onDefaultChange()"
@@ -82,11 +96,12 @@
         </div>
 
         <div class="flex flex-col gap-2" *ngIf="specVersion !== '2.0'">
-          <label class="text-sm font-medium">
+          <label [for]="uid + '-enum-1'" class="text-sm font-medium">
             {{ "PATHS.PARAMETERS.POPUP.ENUM" | translate }}
           </label>
 
           <input
+            [id]="uid + '-enum-1'"
             pInputText
             [(ngModel)]="newEnum"
             (keydown.enter)="addEnum()"
@@ -107,10 +122,11 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <label class="text-sm font-medium">
+          <label [for]="uid + '-example-1'" class="text-sm font-medium">
             {{ "PATHS.PARAMETERS.POPUP.EXAMPLE" | translate }}
           </label>
           <input
+            [id]="uid + '-example-1'"
             pInputText
             [(ngModel)]="example"
             (ngModelChange)="onExampleChange()"
@@ -127,10 +143,11 @@
         <div class="grid grid-cols-2 gap-4">
           <!-- Minimum -->
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-minimum-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.MINIMUM" | translate }}
             </label>
             <input
+              [id]="uid + '-minimum-1'"
               pInputText
               type="number"
               [(ngModel)]="minimum"
@@ -140,20 +157,22 @@
           </div>
 
           <div class="flex flex-col justify-end gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-exclusive-min-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.EXCLUSIVE_MIN" | translate }}
             </label>
             <p-inputSwitch
+              [inputId]="uid + '-exclusive-min-1'"
               [(ngModel)]="exclusiveMinimum"
               (onChange)="onExclusiveMinimumToggle()"
             ></p-inputSwitch>
           </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-maximum-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.MAXIMUM" | translate }}
             </label>
             <input
+              [id]="uid + '-maximum-1'"
               pInputText
               type="number"
               [(ngModel)]="maximum"
@@ -163,20 +182,22 @@
           </div>
 
           <div class="flex flex-col justify-end gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-exclusive-max-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.EXCLUSIVE_MAX" | translate }}
             </label>
             <p-inputSwitch
+              [inputId]="uid + '-exclusive-max-1'"
               [(ngModel)]="exclusiveMaximum"
               (onChange)="onExclusiveMaximumToggle()"
             ></p-inputSwitch>
           </div>
         </div>
         <div class="flex flex-col gap-2">
-          <label class="text-sm font-medium">
+          <label [for]="uid + '-multiple-of-1'" class="text-sm font-medium">
             {{ "PATHS.PARAMETERS.POPUP.MULTIPLE_OF" | translate }}
           </label>
           <input
+            [id]="uid + '-multiple-of-1'"
             pInputText
             type="number"
             [(ngModel)]="multipleOf"
@@ -192,10 +213,11 @@
             {{ "PATHS.PARAMETERS.POPUP.PARAMETER_PROPERTIES" | translate }}
           </h5>
           <div class="flex items-center gap-2">
-            <label class="text-sm">
+            <label [for]="uid + '-deprecated-2'" class="text-sm">
               {{ "PATHS.PARAMETERS.POPUP.DEPRECATED" | translate }}
             </label>
             <p-inputSwitch
+              [inputId]="uid + '-deprecated-2'"
               [(ngModel)]="deprecated"
               (onChange)="onDeprecatedToggle()"
             ></p-inputSwitch>
@@ -208,10 +230,16 @@
 
         <div class="grid grid-cols-2 gap-4">
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label
+              [for]="uid + '-format-2'"
+              [id]="uid + '-format-2' + '-label'"
+              class="text-sm font-medium"
+            >
               {{ "PATHS.PARAMETERS.POPUP.FORMAT" | translate }}
             </label>
             <p-select
+              [inputId]="uid + '-format-2'"
+              [ariaLabelledBy]="uid + '-format-2' + '-label'"
               [options]="formatOptions"
               [(ngModel)]="format"
               optionLabel="label"
@@ -223,10 +251,11 @@
           </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-default-2'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.DEFAULT" | translate }}
             </label>
             <input
+              [id]="uid + '-default-2'"
               pInputText
               [(ngModel)]="defaultValue"
               [placeholder]="
@@ -237,40 +266,50 @@
           </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-unique-items-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.UNIQUE_ITEMS" | translate }}
             </label>
             <p-inputSwitch
+              [inputId]="uid + '-unique-items-1'"
               [(ngModel)]="uniqueItems"
               (onChange)="onUniqueItemsToggle()"
             ></p-inputSwitch>
           </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label
+              [for]="uid + '-allow-empty-value-1'"
+              class="text-sm font-medium"
+            >
               {{ "PATHS.PARAMETERS.POPUP.ALLOW_EMPTY_VALUE" | translate }}
             </label>
             <p-inputSwitch
+              [inputId]="uid + '-allow-empty-value-1'"
               [(ngModel)]="allowEmptyValue"
               (onChange)="onAllowEmptyValueToggle()"
             ></p-inputSwitch>
           </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label
+              [for]="uid + '-allow-reserved-1'"
+              class="text-sm font-medium"
+            >
               {{ "PATHS.PARAMETERS.POPUP.ALLOW_RESERVED" | translate }}
             </label>
             <p-inputSwitch
+              [inputId]="uid + '-allow-reserved-1'"
               [(ngModel)]="allowReserved"
               (onChange)="onAllowReservedToggle()"
             ></p-inputSwitch>
           </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-explode-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.EXPLODE" | translate }}
             </label>
             <p-inputSwitch
+              [inputId]="uid + '-explode-1'"
               [(ngModel)]="explode"
               (onChange)="onExplodeToggle()"
             ></p-inputSwitch>
@@ -278,10 +317,11 @@
         </div>
 
         <div class="flex flex-col gap-2 mt-4" *ngIf="specVersion !== '2.0'">
-          <label class="text-sm font-medium">
+          <label [for]="uid + '-enum-2'" class="text-sm font-medium">
             {{ "PATHS.PARAMETERS.POPUP.ENUM" | translate }}
           </label>
           <input
+            [id]="uid + '-enum-2'"
             pInputText
             [(ngModel)]="newEnum"
             (keydown.enter)="addEnum()"
@@ -301,10 +341,11 @@
         </div>
 
         <div class="flex flex-col gap-2 mt-4">
-          <label class="text-sm font-medium">
+          <label [for]="uid + '-example-2'" class="text-sm font-medium">
             {{ "PATHS.PARAMETERS.POPUP.EXAMPLE" | translate }}
           </label>
           <input
+            [id]="uid + '-example-2'"
             pInputText
             [(ngModel)]="example"
             [placeholder]="
@@ -318,10 +359,16 @@
       <ng-container *ngIf="isArray">
         <div class="flex flex-col gap-4">
           <div class="flex flex-col gap-2" *ngIf="specVersion !== '2.0'">
-            <label class="text-sm font-medium">
+            <label
+              [for]="uid + '-style-2'"
+              [id]="uid + '-style-2' + '-label'"
+              class="text-sm font-medium"
+            >
               {{ "PATHS.PARAMETERS.POPUP.STYLE" | translate }}
             </label>
             <p-select
+              [inputId]="uid + '-style-2'"
+              [ariaLabelledBy]="uid + '-style-2' + '-label'"
               [options]="styles"
               [(ngModel)]="style"
               (onChange)="onStyleChange()"
@@ -332,20 +379,22 @@
 
           <div class="flex flex-wrap gap-6 items-center mb-4">
             <div class="flex items-center gap-2">
-              <label class="text-sm font-medium">
+              <label [for]="uid + '-deprecated-3'" class="text-sm font-medium">
                 {{ "PATHS.PARAMETERS.POPUP.DEPRECATED" | translate }}
               </label>
               <p-inputSwitch
+                [inputId]="uid + '-deprecated-3'"
                 [(ngModel)]="deprecated"
                 (onChange)="onDeprecatedToggle()"
               ></p-inputSwitch>
             </div>
 
             <div class="flex items-center gap-2">
-              <label class="text-sm font-medium">
+              <label [for]="uid + '-explode-2'" class="text-sm font-medium">
                 {{ "PATHS.PARAMETERS.POPUP.EXPLODE" | translate }}
               </label>
               <p-inputSwitch
+                [inputId]="uid + '-explode-2'"
                 [(ngModel)]="explode"
                 (onChange)="onExplodeToggle()"
               ></p-inputSwitch>
@@ -360,10 +409,16 @@
 
           <div class="grid grid-cols-2 gap-4">
             <div class="flex flex-col gap-2">
-              <label class="text-sm font-medium">
+              <label
+                [for]="uid + '-format-3'"
+                [id]="uid + '-format-3' + '-label'"
+                class="text-sm font-medium"
+              >
                 {{ "PATHS.PARAMETERS.POPUP.FORMAT" | translate }}
               </label>
               <p-select
+                [inputId]="uid + '-format-3'"
+                [ariaLabelledBy]="uid + '-format-3' + '-label'"
                 [options]="formatOptions"
                 [(ngModel)]="format"
                 (onChange)="onFormatChange()"
@@ -376,10 +431,11 @@
             </div>
 
             <div class="flex flex-col gap-2">
-              <label class="text-sm font-medium">
+              <label [for]="uid + '-default-3'" class="text-sm font-medium">
                 {{ "PATHS.PARAMETERS.POPUP.DEFAULT" | translate }}
               </label>
               <input
+                [id]="uid + '-default-3'"
                 pInputText
                 [(ngModel)]="defaultValue"
                 (ngModelChange)="onDefaultChange()"
@@ -392,10 +448,11 @@
           </div>
 
           <div class="flex flex-col gap-2 mt-4" *ngIf="specVersion !== '2.0'">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-enum-3'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.ENUM" | translate }}
             </label>
             <input
+              [id]="uid + '-enum-3'"
               pInputText
               [(ngModel)]="newEnum"
               (keydown.enter)="addEnum()"
@@ -415,10 +472,11 @@
           </div>
 
           <div class="flex flex-col gap-2 mt-4">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-example-3'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.EXAMPLE" | translate }}
             </label>
             <input
+              [id]="uid + '-example-3'"
               pInputText
               [(ngModel)]="example"
               (ngModelChange)="onExampleChange()"
@@ -439,20 +497,25 @@
 
           <div class="flex flex-wrap gap-6 items-center mb-4">
             <div class="flex items-center gap-2">
-              <label class="text-sm font-medium">
+              <label
+                [for]="uid + '-unique-items-2'"
+                class="text-sm font-medium"
+              >
                 {{ "PATHS.PARAMETERS.POPUP.UNIQUE_ITEMS" | translate }}
               </label>
               <p-inputSwitch
+                [inputId]="uid + '-unique-items-2'"
                 [(ngModel)]="uniqueItems"
                 (onChange)="onUniqueItemsToggle()"
               ></p-inputSwitch>
             </div>
 
             <div class="flex items-center gap-2">
-              <label class="text-sm font-medium">
+              <label [for]="uid + '-deprecated-4'" class="text-sm font-medium">
                 {{ "PATHS.PARAMETERS.POPUP.DEPRECATED" | translate }}
               </label>
               <p-inputSwitch
+                [inputId]="uid + '-deprecated-4'"
                 [(ngModel)]="deprecated"
                 (onChange)="onDeprecatedToggle()"
               ></p-inputSwitch>
@@ -461,10 +524,11 @@
 
           <div class="grid grid-cols-2 gap-4">
             <div class="flex flex-col gap-2">
-              <label class="text-sm font-medium">
+              <label [for]="uid + '-min-items-1'" class="text-sm font-medium">
                 {{ "PATHS.PARAMETERS.POPUP.MIN_ITEMS" | translate }}
               </label>
               <input
+                [id]="uid + '-min-items-1'"
                 pInputText
                 type="number"
                 [(ngModel)]="minItems"
@@ -475,10 +539,11 @@
             </div>
 
             <div class="flex flex-col gap-2">
-              <label class="text-sm font-medium">
+              <label [for]="uid + '-max-items-1'" class="text-sm font-medium">
                 {{ "PATHS.PARAMETERS.POPUP.MAX_ITEMS" | translate }}
               </label>
               <input
+                [id]="uid + '-max-items-1'"
                 pInputText
                 type="number"
                 [(ngModel)]="maxItems"
@@ -497,10 +562,16 @@
         </h5>
 
         <div class="flex flex-col gap-2" *ngIf="specVersion !== '2.0'">
-          <label class="text-sm font-medium">
+          <label
+            [for]="uid + '-style-3'"
+            [id]="uid + '-style-3' + '-label'"
+            class="text-sm font-medium"
+          >
             {{ "PATHS.PARAMETERS.POPUP.STYLE" | translate }}
           </label>
           <p-select
+            [inputId]="uid + '-style-3'"
+            [ariaLabelledBy]="uid + '-style-3' + '-label'"
             [options]="styles"
             [(ngModel)]="style"
             (onChange)="onStyleChange()"
@@ -511,30 +582,39 @@
 
         <div class="flex flex-wrap gap-6 items-center mb-4 mt-2">
           <div class="flex items-center gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-deprecated-5'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.DEPRECATED" | translate }}
             </label>
             <p-inputSwitch
+              [inputId]="uid + '-deprecated-5'"
               [(ngModel)]="deprecated"
               (onChange)="onDeprecatedToggle()"
             ></p-inputSwitch>
           </div>
 
           <div class="flex items-center gap-2">
-            <label class="text-sm font-medium">
+            <label
+              [for]="uid + '-allow-empty-value-2'"
+              class="text-sm font-medium"
+            >
               {{ "PATHS.PARAMETERS.POPUP.ALLOW_EMPTY_VALUE" | translate }}
             </label>
             <p-inputSwitch
+              [inputId]="uid + '-allow-empty-value-2'"
               [(ngModel)]="allowEmptyValue"
               (onChange)="onAllowEmptyValueToggle()"
             ></p-inputSwitch>
           </div>
 
           <div class="flex items-center gap-2">
-            <label class="text-sm font-medium">
+            <label
+              [for]="uid + '-allow-reserved-2'"
+              class="text-sm font-medium"
+            >
               {{ "PATHS.PARAMETERS.POPUP.ALLOW_RESERVED" | translate }}
             </label>
             <p-inputSwitch
+              [inputId]="uid + '-allow-reserved-2'"
               [(ngModel)]="allowReserved"
               (onChange)="onAllowReservedToggle()"
             ></p-inputSwitch>
@@ -547,10 +627,16 @@
 
         <div class="grid grid-cols-2 gap-4">
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label
+              [for]="uid + '-format-4'"
+              [id]="uid + '-format-4' + '-label'"
+              class="text-sm font-medium"
+            >
               {{ "PATHS.PARAMETERS.POPUP.FORMAT" | translate }}
             </label>
             <p-select
+              [inputId]="uid + '-format-4'"
+              [ariaLabelledBy]="uid + '-format-4' + '-label'"
               [options]="formatOptions"
               [(ngModel)]="format"
               (onChange)="onFormatChange()"
@@ -563,10 +649,11 @@
           </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-default-4'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.DEFAULT" | translate }}
             </label>
             <input
+              [id]="uid + '-default-4'"
               pInputText
               [(ngModel)]="defaultValue"
               (ngModelChange)="onDefaultChange()"
@@ -579,10 +666,11 @@
         </div>
 
         <div class="flex flex-col gap-2 mt-4" *ngIf="specVersion !== '2.0'">
-          <label class="text-sm font-medium">
+          <label [for]="uid + '-enum-4'" class="text-sm font-medium">
             {{ "PATHS.PARAMETERS.POPUP.ENUM" | translate }}
           </label>
           <input
+            [id]="uid + '-enum-4'"
             pInputText
             [(ngModel)]="newEnum"
             (keydown.enter)="addEnum()"
@@ -602,10 +690,11 @@
         </div>
 
         <div class="flex flex-col gap-2 mt-4">
-          <label class="text-sm font-medium">
+          <label [for]="uid + '-example-4'" class="text-sm font-medium">
             {{ "PATHS.PARAMETERS.POPUP.EXAMPLE" | translate }}
           </label>
           <input
+            [id]="uid + '-example-4'"
             pInputText
             [(ngModel)]="example"
             (ngModelChange)="onExampleChange()"
@@ -621,10 +710,11 @@
         </h5>
 
         <div class="flex flex-col gap-2 mb-4">
-          <label class="text-sm font-medium">
+          <label [for]="uid + '-pattern-1'" class="text-sm font-medium">
             {{ "PATHS.PARAMETERS.POPUP.PATTERN" | translate }}
           </label>
           <input
+            [id]="uid + '-pattern-1'"
             pInputText
             [(ngModel)]="pattern"
             (ngModelChange)="onPatternChange()"
@@ -635,10 +725,11 @@
 
         <div class="grid grid-cols-2 gap-4">
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-min-length-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.MIN_LENGTH" | translate }}
             </label>
             <input
+              [id]="uid + '-min-length-1'"
               pInputText
               type="number"
               [(ngModel)]="minLength"
@@ -649,10 +740,11 @@
           </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-max-length-1'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.MAX_LENGTH" | translate }}
             </label>
             <input
+              [id]="uid + '-max-length-1'"
               pInputText
               type="number"
               [(ngModel)]="maxLength"
@@ -670,10 +762,16 @@
         </h5>
 
         <div class="flex flex-col gap-2" *ngIf="specVersion !== '2.0'">
-          <label class="text-sm font-medium">
+          <label
+            [for]="uid + '-style-4'"
+            [id]="uid + '-style-4' + '-label'"
+            class="text-sm font-medium"
+          >
             {{ "PATHS.PARAMETERS.POPUP.STYLE" | translate }}
           </label>
           <p-select
+            [inputId]="uid + '-style-4'"
+            [ariaLabelledBy]="uid + '-style-4' + '-label'"
             [options]="styles"
             [(ngModel)]="style"
             (onChange)="onStyleChange()"
@@ -684,10 +782,11 @@
 
         <div class="flex flex-wrap gap-6 items-center mb-4 mt-2">
           <div class="flex items-center gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-deprecated-6'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.DEPRECATED" | translate }}
             </label>
             <p-inputSwitch
+              [inputId]="uid + '-deprecated-6'"
               [(ngModel)]="deprecated"
               (onChange)="onDeprecatedToggle()"
             ></p-inputSwitch>
@@ -700,10 +799,16 @@
 
         <div class="grid grid-cols-2 gap-4">
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label
+              [for]="uid + '-format-5'"
+              [id]="uid + '-format-5' + '-label'"
+              class="text-sm font-medium"
+            >
               {{ "PATHS.PARAMETERS.POPUP.FORMAT" | translate }}
             </label>
             <p-select
+              [inputId]="uid + '-format-5'"
+              [ariaLabelledBy]="uid + '-format-5' + '-label'"
               [options]="formatOptions"
               [(ngModel)]="format"
               (onChange)="onFormatChange()"
@@ -716,10 +821,11 @@
           </div>
 
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium">
+            <label [for]="uid + '-default-5'" class="text-sm font-medium">
               {{ "PATHS.PARAMETERS.POPUP.DEFAULT" | translate }}
             </label>
             <input
+              [id]="uid + '-default-5'"
               pInputText
               [(ngModel)]="defaultValue"
               (ngModelChange)="onDefaultChange()"
@@ -732,10 +838,11 @@
         </div>
 
         <div class="flex flex-col gap-2 mt-4" *ngIf="specVersion !== '2.0'">
-          <label class="text-sm font-medium">
+          <label [for]="uid + '-enum-5'" class="text-sm font-medium">
             {{ "PATHS.PARAMETERS.POPUP.ENUM" | translate }}
           </label>
           <input
+            [id]="uid + '-enum-5'"
             pInputText
             [(ngModel)]="newEnum"
             (keydown.enter)="addEnum()"
@@ -755,10 +862,11 @@
         </div>
 
         <div class="flex flex-col gap-2 mt-4">
-          <label class="text-sm font-medium">
+          <label [for]="uid + '-example-5'" class="text-sm font-medium">
             {{ "PATHS.PARAMETERS.POPUP.EXAMPLE" | translate }}
           </label>
           <input
+            [id]="uid + '-example-5'"
             pInputText
             [(ngModel)]="example"
             (ngModelChange)="onExampleChange()"

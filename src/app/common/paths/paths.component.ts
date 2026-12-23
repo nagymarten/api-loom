@@ -21,9 +21,14 @@ import { ResponsesComponent } from './responses/responses.component';
 import { InputTextModule } from 'primeng/inputtext';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import {
+  ResponseObject,
+  ParameterObject,
+  OperationObject,
+} from '../../models/swagger.types';
 
 @Component({
-  selector: 'paths',
+  selector: 'app-paths',
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -46,25 +51,30 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
   providers: [MessageService, ConfirmationService],
 })
 export class PathsComponent implements OnInit, OnDestroy {
-  apiPath: string = '';
-  method: string = '';
-  responses: any;
+  apiPath = '';
+  method = '';
+  responses!: Record<string, ResponseObject>;
   methodDetailsForm!: FormGroup;
   swaggerSubscription!: Subscription;
-  activeTab: string = 'general';
-  activeResponseCode: number = 200;
-  responsesArray: any[] = [];
-  showDeleteButtons: boolean = false;
+  activeTab = 'general';
+  activeResponseCode = 200;
+  responsesArray: {
+    code: string;
+    description?: string;
+    headers?: object;
+    bodySchema?: string;
+  }[] = [];
+  showDeleteButtons = false;
   hoveredResponseCode: string | null = null;
-  parameters: any;
+  parameters!: ParameterObject[];
   selectedLanguage = 'en';
   specsVersion: '2.0' | '3.0' | '3.1.0' | '3.0.0' = '2.0';
   private lastApiPath: string | null = null;
   private lastMethod: string | null = null;
-  operationId: string = '';
-  summary: string = '';
-  description: string = '';
-  selectedMethod: any = null;
+  operationId = '';
+  summary = '';
+  description = '';
+  selectedMethod: OperationObject | null = null;
 
   private translate = inject(TranslateService);
   private apiDataService = inject(ApiDataService);
@@ -109,7 +119,7 @@ export class PathsComponent implements OnInit, OnDestroy {
     this.activeTab = tab;
   }
 
-  tabIndexMap: { [key: string]: number } = {
+  tabIndexMap: Record<string, number> = {
     general: 0,
     parameters: 1,
     request: 2,
@@ -125,9 +135,9 @@ export class PathsComponent implements OnInit, OnDestroy {
     }
 
     if (!swaggerSpec.openapi) {
-      this.specsVersion = swaggerSpec.swagger;
+      this.specsVersion = swaggerSpec.swagger as typeof this.specsVersion;
     } else {
-      this.specsVersion = swaggerSpec.openapi;
+      this.specsVersion = swaggerSpec.openapi as typeof this.specsVersion;
     }
 
     const apiPathObject = swaggerSpec.paths[this.apiPath];
@@ -245,7 +255,7 @@ export class PathsComponent implements OnInit, OnDestroy {
 
         if (this.activeResponseCode) {
           const responseToUpdate =
-            methodDetails.responses[this.activeResponseCode];
+            methodDetails.responses![this.activeResponseCode];
 
           if (responseToUpdate && !('$ref' in responseToUpdate)) {
             responseToUpdate.description =
@@ -289,11 +299,11 @@ export class PathsComponent implements OnInit, OnDestroy {
 
   onPathFieldBlur(
     event: Event,
-    field: 'summary' | 'operationId' | 'description'
+    field: 'summary' | 'operationId' | 'description',
   ): void {
     const target = event.target as HTMLInputElement;
     const value = target.value;
-    this.selectedMethod[field] = value;
+    this.selectedMethod![field] = value;
 
     if (field === 'description') {
       this.onSchemaPathNameUpdated(this.selectedMethod);
@@ -312,28 +322,28 @@ export class PathsComponent implements OnInit, OnDestroy {
     });
   }
 
-  onSchemaPathNameUpdated(_updatedModelName: any): void {
+  onSchemaPathNameUpdated(_updatedModelName: unknown): void {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
     if (swaggerSpec?.components?.schemas) {
       swaggerSpec.paths[this.apiPath][this.method.toLowerCase()] =
-        this.selectedMethod;
+        this.selectedMethod!;
 
       this.apiDataService.updateSwaggerSpec(swaggerSpec);
 
       console.log(
         'Updated Swagger spec with new schema path name:',
-        swaggerSpec
+        swaggerSpec,
       );
 
       this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
     }
   }
 
-  handleParametersChange(updatedParameters: any[]): void {
+  handleParametersChange(updatedParameters: ParameterObject[]): void {
     this.saveParameters(updatedParameters);
   }
 
-  saveParameters(updatedParameters: any[]): void {
+  saveParameters(updatedParameters: ParameterObject[]): void {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
 
     if (!swaggerSpec || !swaggerSpec.paths) {
@@ -359,7 +369,9 @@ export class PathsComponent implements OnInit, OnDestroy {
     this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
   }
 
-  handleResponsesChange(updatedResponses: { [status: string]: any }): void {
+  handleResponsesChange(
+    updatedResponses: Record<string, ResponseObject>,
+  ): void {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
 
     if (!swaggerSpec || !swaggerSpec.paths) {
@@ -393,7 +405,7 @@ export class PathsComponent implements OnInit, OnDestroy {
     try {
       JSON.parse(jsonString);
       return true;
-    } catch (e) {
+    } catch {
       return false;
     }
   }

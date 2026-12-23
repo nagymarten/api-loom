@@ -255,7 +255,7 @@
                   [apiSchemas]="apiSchemas"
                   [selectedSchema]="selectedSchema"
                   [selectedSchemaName]="selectedSchemaName"
-                  [selectedArrayItems]="arrayItems"
+                  [selectedArrayItems]="$any(arrayItems)"
                 ></app-sub-scheme-type>
               </ng-container>
 
@@ -1104,7 +1104,7 @@
                   [apiSchemas]="apiSchemas"
                   [selectedSchema]="selectedSchema"
                   [selectedSchemaName]="selectedSchemaName"
-                  [selectedArrayItems]="additionalPropertiesDisc"
+                  [selectedArrayItems]="$any(additionalPropertiesDisc)"
                 >
                 </app-sub-scheme-type>
               </ng-container>
@@ -1112,7 +1112,7 @@
               <ng-container
                 *ngIf="isMultiselect && isMultiselectAndMoreThanOne"
               >
-                <p-tabs [(value)]="activeMultiselectTabIndex">
+                <p-tabs [(value)]="activeMultiselectTabIndex!">
                   <p-tablist>
                     <p-tab
                       *ngFor="
@@ -1784,12 +1784,12 @@
                   [text]="true"
                   [raised]="true"
                   [ngClass]="{
-                    'selected-button': item.name === selectedRefSchema
+                    'selected-button': item.name === selectedRefSchema,
                   }"
                   [style]="{
                     'background-color':
                       item.name === selectedRefSchema ? '#d4edda' : '',
-                    color: item.name === selectedRefSchema ? '#155724' : ''
+                    color: item.name === selectedRefSchema ? '#155724' : '',
                   }"
                 ></p-button>
                 <i
@@ -1821,7 +1821,6 @@
             [placeholder]="'SCHEME_OVERLAY.SELECT_COMBINE_TYPE' | translate"
             styleClass="combine-dropdown"
             [showClear]="true"
-            (onChange)="onCombineTypeChange()"
             [appendTo]="'body'"
           ></p-select>
         </p-tabpanel>

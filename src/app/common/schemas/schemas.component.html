@@ -22,7 +22,7 @@
       type="text"
       pInputText
       [ngModel]="selectedSchema?.description"
-      (ngModelChange)="selectedSchema.description = $event"
+      (ngModelChange)="selectedSchema!.description = $event"
       (blur)="onSchemaDescriptionBlur($event)"
       (keydown.enter)="onSchemaDescriptionBlur($event)"
       [placeholder]="'SCHEMAS.PLACEHOLDER.DESCRIPTION' | translate"
@@ -47,7 +47,7 @@
       <p-tabpanels>
         <p-tabpanel value="0">
           <app-schema-tabs
-            [selectedSchema]="selectedSchema"
+            [selectedSchema]="selectedSchema!"
             [selectedSchemaName]="selectedSchemaName"
             [nameOfId]="nameOfId"
             [apiDataService]="getApiDataService"
@@ -57,13 +57,13 @@
         </p-tabpanel>
         <p-tabpanel value="1">
           <app-schema-examples
-            [selectedSchema]="selectedSchema"
+            [selectedSchema]="selectedSchema!"
             (exampleChanged)="updateSwaggerSpec()"
           ></app-schema-examples>
         </p-tabpanel>
         <p-tabpanel value="2">
           <app-schema-extensions
-            [selectedSchema]="selectedSchema"
+            [selectedSchema]="selectedSchema!"
             [nameOfId]="nameOfId"
             (extensionChanged)="updateSwaggerSpec()"
           ></app-schema-extensions>

@@ -1,6 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { TranslateService, TranslateModule } from '@ngx-translate/core';
-import Keycloak from 'keycloak-js';
+import Keycloak, { type KeycloakProfile } from 'keycloak-js';
 import { ButtonModule } from 'primeng/button';
 
 @Component({
@@ -9,9 +9,9 @@ import { ButtonModule } from 'primeng/button';
   templateUrl: './index.component.html',
   styleUrl: './index.component.css',
 })
-export class IndexComponent {
+export class IndexComponent implements OnInit {
   title = 'api-conf';
-  user: any;
+  user: KeycloakProfile | undefined;
   roles: string[] = [];
   username: string | undefined;
 

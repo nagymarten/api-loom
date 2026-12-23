@@ -1,11 +1,10 @@
 import { Injectable } from '@angular/core';
+import type { KeycloakProfile } from 'keycloak-js';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
-  constructor() {}
-
   async login(): Promise<void> {
     console.info('📦 Standalone mode: Authentication disabled');
   }
@@ -19,11 +18,11 @@ export class AuthService {
     return false;
   }
 
-  async getUserProfile(): Promise<any> {
+  async getUserProfile(): Promise<KeycloakProfile | null> {
     return null;
   }
 
-  async getUser(): Promise<any> {
+  async getUser(): Promise<KeycloakProfile | null> {
     return null;
   }
 

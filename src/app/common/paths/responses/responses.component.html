@@ -99,16 +99,17 @@
 
   <div
     class="parameter-row flex items-start gap-2 w-full py-1.5"
-    *ngFor="let headerParam of headerParams"
+    *ngFor="let headerParam of headerParams; let i = index"
   >
     <p-floatlabel class="min-w-[150px] max-w-[200px] w-full text-[13px]">
       <input
         type="text"
         pInputText
+        [id]="'header-name-' + i"
         [(ngModel)]="headerParam.name"
         (ngModelChange)="debouncedEmitUpdate()"
       />
-      <label>{{ "PATHS.NAME" | translate }}</label>
+      <label [for]="'header-name-' + i">{{ "PATHS.NAME" | translate }}</label>
     </p-floatlabel>
 
     <p-select
@@ -129,7 +130,7 @@
         specVersion === '3.0'
       "
       [options]="types"
-      [(ngModel)]="headerParam.schema.type"
+      [(ngModel)]="headerParam.schema!.type"
       optionLabel="name"
       optionValue="name"
       placeholder="Type"
@@ -141,10 +142,13 @@
       <input
         type="text"
         pInputText
+        [id]="'header-description-' + i"
         [(ngModel)]="headerParam.description"
         (ngModelChange)="debouncedEmitUpdate()"
       />
-      <label>{{ "PATHS.DESCRIPTION" | translate }}</label>
+      <label [for]="'header-description-' + i">{{
+        "PATHS.DESCRIPTION" | translate
+      }}</label>
     </p-floatlabel>
 
     <div class="flex items-center gap-1 ml-1.5">
@@ -161,7 +165,11 @@
 
       <p-popover #refPopover>
         <div class="w-72 p-3">
-          <label class="block text-xs font-semibold mb-2">$REF TARGET</label>
+          <label
+            class="block text-xs font-semibold mb-2"
+            [for]="'ref-target-' + i"
+            >$REF TARGET</label
+          >
           <div class="flex items-center gap-2 mb-3">
             <p-select
               [options]="refOptions"
@@ -174,6 +182,7 @@
             <input
               type="text"
               pInputText
+              [id]="'ref-target-' + i"
               [(ngModel)]="refInput"
               placeholder="Enter target"
               class="flex-1"
@@ -223,8 +232,7 @@
       #popover
       [param]="headerParam"
       [specVersion]="specVersion"
-      (paramChange)="onPopoverClosed($event, headerParam)"
-      (paramUpdateOnClose)="onPopoverClosed($event, headerParam)"
+      (paramUpdateOnClose)="onPopoverClosed($event, i)"
     ></app-type-details-popcover>
   </div>
 
@@ -313,7 +321,7 @@
 
       <app-schema-tabs
         *ngIf="requestBodyContentAsArray.length > 0"
-        [selectedSchema]="selectedSchema"
+        [selectedSchema]="selectedSchema!"
         [selectedSchemaName]="selectedContentType"
         [nameOfId]="nameOfId"
         [apiDataService]="getApiDataService"

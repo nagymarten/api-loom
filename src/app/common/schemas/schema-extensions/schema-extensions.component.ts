@@ -36,20 +36,20 @@ import { TextareaModule } from 'primeng/textarea';
   styleUrl: './schema-extensions.component.css',
 })
 export class SchemaExtensionsComponent implements OnInit {
-  @Input() selectedSchema: any;
+  @Input() selectedSchema!: object;
   @Input() nameOfId: string | undefined;
-  @Output() extensionChanged = new EventEmitter<string>();
+  @Output() extensionChanged = new EventEmitter<string | object>();
 
   extensions: { label: string; fullKey: string; index: number }[] = [];
   activeItem: { label: string; fullKey: string; index: number } | null = null;
   extensionsControl = new FormControl('');
-  currentIndex: number = 0;
-  selectedExtensionName: string = '';
-  oldExtensionName: string = '';
+  currentIndex = 0;
+  selectedExtensionName = '';
+  oldExtensionName = '';
 
   constructor(
     private clipboard: Clipboard,
-    private toastMessageService: MessageService
+    private toastMessageService: MessageService,
   ) {}
 
   ngOnInit(): void {
@@ -64,7 +64,10 @@ export class SchemaExtensionsComponent implements OnInit {
 
     const extensionPairs = Object.keys(this.selectedSchema)
       .filter((key) => key.startsWith('x-') && key !== `x-${this.nameOfId}`)
-      .map((key) => ({ key, value: this.selectedSchema[key] }));
+      .map((key) => ({
+        key,
+        value: (this.selectedSchema as Record<string, unknown>)[key],
+      }));
 
     this.extensions = extensionPairs.map((extension, index) => ({
       label: `${extension.key.replace(/^x-/, '')}`,
@@ -93,7 +96,9 @@ export class SchemaExtensionsComponent implements OnInit {
     const selectedExtension = this.extensions[index];
     if (selectedExtension) {
       const extensionValue = selectedExtension?.fullKey
-        ? this.selectedSchema[selectedExtension.fullKey]
+        ? (this.selectedSchema as Record<string, unknown>)[
+            selectedExtension.fullKey
+          ]
         : undefined;
 
       let extensionString = '';
@@ -142,9 +147,10 @@ export class SchemaExtensionsComponent implements OnInit {
 
       if (updatedValue !== undefined) {
         if (oldFullKey !== newFullKey) {
-          delete this.selectedSchema[oldFullKey];
+          delete (this.selectedSchema as Record<string, unknown>)[oldFullKey];
         }
-        this.selectedSchema[newFullKey] = updatedValue;
+        (this.selectedSchema as Record<string, unknown>)[newFullKey] =
+          updatedValue;
       } else {
         console.log('No value to save');
       }
@@ -157,7 +163,7 @@ export class SchemaExtensionsComponent implements OnInit {
     this.initializeExtensions();
 
     const updatedItem = this.extensions.find(
-      (item) => `x-${item.label}` === newFullKey
+      (item) => `x-${item.label}` === newFullKey,
     );
 
     if (updatedItem) {
@@ -179,13 +185,13 @@ export class SchemaExtensionsComponent implements OnInit {
 
     const extensionKey = `x-custom-extension-${Date.now()}`;
 
-    this.selectedSchema[extensionKey] = 'Example';
+    (this.selectedSchema as Record<string, unknown>)[extensionKey] = 'Example';
 
     this.extensionChanged.emit(this.selectedSchema);
     this.initializeExtensions();
 
     this.currentIndex = this.extensions.findIndex(
-      (item) => item.label === extensionKey
+      (item) => item.label === extensionKey,
     );
 
     if (this.currentIndex !== -1) {
@@ -215,7 +221,9 @@ export class SchemaExtensionsComponent implements OnInit {
     const selectedExtensionKey = this.extensions[this.currentIndex]?.fullKey;
 
     if (selectedExtensionKey && selectedExtensionKey in this.selectedSchema) {
-      delete this.selectedSchema[selectedExtensionKey];
+      delete (this.selectedSchema as Record<string, unknown>)[
+        selectedExtensionKey
+      ];
 
       this.extensionChanged.emit(this.selectedSchema);
       this.initializeExtensions();

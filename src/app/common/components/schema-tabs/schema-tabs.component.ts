@@ -7,6 +7,8 @@ import {
   ViewChild,
   SimpleChanges,
   inject,
+  OnInit,
+  OnChanges,
 } from '@angular/core';
 import { MessageService, TreeNode } from 'primeng/api';
 import { Button, ButtonModule } from 'primeng/button';
@@ -26,6 +28,12 @@ import { InputTextModule } from 'primeng/inputtext';
 import { Router, RouterModule } from '@angular/router';
 import { TooltipModule } from 'primeng/tooltip';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import {
+  SchemaRow,
+  NamedSchema,
+  SchemaObject,
+} from '../../../models/swagger.types';
+import { ApiDataService } from '../../../services/api-data.service';
 
 @Component({
   selector: 'app-schema-tabs',
@@ -55,16 +63,19 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
   templateUrl: './schema-tabs.component.html',
   styleUrls: ['./schema-tabs.component.css'],
 })
-export class SchemaTabsComponent {
-  @Input() selectedSchema: any;
-  @Input() nameOfId: string = '';
-  @Input() selectedSchemaName: any;
-  @Input() apiDataService: any;
+export class SchemaTabsComponent implements OnInit, OnChanges {
+  @Input() selectedSchema!: SchemaObject;
+  @Input() nameOfId = '';
+  @Input() selectedSchemaName!: string;
+  @Input() apiDataService!: ApiDataService;
 
   @Output() activeTabChange = new EventEmitter<string>();
-  @Output() schemaUpdated = new EventEmitter<any>();
-  @Output() deleteRow = new EventEmitter<any>();
-  @Output() addScheme = new EventEmitter<{ event: Event; rowData: any }>();
+  @Output() schemaUpdated = new EventEmitter<SchemaObject>();
+  @Output() deleteRow = new EventEmitter<SchemaRow>();
+  @Output() addScheme = new EventEmitter<{
+    event: Event;
+    rowData: SchemaRow;
+  }>();
   @Output() deleteRowEvent = new EventEmitter<void>();
 
   @ViewChild(SchemeTypeOverlayPanelComponent)
@@ -93,26 +104,25 @@ export class SchemaTabsComponent {
   ];
 
   private isUpdating = false;
-  selectedRowData: any;
+  selectedRowData: SchemaRow | undefined;
   jsonTree: TreeNode[] = [];
   swaggerSubscription!: Subscription;
-  schema: string = '';
+  schema = '';
   cols: { field: string; header: string }[] = [];
-  selectedCol: any;
-  apiSchemas: any[] = [];
+  selectedCol!: SchemaObject;
+  apiSchemas: NamedSchema[] = [];
   selectedLanguage = 'en';
 
   private router = inject(Router);
 
   constructor(
     private toastMessageService: MessageService,
-    public translate: TranslateService
+    public translate: TranslateService,
   ) {
     const savedLang = localStorage.getItem('language') || 'en';
     this.selectedLanguage = savedLang;
     this.translate.setDefaultLang(savedLang);
     this.translate.use(savedLang);
-    this.translate.onLangChange.subscribe(() => {});
   }
 
   ngOnInit(): void {
@@ -139,7 +149,7 @@ export class SchemaTabsComponent {
     ];
   }
 
-  onSchemaUpdated(updatedSchema: any): void {
+  onSchemaUpdated(updatedSchema: SchemaObject): void {
     console.log('Schema updated in child:', updatedSchema);
 
     // this.selectedSchema = updatedSchema;
@@ -159,7 +169,7 @@ export class SchemaTabsComponent {
     this.fetchModelDetails();
   }
 
-  handleRowDeletion(deletedRow: any): void {
+  handleRowDeletion(deletedRow: SchemaRow): void {
     if (!this.jsonTree || !Array.isArray(this.jsonTree)) {
       console.error('Error: jsonTree is not properly initialized.');
       return;
@@ -179,8 +189,8 @@ export class SchemaTabsComponent {
     this.deleteRow.emit(deletedRow);
   }
 
-  handleArray(property: any): string {
-    const resolveArrayType = (items: any): string => {
+  handleArray(property: SchemaObject): string {
+    const resolveArrayType = (items: SchemaObject): string => {
       if (!items || Object.keys(items).length === 0) {
         return '';
       }
@@ -194,7 +204,7 @@ export class SchemaTabsComponent {
         items.type === 'array' ||
         (Array.isArray(items.type) && items.type.includes('array'))
       ) {
-        const nestedType = resolveArrayType(items.items);
+        const nestedType = resolveArrayType(items.items!);
         return `array[${nestedType}]`;
       }
 
@@ -211,7 +221,7 @@ export class SchemaTabsComponent {
 
     const items = property.items;
 
-    const resolvedItemType = resolveArrayType(items);
+    const resolvedItemType = resolveArrayType(items!);
 
     const parentTypes = Array.isArray(property.type)
       ? property.type
@@ -223,11 +233,11 @@ export class SchemaTabsComponent {
         ? `array[${resolvedItemType}] or null`
         : `array or null`
       : resolvedItemType
-      ? `array[${resolvedItemType}]`
-      : `array`;
+        ? `array[${resolvedItemType}]`
+        : `array`;
   }
 
-  getSchemaName(schema: any): string {
+  getSchemaName(schema: SchemaObject): string {
     if (schema?.$ref) {
       const refSchemaName = this.extractSchemaNameFromRef(schema.$ref);
       return refSchemaName;
@@ -244,20 +254,20 @@ export class SchemaTabsComponent {
     return schema?.allOf
       ? this.formatTypeWithCount('allOf', Object.keys(schema.allOf).length)
       : schema?.oneOf
-      ? this.formatTypeWithCount('oneOf', Object.keys(schema.oneOf).length)
-      : schema?.anyOf
-      ? this.formatTypeWithCount('anyOf', Object.keys(schema.anyOf).length)
-      : schema?.properties
-      ? this.formatTypeWithCount(
-          'object',
-          Object.keys(schema.properties).length
-        )
-      : schema?.enum
-      ? this.formatTypeWithCount('enum', schema.enum.length)
-      : schema?.type || 'unknown';
+        ? this.formatTypeWithCount('oneOf', Object.keys(schema.oneOf).length)
+        : schema?.anyOf
+          ? this.formatTypeWithCount('anyOf', Object.keys(schema.anyOf).length)
+          : schema?.properties
+            ? this.formatTypeWithCount(
+                'object',
+                Object.keys(schema.properties).length,
+              )
+            : schema?.enum
+              ? this.formatTypeWithCount('enum', schema.enum.length)
+              : schema?.type || 'unknown';
   }
 
-  modifyExtensions = (schema: any): any => {
+  modifyExtensions = (schema: SchemaObject): SchemaObject => {
     if (!schema || typeof schema !== 'object') return schema;
 
     if (!schema[`x-${this.nameOfId}`]) {
@@ -271,16 +281,16 @@ export class SchemaTabsComponent {
     return Math.random().toString(36).substring(2, 15);
   };
 
-  handleSchemaUpdated(event: any) {
+  handleSchemaUpdated(event: SchemaObject) {
     this.updateFieldInSchemaById(event, this.selectedSchema);
     this.onSchemaUpdated(this.selectedSchema);
     this.fetchModelDetails();
   }
 
   updateFieldInSchemaById(
-    event: any,
-    schema: any,
-    resolvedRefs: Set<string> = new Set()
+    event: SchemaObject,
+    schema: SchemaObject,
+    resolvedRefs = new Set<string>(),
   ): boolean {
     if (!schema || !event) {
       return false;
@@ -303,7 +313,7 @@ export class SchemaTabsComponent {
         const updated = this.updateFieldInSchemaById(
           event,
           property,
-          resolvedRefs
+          resolvedRefs,
         );
         if (updated) {
           return true;
@@ -311,14 +321,14 @@ export class SchemaTabsComponent {
       }
     }
 
-    const compositeConstructs = ['allOf', 'anyOf', 'oneOf'];
+    const compositeConstructs = ['allOf', 'anyOf', 'oneOf'] as const;
     for (const construct of compositeConstructs) {
       if (schema[construct] && Array.isArray(schema[construct])) {
         for (const subSchema of schema[construct]) {
           const updated = this.updateFieldInSchemaById(
             event,
             subSchema,
-            resolvedRefs
+            resolvedRefs,
           );
           if (updated) {
             return true;
@@ -331,7 +341,7 @@ export class SchemaTabsComponent {
       const updated = this.updateFieldInSchemaById(
         event,
         schema.additionalProperties,
-        resolvedRefs
+        resolvedRefs,
       );
       if (updated) {
         return true;
@@ -342,7 +352,7 @@ export class SchemaTabsComponent {
       const updated = this.updateFieldInSchemaById(
         event,
         schema.items,
-        resolvedRefs
+        resolvedRefs,
       );
       if (updated) {
         return true;
@@ -363,7 +373,7 @@ export class SchemaTabsComponent {
         return this.updateFieldInSchemaById(
           event,
           referencedSchema,
-          resolvedRefs
+          resolvedRefs,
         );
       }
     }
@@ -371,7 +381,7 @@ export class SchemaTabsComponent {
     return false;
   }
 
-  shouldShowAddButton(schema: any): boolean {
+  shouldShowAddButton(schema: SchemaObject): boolean {
     if (!schema) {
       return false;
     }
@@ -403,7 +413,7 @@ export class SchemaTabsComponent {
       'array',
       'dictionary',
     ];
-    if (excludedTypes.includes(schema.type)) {
+    if (excludedTypes.includes(schema.type as string)) {
       return false;
     }
 
@@ -451,7 +461,7 @@ export class SchemaTabsComponent {
     return `${type} {${count}}`;
   }
 
-  formatType = (type: any): string => {
+  formatType = (type: string | string[]): string => {
     if (Array.isArray(type)) {
       return type.join(' | ');
     } else {
@@ -460,26 +470,26 @@ export class SchemaTabsComponent {
   };
 
   schemaToTreeNode(
-    schema: any,
+    schema: SchemaObject,
     rootNode: TreeNode | null = null,
-    resolvedRefs: Set<string> = new Set()
+    resolvedRefs = new Set<string>(),
   ): TreeNode[] {
     const nodes: TreeNode[] = [];
 
     const schemaName = schema?.allOf
       ? this.formatTypeWithCount('allOf', Object.keys(schema.allOf).length)
       : schema?.oneOf
-      ? this.formatTypeWithCount('oneOf', Object.keys(schema.oneOf).length)
-      : schema?.anyOf
-      ? this.formatTypeWithCount('anyOf', Object.keys(schema.anyOf).length)
-      : schema?.properties
-      ? this.formatTypeWithCount(
-          'object',
-          Object.keys(schema.properties).length
-        )
-      : schema?.enum
-      ? this.formatTypeWithCount('enum', schema.enum.length)
-      : schema?.type || 'unknown';
+        ? this.formatTypeWithCount('oneOf', Object.keys(schema.oneOf).length)
+        : schema?.anyOf
+          ? this.formatTypeWithCount('anyOf', Object.keys(schema.anyOf).length)
+          : schema?.properties
+            ? this.formatTypeWithCount(
+                'object',
+                Object.keys(schema.properties).length,
+              )
+            : schema?.enum
+              ? this.formatTypeWithCount('enum', schema.enum.length)
+              : schema?.type || 'unknown';
 
     if (!rootNode) {
       this.modifyExtensions(schema);
@@ -515,7 +525,10 @@ export class SchemaTabsComponent {
       node.children?.forEach(referenceChildren);
     };
 
-    const processSubSchemas = (subSchemas: any[], _typeLabel: string) => {
+    const processSubSchemas = (
+      subSchemas: SchemaObject[],
+      _typeLabel: string,
+    ) => {
       const validTypes = [
         'array',
         'integer',
@@ -527,7 +540,7 @@ export class SchemaTabsComponent {
         'any',
       ];
 
-      subSchemas.forEach((subSchema: any) => {
+      subSchemas.forEach((subSchema: SchemaObject) => {
         this.modifyExtensions(subSchema);
 
         if (subSchema?.$ref) {
@@ -556,7 +569,7 @@ export class SchemaTabsComponent {
               const resolvedChildren = this.schemaToTreeNode(
                 referencedSchema,
                 null,
-                resolvedRefs
+                resolvedRefs,
               );
 
               resolvedChildren.forEach((resolvedChild) => {
@@ -591,8 +604,8 @@ export class SchemaTabsComponent {
           };
 
           const processItemsRecursively = (
-            items: any,
-            parentNode: TreeNode
+            items: SchemaObject,
+            parentNode: TreeNode,
           ) => {
             const hasType = !!items.type;
             const hasProperties =
@@ -603,7 +616,7 @@ export class SchemaTabsComponent {
               const resolvedChildren = this.schemaToTreeNode(
                 items,
                 null,
-                resolvedRefs
+                resolvedRefs,
               );
 
               resolvedChildren.forEach((resolvedChild) => {
@@ -611,13 +624,13 @@ export class SchemaTabsComponent {
                   if (resolvedChild.data.type) {
                     resolvedChild.data.type = resolvedChild.data.type.replace(
                       /\s\{\d+\}/,
-                      ''
+                      '',
                     );
                   }
                   if (resolvedChild.data.name) {
                     resolvedChild.data.name = resolvedChild.data.name.replace(
                       /\s\{\d+\}/,
-                      ''
+                      '',
                     );
                   }
                 }
@@ -629,7 +642,7 @@ export class SchemaTabsComponent {
                   resolvedChild.children.length > 0
                 ) {
                   const deepestItems = this.getDeepestItems(
-                    resolvedChild.children
+                    resolvedChild.children,
                   );
                   deepestItems.forEach((deepestItem) => {
                     parentNode.children!.push(deepestItem);
@@ -638,7 +651,7 @@ export class SchemaTabsComponent {
                   resolvedChild.data &&
                   resolvedChild.data.type === 'array'
                 ) {
-                  processItemsRecursively(items.items, parentNode);
+                  processItemsRecursively(items.items!, parentNode);
                 } else if (
                   items.additionalProperties &&
                   items.additionalProperties.properties
@@ -646,11 +659,11 @@ export class SchemaTabsComponent {
                   const additionalPropsResolved = this.schemaToTreeNode(
                     items.additionalProperties,
                     null,
-                    resolvedRefs
+                    resolvedRefs,
                   );
 
                   const additionalDeepestItems = this.getDeepestItems(
-                    additionalPropsResolved
+                    additionalPropsResolved,
                   );
                   additionalDeepestItems.forEach((deepestItem) => {
                     parentNode.children!.push(deepestItem);
@@ -704,8 +717,8 @@ export class SchemaTabsComponent {
           }
 
           if (hasProperties) {
-            Object.keys(additionalProps.properties).forEach((key) => {
-              const subProperty = additionalProps.properties[key];
+            Object.keys(additionalProps.properties!).forEach((key) => {
+              const subProperty = additionalProps.properties![key];
 
               const subChildNode: TreeNode = {
                 label: key,
@@ -731,7 +744,7 @@ export class SchemaTabsComponent {
             const resolvedChildren = this.schemaToTreeNode(
               subSchema.additionalProperties,
               null,
-              resolvedRefs
+              resolvedRefs,
             );
 
             resolvedChildren.forEach((resolvedChild) => {
@@ -742,7 +755,7 @@ export class SchemaTabsComponent {
                 resolvedChild.children.length > 0
               ) {
                 const deepestItems = this.getDeepestItems(
-                  resolvedChild.children
+                  resolvedChild.children,
                 );
                 deepestItems.forEach((deepestItem) => {
                   childNode.children!.push(deepestItem);
@@ -757,7 +770,7 @@ export class SchemaTabsComponent {
 
           rootNode.children!.push(childNode);
         } else if (
-          (subSchema?.type && validTypes.includes(subSchema.type)) ||
+          (subSchema?.type && validTypes.includes(subSchema.type as string)) ||
           Array.isArray(subSchema?.type)
         ) {
           let typeLabel: string | string[] = subSchema.type;
@@ -765,8 +778,8 @@ export class SchemaTabsComponent {
           const itemsType = Array.isArray(subSchema.items?.type)
             ? subSchema.items?.type
             : subSchema.items?.type
-            ? [subSchema.items.type]
-            : [];
+              ? [subSchema.items.type]
+              : [];
 
           if (
             Array.isArray(subSchema.type) &&
@@ -817,7 +830,7 @@ export class SchemaTabsComponent {
           const resolvedSubSchemas = this.schemaToTreeNode(
             subSchema,
             null,
-            resolvedRefs
+            resolvedRefs,
           );
 
           resolvedSubSchemas.forEach((resolvedChild) => {
@@ -848,7 +861,7 @@ export class SchemaTabsComponent {
       // console.log('Scheama:', schema.required);
 
       Object.keys(schema.properties).forEach((propertyKey) => {
-        const property = schema.properties[propertyKey];
+        const property = schema.properties![propertyKey];
 
         if (!property) {
           console.warn(`Property ${propertyKey} is null or undefined.`);
@@ -891,7 +904,7 @@ export class SchemaTabsComponent {
               const resolvedChildren = this.schemaToTreeNode(
                 referencedSchema,
                 null,
-                resolvedRefs
+                resolvedRefs,
               );
 
               resolvedChildren.forEach((resolvedChild) => {
@@ -907,8 +920,8 @@ export class SchemaTabsComponent {
           const combinedType = property.allOf
             ? 'allOf'
             : property.oneOf
-            ? 'oneOf'
-            : 'anyOf';
+              ? 'oneOf'
+              : 'anyOf';
 
           this.modifyExtensions(property);
 
@@ -920,7 +933,7 @@ export class SchemaTabsComponent {
               type:
                 this.formatTypeWithCount(
                   combinedType,
-                  Object.keys(property[combinedType]).length
+                  Object.keys(property[combinedType]!).length,
                 ) || '',
               showReferenceButton: !!property?.$ref,
               editDisabled: !!property?.$ref,
@@ -939,7 +952,7 @@ export class SchemaTabsComponent {
           const resolvedChildren = this.schemaToTreeNode(
             property,
             null,
-            resolvedRefs
+            resolvedRefs,
           );
 
           resolvedChildren.forEach((resolvedChild) => {
@@ -977,7 +990,7 @@ export class SchemaTabsComponent {
           const resolvedChildren = this.schemaToTreeNode(
             property,
             null,
-            resolvedRefs
+            resolvedRefs,
           );
 
           resolvedChildren.forEach((resolvedChild) => {
@@ -1050,8 +1063,8 @@ export class SchemaTabsComponent {
           }
 
           if (hasProperties) {
-            Object.keys(additionalProps.properties).forEach((key) => {
-              const subProperty = additionalProps.properties[key];
+            Object.keys(additionalProps.properties!).forEach((key) => {
+              const subProperty = additionalProps.properties![key];
               this.modifyExtensions(subProperty);
 
               const subChildNode: TreeNode = {
@@ -1080,7 +1093,7 @@ export class SchemaTabsComponent {
             const resolvedChildren = this.schemaToTreeNode(
               property.additionalProperties,
               null,
-              resolvedRefs
+              resolvedRefs,
             );
 
             resolvedChildren.forEach((resolvedChild) => {
@@ -1091,7 +1104,7 @@ export class SchemaTabsComponent {
                 resolvedChild.children.length > 0
               ) {
                 const deepestItems = this.getDeepestItems(
-                  resolvedChild.children
+                  resolvedChild.children,
                 );
                 deepestItems.forEach((deepestItem) => {
                   childNode.children!.push(deepestItem);
@@ -1129,8 +1142,8 @@ export class SchemaTabsComponent {
           };
 
           const processItemsRecursively = (
-            items: any,
-            parentNode: TreeNode
+            items: SchemaObject,
+            parentNode: TreeNode,
           ) => {
             const hasType = !!items.type;
             const hasProperties =
@@ -1141,7 +1154,7 @@ export class SchemaTabsComponent {
               const resolvedChildren = this.schemaToTreeNode(
                 items,
                 null,
-                resolvedRefs
+                resolvedRefs,
               );
 
               resolvedChildren.forEach((resolvedChild) => {
@@ -1149,13 +1162,13 @@ export class SchemaTabsComponent {
                   if (resolvedChild.data.type) {
                     resolvedChild.data.type = resolvedChild.data.type.replace(
                       /\s\{\d+\}/,
-                      ''
+                      '',
                     );
                   }
                   if (resolvedChild.data.name) {
                     resolvedChild.data.name = resolvedChild.data.name.replace(
                       /\s\{\d+\}/,
-                      ''
+                      '',
                     );
                   }
                 }
@@ -1167,7 +1180,7 @@ export class SchemaTabsComponent {
                   resolvedChild.children.length > 0
                 ) {
                   const deepestItems = this.getDeepestItems(
-                    resolvedChild.children
+                    resolvedChild.children,
                   );
                   deepestItems.forEach((deepestItem) => {
                     parentNode.children!.push(deepestItem);
@@ -1176,7 +1189,7 @@ export class SchemaTabsComponent {
                   resolvedChild.data &&
                   resolvedChild.data.type === 'array'
                 ) {
-                  processItemsRecursively(items.items, parentNode);
+                  processItemsRecursively(items.items!, parentNode);
                 } else if (
                   items.additionalProperties &&
                   items.additionalProperties.properties
@@ -1184,11 +1197,11 @@ export class SchemaTabsComponent {
                   const additionalPropsResolved = this.schemaToTreeNode(
                     items.additionalProperties,
                     null,
-                    resolvedRefs
+                    resolvedRefs,
                   );
 
                   const additionalDeepestItems = this.getDeepestItems(
-                    additionalPropsResolved
+                    additionalPropsResolved,
                   );
                   additionalDeepestItems.forEach((deepestItem) => {
                     parentNode.children!.push(deepestItem);
@@ -1277,7 +1290,7 @@ export class SchemaTabsComponent {
       const resolvedChildren = this.schemaToTreeNode(
         schema.additionalProperties,
         null,
-        resolvedRefs
+        resolvedRefs,
       );
 
       resolvedChildren.forEach((resolvedChild) => {
@@ -1315,7 +1328,7 @@ export class SchemaTabsComponent {
         const resolvedChildren = this.schemaToTreeNode(
           schema.items,
           null,
-          resolvedRefs
+          resolvedRefs,
         );
 
         resolvedChildren.forEach((resolvedChild) => {
@@ -1335,7 +1348,7 @@ export class SchemaTabsComponent {
     return nodes;
   }
 
-  handleAdditionalProperties(property: any): string {
+  handleAdditionalProperties(property: SchemaObject): string {
     const additionalProps = property.additionalProperties;
 
     if (!additionalProps) {
@@ -1378,7 +1391,7 @@ export class SchemaTabsComponent {
     return `dictionary[string, ${types}${additionalFormat}]`;
   }
 
-  private checkNestedProperties(nestedProps: any): boolean {
+  private checkNestedProperties(nestedProps: SchemaObject): boolean {
     if (!nestedProps || typeof nestedProps !== 'object') {
       return false;
     }
@@ -1397,7 +1410,7 @@ export class SchemaTabsComponent {
     return false;
   }
 
-  formatPropertyType(property: any): string {
+  formatPropertyType(property: SchemaObject): string {
     if (Array.isArray(property.type)) {
       if (property.type.length === 2 && property.type.includes('null')) {
         const nonNullType = property.type.find((t: string) => t !== 'null');
@@ -1415,7 +1428,7 @@ export class SchemaTabsComponent {
     return 'any';
   }
 
-  handleGoRefScheme(event: any): void {
+  handleGoRefScheme(event: string): void {
     this.router.navigate(['/schemas', event]);
   }
 
@@ -1547,7 +1560,7 @@ export class SchemaTabsComponent {
           specialTypes.includes(cleanType(t)) ||
           stringFormats.includes(cleanType(t)) ||
           numberFormats.includes(cleanType(t)) ||
-          intFormats.includes(cleanType(t))
+          intFormats.includes(cleanType(t)),
       );
     };
 
@@ -1582,15 +1595,15 @@ export class SchemaTabsComponent {
 
     if (Array.isArray(type)) {
       return type.every((t) =>
-        this.isSpecialType(typeof t === 'string' ? t : t.type)
+        this.isSpecialType(typeof t === 'string' ? t : t.type),
       );
     }
 
     return false;
   }
 
-  toggleChildOverlay(event: Event, rowData: any): void {
-    this.selectedCol = this.findFieldInSchema(rowData, this.selectedSchema);
+  toggleChildOverlay(event: Event, rowData: SchemaRow): void {
+    this.selectedCol = this.findFieldInSchema(rowData, this.selectedSchema)!;
     this.childComponent.toggleOverlay(event, rowData, this.selectedCol);
   }
 
@@ -1609,14 +1622,14 @@ export class SchemaTabsComponent {
     return deepestItems;
   }
 
-  onFieldBlur(_field: string, event: Event, rowData: any): void {
+  onFieldBlur(_field: string, event: Event, rowData: SchemaRow): void {
     if (this.isUpdating) return;
     this.isUpdating = true;
     const value = (event.target as HTMLInputElement).value;
     this.updateSchemaField(value, rowData);
     this.isUpdating = false;
   }
-  onFieldEnter(_field: string, event: Event, rowData: any): void {
+  onFieldEnter(_field: string, event: Event, rowData: SchemaRow): void {
     if (this.isUpdating || (event as KeyboardEvent).key !== 'Enter') return;
     this.isUpdating = true;
     const inputElement = event.target as HTMLInputElement;
@@ -1626,12 +1639,12 @@ export class SchemaTabsComponent {
     this.isUpdating = false;
   }
 
-  updateSchemaField(newName: string, rowData: any): void {
+  updateSchemaField(newName: string, rowData: SchemaRow): void {
     //TODO: Test disc and arrays
     const updateInSchema = (
-      schema: any,
+      schema: Record<string, SchemaObject>,
       oldName: string,
-      newName: string
+      newName: string,
     ): void => {
       const propertyValue = schema[oldName];
 
@@ -1645,20 +1658,20 @@ export class SchemaTabsComponent {
       schema[newName] = propertyValue;
     };
 
-    const findAndUpdate = (schema: any): void => {
+    const findAndUpdate = (schema: SchemaObject): void => {
       if (!schema || typeof schema !== 'object') return;
 
       if (schema.properties) {
         const propertyKey = Object.keys(schema.properties).find((key) => {
-          const propertyId = schema.properties[key][`x-${this.nameOfId}`]?.id;
+          const propertyId = schema.properties![key][`x-${this.nameOfId}`]?.id;
           const isMatchingId = propertyId === rowData.uniqueId;
 
           if (isMatchingId) {
             return true;
           }
 
-          if (schema.properties[key].properties) {
-            findAndUpdate(schema.properties[key]);
+          if (schema.properties![key].properties) {
+            findAndUpdate(schema.properties![key]);
           }
 
           return false;
@@ -1670,9 +1683,9 @@ export class SchemaTabsComponent {
         }
       }
 
-      ['allOf', 'anyOf', 'oneOf'].forEach((composite) => {
+      (['allOf', 'anyOf', 'oneOf'] as const).forEach((composite) => {
         if (schema[composite] && Array.isArray(schema[composite])) {
-          schema[composite].forEach((subSchema: any) => {
+          schema[composite].forEach((subSchema: SchemaObject) => {
             findAndUpdate(subSchema);
           });
         }
@@ -1680,7 +1693,7 @@ export class SchemaTabsComponent {
 
       if (schema.items) {
         if (Array.isArray(schema.items)) {
-          schema.items.forEach((item: any) => findAndUpdate(item));
+          schema.items.forEach((item: SchemaObject) => findAndUpdate(item));
         } else {
           findAndUpdate(schema.items);
         }
@@ -1718,12 +1731,12 @@ export class SchemaTabsComponent {
     };
   }
 
-  isValidType(type: any): boolean {
+  isValidType(type: string | string[] | undefined): boolean {
     if (type === undefined) return false;
 
     if (Array.isArray(type)) {
       return type.every(
-        (t) => typeof t === 'string' && this.VALID_TYPES.includes(t)
+        (t) => typeof t === 'string' && this.VALID_TYPES.includes(t),
       );
     } else if (typeof type === 'string') {
       const arrayTypeMatch = type.match(/^Array\((\w+)\)$/);
@@ -1737,18 +1750,18 @@ export class SchemaTabsComponent {
     return false;
   }
 
-  onInfoClick(rowData: any): void {
+  onInfoClick(rowData: SchemaRow): void {
     if (!this.selectedSchema || !rowData || !rowData.uniqueId) {
       console.warn(
-        'No schema or invalid row data provided for required toggle.'
+        'No schema or invalid row data provided for required toggle.',
       );
       return;
     }
 
     const toggleRequiredByUniqueId = (
-      schema: any,
+      schema: SchemaObject,
       uniqueId: string,
-      fieldName: string
+      fieldName: string,
     ): boolean => {
       if (!schema || typeof schema !== 'object') return false;
 
@@ -1763,7 +1776,7 @@ export class SchemaTabsComponent {
 
             if (isRequired) {
               schema.required = schema.required.filter(
-                (field: string) => field !== fieldName
+                (field: string) => field !== fieldName,
               );
             } else {
               schema.required.push(fieldName);
@@ -1776,7 +1789,7 @@ export class SchemaTabsComponent {
             toggleRequiredByUniqueId(
               schema.properties[key],
               uniqueId,
-              fieldName
+              fieldName,
             )
           ) {
             return true;
@@ -1784,10 +1797,10 @@ export class SchemaTabsComponent {
         }
       }
 
-      ['allOf', 'oneOf', 'anyOf'].forEach((compositeKey) => {
+      (['allOf', 'oneOf', 'anyOf'] as const).forEach((compositeKey) => {
         if (schema[compositeKey] && Array.isArray(schema[compositeKey])) {
-          schema[compositeKey].forEach((subSchema: any) =>
-            toggleRequiredByUniqueId(subSchema, uniqueId, fieldName)
+          schema[compositeKey].forEach((subSchema: SchemaObject) =>
+            toggleRequiredByUniqueId(subSchema, uniqueId, fieldName),
           );
         }
       });
@@ -1796,14 +1809,14 @@ export class SchemaTabsComponent {
         toggleRequiredByUniqueId(
           schema.additionalProperties,
           uniqueId,
-          fieldName
+          fieldName,
         );
       }
 
       if (schema.items) {
         if (Array.isArray(schema.items)) {
-          schema.items.forEach((item: any) =>
-            toggleRequiredByUniqueId(item, uniqueId, fieldName)
+          schema.items.forEach((item: SchemaObject) =>
+            toggleRequiredByUniqueId(item, uniqueId, fieldName),
           );
         } else {
           toggleRequiredByUniqueId(schema.items, uniqueId, fieldName);
@@ -1817,7 +1830,7 @@ export class SchemaTabsComponent {
     const isUpdated = toggleRequiredByUniqueId(
       this.selectedSchema,
       rowData.uniqueId,
-      fieldName
+      fieldName!,
     );
 
     if (isUpdated) {
@@ -1825,20 +1838,23 @@ export class SchemaTabsComponent {
     }
   }
 
-  onBookClick(event: Event, rowData: any): void {
+  onBookClick(event: Event, rowData: SchemaRow): void {
     this.selectedRowData = rowData;
-    this.selectedCol = this.findFieldInSchema(rowData, this.selectedSchema);
+    this.selectedCol = this.findFieldInSchema(rowData, this.selectedSchema)!;
     this.childComponentOverlayTextarea?.toggleOverlay(event, this.selectedCol);
   }
 
-  onDeleteClick(rowData: any): void {
+  onDeleteClick(rowData: SchemaRow): void {
     //TODO: Delete also from the req if it is insided
     if (!this.selectedSchema || !rowData || !rowData.uniqueId) {
       console.warn('No schema or invalid row data provided for deletion.');
       return;
     }
 
-    const deleteFieldByUniqueId = (schema: any, uniqueId: string): boolean => {
+    const deleteFieldByUniqueId = (
+      schema: SchemaObject,
+      uniqueId: string,
+    ): boolean => {
       if (!schema || typeof schema !== 'object') return false;
 
       if (schema.properties) {
@@ -1852,10 +1868,11 @@ export class SchemaTabsComponent {
         }
       }
 
-      ['allOf', 'oneOf', 'anyOf'].forEach((compositeKey) => {
+      (['allOf', 'oneOf', 'anyOf'] as const).forEach((compositeKey) => {
         if (schema[compositeKey] && Array.isArray(schema[compositeKey])) {
           schema[compositeKey] = schema[compositeKey].filter(
-            (subSchema: any) => subSchema[`x-${this.nameOfId}`]?.id !== uniqueId
+            (subSchema: SchemaObject) =>
+              subSchema[`x-${this.nameOfId}`]?.id !== uniqueId,
           );
         }
       });
@@ -1871,9 +1888,9 @@ export class SchemaTabsComponent {
 
       if (schema.items) {
         if (Array.isArray(schema.items)) {
-          schema.items = schema.items.filter(
-            (item: any) => item[`x-${this.nameOfId}`]?.id !== uniqueId
-          );
+          schema.items = (schema.items as SchemaObject[]).filter(
+            (item: SchemaObject) => item[`x-${this.nameOfId}`]?.id !== uniqueId,
+          ) as unknown as SchemaObject;
         } else if (schema.items[`x-${this.nameOfId}`]?.id === uniqueId) {
           delete schema.items;
           return true;
@@ -1885,7 +1902,7 @@ export class SchemaTabsComponent {
 
     const deleted = deleteFieldByUniqueId(
       this.selectedSchema,
-      rowData.uniqueId
+      rowData.uniqueId,
     );
 
     if (deleted) {
@@ -1902,8 +1919,8 @@ export class SchemaTabsComponent {
     }
   }
 
-  handleAddScheme(_event: Event, rowData: any): void {
-    this.selectedCol = this.findFieldInSchema(rowData, this.selectedSchema);
+  handleAddScheme(_event: Event, rowData: SchemaRow): void {
+    this.selectedCol = this.findFieldInSchema(rowData, this.selectedSchema)!;
 
     let addedToSchema = false;
     let isComposite = false;
@@ -1925,12 +1942,12 @@ export class SchemaTabsComponent {
         this.selectedCol.additionalProperties = {};
       }
 
-      const newProperty: Record<string, any> = {
+      const newProperty = {
         type: 'string',
         [`x-${this.nameOfId}`]: {
           id: this.generateUniqueId(),
         },
-      };
+      } as SchemaObject;
 
       this.modifyExtensions(newProperty);
       uniqueId = newProperty[`x-${this.nameOfId}`]?.id || 'no-id';
@@ -1938,8 +1955,8 @@ export class SchemaTabsComponent {
       if (this.selectedCol.properties) {
         const isDuplicate = Object.keys(this.selectedCol.properties).some(
           (key) =>
-            this.selectedCol.properties[key][`x-${this.nameOfId}`]?.id ===
-            uniqueId
+            this.selectedCol.properties![key][`x-${this.nameOfId}`]?.id ===
+            uniqueId,
         );
 
         if (!isDuplicate) {
@@ -1950,17 +1967,17 @@ export class SchemaTabsComponent {
         }
       }
 
-      ['allOf', 'anyOf', 'oneOf'].forEach((composite) => {
+      (['allOf', 'anyOf', 'oneOf'] as const).forEach((composite) => {
         if (
           this.selectedCol[composite] &&
           Array.isArray(this.selectedCol[composite])
         ) {
           const isDuplicate = this.selectedCol[composite].some(
-            (item) => item[`x-${this.nameOfId}`]?.id === uniqueId
+            (item) => item[`x-${this.nameOfId}`]?.id === uniqueId,
           );
 
           if (!isDuplicate) {
-            this.selectedCol[composite].push(newProperty);
+            this.selectedCol[composite]!.push(newProperty);
             addedToSchema = true;
             isComposite = true;
             this.fetchModelDetails();
@@ -1976,15 +1993,17 @@ export class SchemaTabsComponent {
           : [this.selectedCol.items];
 
         const isDuplicate = items.some(
-          (item: Record<string, any>) =>
-            item[`x-${this.nameOfId}`]?.id === uniqueId
+          (item: SchemaObject) => item[`x-${this.nameOfId}`]?.id === uniqueId,
         );
 
         if (!isDuplicate) {
           if (Array.isArray(this.selectedCol.items)) {
             this.selectedCol.items.push(newProperty);
           } else if (typeof this.selectedCol.items === 'object') {
-            this.selectedCol.items = [this.selectedCol.items, newProperty];
+            this.selectedCol.items = [
+              this.selectedCol.items,
+              newProperty,
+            ] as unknown as SchemaObject;
           } else {
             this.selectedCol.items = newProperty;
           }
@@ -2011,13 +2030,13 @@ export class SchemaTabsComponent {
           addedToSchema = true;
         } else {
           console.warn(
-            'Property already exists in .additionalProperties. Skipping.'
+            'Property already exists in .additionalProperties. Skipping.',
           );
         }
       }
     } else {
       console.warn(
-        'selectedCol does not have properties or valid structures to add a new field.'
+        'selectedCol does not have properties or valid structures to add a new field.',
       );
     }
 
@@ -2056,7 +2075,7 @@ export class SchemaTabsComponent {
           expanded: true,
         };
 
-    const parentNode = this.findParentNode(this.jsonTree, rowData.uniqueId);
+    const parentNode = this.findParentNode(this.jsonTree, rowData.uniqueId!);
 
     if (parentNode) {
       if (!parentNode.children) {
@@ -2066,7 +2085,7 @@ export class SchemaTabsComponent {
       const nodeAlreadyExists = parentNode.children.some(
         (child) =>
           child.data.uniqueId === newSchemaNode.data.uniqueId ||
-          child.data.name === newSchemaNode.data.name
+          child.data.name === newSchemaNode.data.name,
       );
 
       if (!nodeAlreadyExists) {
@@ -2078,14 +2097,14 @@ export class SchemaTabsComponent {
       const nodeAlreadyExistsAtRoot = this.jsonTree.some(
         (node) =>
           node.data.uniqueId === newSchemaNode.data.uniqueId ||
-          node.data.name === newSchemaNode.data.name
+          node.data.name === newSchemaNode.data.name,
       );
 
       if (!nodeAlreadyExistsAtRoot) {
         this.jsonTree.push(newSchemaNode);
       } else {
         console.warn(
-          'Node already exists at the root level. Skipping addition.'
+          'Node already exists at the root level. Skipping addition.',
         );
       }
     }
@@ -2114,17 +2133,17 @@ export class SchemaTabsComponent {
   }
 
   findFieldInSchema(
-    rowData: any,
-    schema: any,
-    resolvedRefs: Set<string> = new Set()
-  ): any {
+    rowData: SchemaRow,
+    schema: SchemaObject,
+    resolvedRefs = new Set<string>(),
+  ): SchemaObject | null {
     if (!schema || !rowData) {
       return null;
     }
     if (
       rowData.uniqueId &&
       schema[`x-${this.nameOfId}`] &&
-      schema[`x-${this.nameOfId}`].id === rowData.uniqueId
+      schema[`x-${this.nameOfId}`]!.id === rowData.uniqueId
     ) {
       return schema;
     }
@@ -2140,7 +2159,7 @@ export class SchemaTabsComponent {
         const nestedField = this.findFieldInSchema(
           rowData,
           property,
-          resolvedRefs
+          resolvedRefs,
         );
         if (nestedField) {
           return nestedField;
@@ -2148,7 +2167,7 @@ export class SchemaTabsComponent {
       }
     }
 
-    const compositeConstructs = ['allOf', 'anyOf', 'oneOf'];
+    const compositeConstructs = ['allOf', 'anyOf', 'oneOf'] as const;
     for (const construct of compositeConstructs) {
       if (schema[construct] && Array.isArray(schema[construct])) {
         for (const subSchema of schema[construct]) {
@@ -2159,7 +2178,7 @@ export class SchemaTabsComponent {
           const field = this.findFieldInSchema(
             rowData,
             subSchema,
-            resolvedRefs
+            resolvedRefs,
           );
           if (field) {
             return field;
@@ -2176,7 +2195,7 @@ export class SchemaTabsComponent {
       const nestedField = this.findFieldInSchema(
         rowData,
         schema.additionalProperties,
-        resolvedRefs
+        resolvedRefs,
       );
       if (nestedField) {
         return nestedField;
@@ -2191,7 +2210,7 @@ export class SchemaTabsComponent {
       const nestedField = this.findFieldInSchema(
         rowData,
         schema.items,
-        resolvedRefs
+        resolvedRefs,
       );
       if (nestedField) {
         return nestedField;
@@ -2216,13 +2235,13 @@ export class SchemaTabsComponent {
     return null;
   }
 
-  getSchemaByRef(ref: string): any {
+  getSchemaByRef(ref: string): SchemaObject | undefined {
     const schemaName = this.extractSchemaNameFromRef(ref);
     return this.apiSchemas.find((schema) => schema.name === schemaName)
       ?.details;
   }
 
-  isRowDataMatching(rowData: any, schemaField: any): boolean {
+  isRowDataMatching(rowData: SchemaRow, schemaField: SchemaObject): boolean {
     if (!rowData || !schemaField) {
       console.warn('RowData or SchemaField is undefined or null:', {
         rowData,
@@ -2233,7 +2252,7 @@ export class SchemaTabsComponent {
     if (
       rowData.uniqueId &&
       schemaField[`x-${this.nameOfId}`] &&
-      schemaField[`x-${this.nameOfId}`].id === rowData.uniqueId
+      schemaField[`x-${this.nameOfId}`]!.id === rowData.uniqueId
     ) {
       return true;
     }

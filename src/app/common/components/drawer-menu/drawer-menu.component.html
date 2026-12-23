@@ -82,6 +82,7 @@
               <div class="flex items-center gap-2">
                 <img
                   [src]="getFlagUrl(selectedOption.code)"
+                  alt=""
                   style="width: 18px; height: 12px; object-fit: cover"
                 />
                 <div>{{ selectedOption.name }}</div>
@@ -91,6 +92,7 @@
               <div class="flex items-center gap-2">
                 <img
                   [src]="getFlagUrl(lang.code)"
+                  alt=""
                   style="width: 18px; height: 12px; object-fit: cover"
                 />
                 <div>{{ lang.name }}</div>
@@ -133,7 +135,7 @@
                     <i
                       [ngClass]="{
                         'pi pi-chevron-down transform transition-transform duration-400': true,
-                        'rotate-180': !isReferencesExpanded
+                        'rotate-180': !isReferencesExpanded,
                       }"
                     ></i>
                   </div>
@@ -221,7 +223,7 @@
                       <i
                         [ngClass]="{
                           'pi pi-chevron-down transform transition-transform duration-400': true,
-                          'rotate-180': !isPathsExpanded
+                          'rotate-180': !isPathsExpanded,
                         }"
                       ></i>
                     </div>
@@ -233,9 +235,7 @@
                     (onClick)="createNewPath(); $event.stopPropagation()"
                     pTooltip="{{ 'SIDEBAR.PATHS.ADD_PATH' | translate }}"
                     tooltipPosition="top"
-                    [styleClass]="
-                      'w-full flex justify-start items-center gap-2'
-                    "
+                    [styleClass]="'w-full flex justify-start items-center gap-2'"
                     class=""
                   >
                     <i class="pi pi-plus"></i>
@@ -258,9 +258,7 @@
                     (contextmenu)="onPathRightClick($event, path)"
                     (click)="pathsChevron.classList.toggle('rotate-180')"
                     class="w-full flex items-center text-sm rounded-border"
-                    [styleClass]="
-                      'w-full flex justify-start items-center gap-2'
-                    "
+                    [styleClass]="'w-full flex justify-start items-center gap-2'"
                   >
                     <div class="flex items-center gap-2 w-0 flex-grow">
                       <mat-icon
@@ -276,7 +274,7 @@
                           [pTooltip]="path.key"
                           tooltipPosition="top"
                         >
-                          {{ path.key | slice : 0 : 22 }}...
+                          {{ path.key | slice: 0 : 22 }}...
                         </span>
                       </ng-container>
 
@@ -327,7 +325,7 @@
                                 selectedMethod?.method === method.method &&
                                 selectedSection === 'method'
                                   ? 'var(--p-button-primary-color)'
-                                  : 'var(--p-button-secondary-color)'
+                                  : 'var(--p-button-secondary-color)',
                             }"
                           >
                             {{ method.method.toUpperCase() }}
@@ -335,8 +333,8 @@
 
                           <ng-container
                             *ngIf="
-                              (method.summary || path.key)?.length +
-                                (method.method?.length || 0) >
+                              (method.summary || path.key)?.length! +
+                                (method.method.length || 0) >
                                 23;
                               else normalText
                             "
@@ -348,9 +346,7 @@
                             >
                               {{
                                 method.summary || path.key
-                                  | slice
-                                    : 0
-                                    : 23 - (method.method?.length || 0)
+                                  | slice: 0 : 23 - (method.method.length || 0)
                               }}...
                             </span>
                           </ng-container>
@@ -403,7 +399,7 @@
                       <i
                         [ngClass]="{
                           'pi pi-chevron-down transform transition-transform duration-400': true,
-                          'rotate-180': !isModelsExpanded
+                          'rotate-180': !isModelsExpanded,
                         }"
                       ></i>
                     </div>
@@ -415,9 +411,7 @@
                     (onClick)="createNewModel(); $event.stopPropagation()"
                     pTooltip="{{ 'SIDEBAR.MODELS.ADD_MODEL' | translate }}"
                     tooltipPosition="top"
-                    [styleClass]="
-                      'w-full flex justify-start items-center gap-2'
-                    "
+                    [styleClass]="'w-full flex justify-start items-center gap-2'"
                     class=""
                   >
                     <i class="pi pi-plus"></i>
@@ -455,12 +449,14 @@
                       ></mat-icon>
                       <span
                         class="font-medium break-words text-sm"
-                        [pTooltip]="model.name.length > 18 ? model.name : null"
+                        [pTooltip]="
+                          (model.name.length > 18 ? model.name : null)!
+                        "
                         tooltipPosition="top"
                       >
                         {{
                           model.name.length > 18
-                            ? (model.name | slice : 0 : 18) + "..."
+                            ? (model.name | slice: 0 : 18) + "..."
                             : model.name
                         }}
                       </span>
@@ -783,7 +779,7 @@
       <p-button
         [label]="'SIDEBAR.COMMON.SAVE' | translate"
         (onClick)="renamedPath()"
-        [disabled]="selectedPathName == newPathNameInput.trim()"
+        [disabled]="selectedPathName === newPathNameInput.trim()"
       />
     </div>
   </div>
@@ -815,7 +811,7 @@
       <p-button
         [label]="'SIDEBAR.COMMON.SAVE' | translate"
         (onClick)="confirmRenameReference()"
-        [disabled]="selectedItem == newReferenceNameInput.trim()"
+        [disabled]="selectedItem === newReferenceNameInput.trim()"
       ></p-button>
     </div>
   </div>

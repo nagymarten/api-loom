@@ -96,7 +96,7 @@
                     <ng-template #defaultOutput>
                       <span
                         [ngClass]="{
-                          'text-secondary italic': !rowData[col.field]
+                          'text-secondary italic': !rowData[col.field],
                         }"
                       >
                         {{ rowData[col.field] || "name" }}
@@ -183,11 +183,11 @@
 
               <ng-container
                 *ngIf="
-                  (col.field == 'name' &&
+                  (col.field === 'name' &&
                     rowNode.parent &&
                     !rowData.isReferenceChild &&
                     rowData.isSubschemeChild) ||
-                  (rowData.isObjArrOrDisc && col.field == 'name')
+                  (rowData.isObjArrOrDisc && col.field === 'name')
                 "
               >
                 <ng-container *ngIf="isSpecialType(rowData[col.field])">
@@ -244,7 +244,7 @@
               </ng-container>
 
               <ng-container
-                *ngIf="col.field == 'name' && rowData.isReferenceChild"
+                *ngIf="col.field === 'name' && rowData.isReferenceChild"
               >
                 <ng-container
                   *ngIf="
@@ -270,15 +270,13 @@
                   (click)="onInfoClick(rowData)"
                   pTooltip="{{ 'SCHEMA_TABS.REQUIRED' | translate }}?"
                   tooltipPosition="top"
-
-
                 >
                   <ng-template #handle let-checked="checked">
                     <i
                       [ngClass]="[
                         '!text-xs',
                         'pi',
-                        checked ? 'pi-check' : 'pi-times'
+                        checked ? 'pi-check' : 'pi-times',
                       ]"
                     ></i>
                   </ng-template>
@@ -318,7 +316,7 @@
                 tooltipPosition="top"
                 [rowData]="rowData"
                 [col]="col"
-                (onGoRefSchemeClick)="handleGoRefScheme($event)"
+                (goRefSchemeClick)="handleGoRefScheme($event)"
                 (click)="$event.stopPropagation()"
               ></app-ref-button>
             </div>

@@ -6,7 +6,6 @@ import { ToastModule } from 'primeng/toast';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
 
-
 @Component({
   selector: 'app-refresh-database-button',
   imports: [ButtonModule, TranslateModule, ToastModule, CommonModule],
@@ -20,10 +19,10 @@ export class RefreshDatabaseButtonComponent {
   private messageService = inject(MessageService);
   private translate = inject(TranslateService);
 
-  isInIndex: boolean = false;
+  isInIndex = false;
 
   constructor() {
-    this.apiDataService.isInIndex$.subscribe(value => {
+    this.apiDataService.isInIndex$.subscribe((value) => {
       this.isInIndex = value;
     });
   }

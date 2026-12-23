@@ -24,7 +24,6 @@ import { DividerModule } from 'primeng/divider';
 import { ScrollerModule } from 'primeng/scroller';
 import { PanelModule } from 'primeng/panel';
 import { ApiDataService } from '../../../services/api-data.service';
-import { _createIconNoSpan } from 'ag-grid-community';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Popover, PopoverModule } from 'primeng/popover';
@@ -35,6 +34,14 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 interface Type {
   name: string;
 }
+import {
+  ExtendedSwaggerSpec,
+  SchemaObject,
+  NamedSchema,
+  SchemaRow,
+  NamedOption,
+  FieldEvent,
+} from '../../../models/swagger.types';
 
 @Component({
   selector: 'app-scheme-type-overlay-panel',
@@ -65,21 +72,21 @@ interface Type {
   styleUrl: './scheme-type-overlay-panel.component.css',
 })
 export class SchemeTypeOverlayPanelComponent implements OnInit {
-  @Input() rowData: any;
-  @Input() selectedCol: any;
-  @Input() apiSchemas: any;
-  @Input() selectedSchema: any;
-  @Input() selectedSchemaName: any;
+  @Input() rowData!: SchemaRow;
+  @Input() selectedCol!: SchemaObject;
+  @Input() apiSchemas!: NamedSchema[];
+  @Input() selectedSchema!: SchemaObject;
+  @Input() selectedSchemaName!: string;
 
   @ViewChild('op') op!: Popover;
   @ViewChild('scroller') scroller!: ElementRef;
   popoverTrigger!: ElementRef;
 
-  @Output() schemaUpdated: EventEmitter<any> = new EventEmitter<any>();
+  @Output() schemaUpdated = new EventEmitter<SchemaObject>();
 
   responseExamples: MenuItem[] = [];
   activeItem!: MenuItem;
-  activeTabIndex: number = 0;
+  activeTabIndex = 0;
 
   multiselectMenu: MenuItem[] = [
     { label: 'Object' },
@@ -113,129 +120,129 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   ];
   selectedType: Type | undefined;
   intFormats: Type[] = [{ name: 'int32' }, { name: 'int64' }];
-  selectedIntType: any;
+  selectedIntType: Type | undefined;
   combineTypes: Type[] = [{ name: 'AND' }, { name: 'XOR' }, { name: 'OR' }];
-  showAddPropertyForm: boolean = false;
-  scrollHeight: string = '250px';
+  showAddPropertyForm = false;
+  scrollHeight = '250px';
   selectedCombineType: Type | undefined;
-  selectedRefSchema: string = '';
-  selectedBehavior: any;
-  default: string = '';
-  example: string = '';
+  selectedRefSchema = '';
+  selectedBehavior: Type | undefined;
+  default = '';
+  example = '';
   minimum: number | null = null;
   maximum: number | null = null;
   multipleOf: number | null = null;
-  exclusiveMin: boolean = false;
-  exclusiveMax: boolean = false;
-  deprecated: boolean = false;
-  isMultiselect: boolean = false;
-  isMultiselectAndMoreThanOne: boolean = true;
+  exclusiveMin = false;
+  exclusiveMax = false;
+  deprecated = false;
+  isMultiselect = false;
+  isMultiselectAndMoreThanOne = true;
 
   //Object
   minProperties: number | null = null;
   maxProperties: number | null = null;
-  allowAdditionalProperties: boolean = false;
-  deprecatedObject: boolean = false;
-  isNullableObject: boolean = false;
+  allowAdditionalProperties = false;
+  deprecatedObject = false;
+  isNullableObject = false;
 
   //String
   selectedStringFormat: Type | undefined;
   selectedStringBehavior: Type | undefined;
-  defaultString: string = '';
-  exampleString: string = '';
-  stringPattern: string = '';
+  defaultString = '';
+  exampleString = '';
+  stringPattern = '';
   stringMinLength: number | null = null;
   stringMaxLength: number | null = null;
-  isStringDeprecated: boolean = false;
-  isNullableString: boolean = false;
+  isStringDeprecated = false;
+  isNullableString = false;
 
   //Integer
   selectedIntegerFormat: Type | undefined;
   selectedIntegerBehavior: Type | undefined;
-  defaultInteger: string = '';
-  exampleInteger: string = '';
+  defaultInteger = '';
+  exampleInteger = '';
   minimumInteger: number | null = null;
   maximumInteger: number | null = null;
   multipleOfInteger: number | null = null;
-  exclusiveMinInteger: boolean = false;
-  exclusiveMaxInteger: boolean = false;
-  deprecatedInteger: boolean = false;
-  isNullableInteger: boolean = false;
+  exclusiveMinInteger = false;
+  exclusiveMaxInteger = false;
+  deprecatedInteger = false;
+  isNullableInteger = false;
 
   //Number
   selectedNumberFormat: Type | undefined;
   selectedNumberBehavior: Type | undefined;
-  defaultNumber: string = '';
-  exampleNumber: string = '';
+  defaultNumber = '';
+  exampleNumber = '';
   minimumNumber: number | null = null;
   maximumNumber: number | null = null;
   multipleOfNumber: number | null = null;
-  exclusiveMinNumber: boolean = false;
-  exclusiveMaxNumber: boolean = false;
-  deprecatedNumber: boolean = false;
-  isNullableNumber: boolean = false;
+  exclusiveMinNumber = false;
+  exclusiveMaxNumber = false;
+  deprecatedNumber = false;
+  isNullableNumber = false;
 
   //Boolean
   selectedBooleanBehavior: Type | undefined;
   defaultBoolean: Type | undefined;
-  deprecatedBoolean: boolean = false;
-  isNullableBoolean: boolean = false;
+  deprecatedBoolean = false;
+  isNullableBoolean = false;
 
   //Enum
   selectedEnumBehavior: Type | undefined;
-  deprecatedEnum: boolean = false;
+  deprecatedEnum = false;
   enumDefault: string | null = null;
   enumExample: string | null = null;
-  enumValue: string = '';
+  enumValue = '';
   enumValues: string[] = [];
-  showEnumInput: boolean = false;
+  showEnumInput = false;
 
   //Array
   selectedArrayBehavior: Type | undefined;
   minArrayItems: number | null = null;
   maxArrayItems: number | null = null;
-  uniqueArrayItems: boolean = false;
-  deprecatedArray: boolean = false;
-  arrayItems: any = null;
-  isNullableArray: boolean = false;
+  uniqueArrayItems = false;
+  deprecatedArray = false;
+  arrayItems: SchemaObject | false | null = null;
+  isNullableArray = false;
 
   //Dictionary
   selectedDictionaryBehavior: Type | undefined;
   minDictionaryProperties: number | null = null;
   maxDictionaryProperties: number | null = null;
-  deprecatedDictionary: boolean = false;
-  additionalPropertiesDisc: any = null;
+  deprecatedDictionary = false;
+  additionalPropertiesDisc: SchemaObject | null | undefined = null;
 
   minItems: number | null = null;
   maxItems: number | null = null;
-  uniqueItems: boolean = false;
-  selectedRef: any;
-  filteredSchemas: any[] = [];
-  searchQuery: string = '';
-  selectedMultipleTypes: any[] = [];
+  uniqueItems = false;
+  selectedRef: SchemaObject | undefined;
+  filteredSchemas: NamedSchema[] = [];
+  searchQuery = '';
+  selectedMultipleTypes: Type[] = [];
   temporaryMultiSelectMenu: MenuItem[] = [];
 
   //Multiselect
   //TODO: Multislect not working
   minimumMultiselect: number | null = null;
   maximumMultiselect: number | null = null;
-  exclusiveMinMultiselect: boolean = false;
-  exclusiveMaxMultiselect: boolean = false;
-  deprecatedMultiselect: boolean = false;
-  stringMultiselectPattern: string = '';
+  exclusiveMinMultiselect = false;
+  exclusiveMaxMultiselect = false;
+  deprecatedMultiselect = false;
+  stringMultiselectPattern = '';
   stringMultiselectMinLength: number | null = null;
   stringMultiselectMaxLength: number | null = null;
   selectedMultiselectBehavior: Type | undefined;
   minMultiselectArrayItems: number | null = null;
   maxMultiselectArrayItems: number | null = null;
-  uniqueMultiselectArrayItems: boolean = false;
+  uniqueMultiselectArrayItems = false;
   minMultiselectProperties: number | null = null;
   maxMultiselectProperties: number | null = null;
-  allowMultiselectAdditionalProperties: boolean = false;
+  allowMultiselectAdditionalProperties = false;
   multipleOfMultiselect: number | null = null;
-  exampleMultiselect: string = '';
-  defaultMultiselect: string = '';
-  isNullableMultiselect: boolean = false;
+  exampleMultiselect = '';
+  defaultMultiselect = '';
+  isNullableMultiselect = false;
   multipleFormats: Type[] = [];
   selectedMultipleFormat: Type | undefined;
 
@@ -273,11 +280,11 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
   booleanDefaults = [{ name: 'true' }, { name: 'false' }];
   selectedLanguage = 'en';
-  activeMultiselectTabIndex: any;
+  activeMultiselectTabIndex: string | number | undefined;
 
   constructor(
     private apiDataService: ApiDataService,
-    @Inject(TranslateService) private translate: TranslateService
+    @Inject(TranslateService) private translate: TranslateService,
   ) {
     const savedLang = localStorage.getItem('language') || 'en';
     this.selectedLanguage = savedLang;
@@ -316,8 +323,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.showEnumInput = false;
   }
 
-  setActiveTabBasedOnSelection(selectedCol: any) {
-    const tabMapping: { [key: string]: number } = {
+  setActiveTabBasedOnSelection(selectedCol: SchemaObject) {
+    const tabMapping: Record<string, number> = {
       type: 0,
       components: 1,
       combineSchemas: 2,
@@ -337,7 +344,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.activeTabIndex = tabMapping['type'];
       }
-    } catch (error) {
+    } catch {
       this.activeTabIndex = tabMapping['type']; // Fallback to default
     }
   }
@@ -349,18 +356,18 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       const query = this.searchQuery.toLowerCase();
 
       this.filteredSchemas = this.apiSchemas.filter(
-        (schema: { name: string }) => schema.name.toLowerCase().includes(query)
+        (schema: { name: string }) => schema.name.toLowerCase().includes(query),
       );
     }
 
     if (this.selectedRefSchema) {
       const selectedRefIndex = this.filteredSchemas.findIndex(
-        (schema) => schema.name === this.selectedRefSchema
+        (schema) => schema.name === this.selectedRefSchema,
       );
 
       if (selectedRefIndex === -1) {
         const selectedSchemaObject = this.apiSchemas.find(
-          (schema: { name: string }) => schema.name === this.selectedRefSchema
+          (schema: { name: string }) => schema.name === this.selectedRefSchema,
         );
         if (selectedSchemaObject) {
           this.filteredSchemas.unshift(selectedSchemaObject);
@@ -375,7 +382,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   // TODO: make selected theme change in the swagger when multiple types are selected
 
   onSelectedMultipleTypesChange(
-    selectedMultipleTypes: { name: string }[]
+    selectedMultipleTypes: { name: string }[],
   ): void {
     this.selectedMultipleTypes = [];
     this.multipleFormats = [];
@@ -394,13 +401,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
           this.selectedMultipleTypes.some(
             (selectedType) =>
               menuItem.label &&
-              selectedType.name === menuItem.label.toLowerCase()
-          )
+              selectedType.name === menuItem.label.toLowerCase(),
+          ),
       );
 
       if (
         !this.temporaryMultiSelectMenu.some(
-          (menuItem) => menuItem.label === 'Common'
+          (menuItem) => menuItem.label === 'Common',
         )
       ) {
         this.temporaryMultiSelectMenu.push({ label: 'Common' });
@@ -408,7 +415,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
       if (
         this.selectedMultipleTypes.some(
-          (selectedType) => selectedType.name === 'integer'
+          (selectedType) => selectedType.name === 'integer',
         )
       ) {
         this.multipleFormats.push(...this.intFormats);
@@ -416,7 +423,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
       if (
         this.selectedMultipleTypes.some(
-          (selectedType) => selectedType.name === 'number'
+          (selectedType) => selectedType.name === 'number',
         )
       ) {
         this.multipleFormats.push(...this.numberFormats);
@@ -424,7 +431,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
       if (
         this.selectedMultipleTypes.some(
-          (selectedType) => selectedType.name === 'string'
+          (selectedType) => selectedType.name === 'string',
         )
       ) {
         this.multipleFormats.push(...this.stringFormats);
@@ -450,7 +457,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
   }
 
-  toggleOverlay(event: Event, rowData: any, selectedCol: any) {
+  toggleOverlay(event: Event, rowData: SchemaRow, selectedCol: SchemaObject) {
     const cleanString = (value: string) =>
       value
         .replace(/\{\d+\}/g, '')
@@ -475,7 +482,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     if (!selectedCol.$ref) {
       if (Array.isArray(selectedCol?.type)) {
         const filteredTypes = selectedCol.type.filter(
-          (type: string | null) => type !== null && type !== 'null'
+          (type: string | null) => type !== null && type !== 'null',
         );
 
         if (filteredTypes.length >= 2) {
@@ -491,13 +498,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
               this.selectedMultipleTypes.some(
                 (selectedType) =>
                   menuItem.label &&
-                  selectedType.name === menuItem.label.toLowerCase()
-              )
+                  selectedType.name === menuItem.label.toLowerCase(),
+              ),
           );
 
           if (
             !this.temporaryMultiSelectMenu.some(
-              (menuItem) => menuItem.label === 'Common'
+              (menuItem) => menuItem.label === 'Common',
             )
           ) {
             this.temporaryMultiSelectMenu.push({ label: 'Common' });
@@ -505,7 +512,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
           if (
             this.selectedMultipleTypes.some(
-              (selectedType) => selectedType.name === 'integer'
+              (selectedType) => selectedType.name === 'integer',
             )
           ) {
             this.multipleFormats.push(...this.intFormats);
@@ -513,7 +520,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
           if (
             this.selectedMultipleTypes.some(
-              (selectedType) => selectedType.name === 'number'
+              (selectedType) => selectedType.name === 'number',
             )
           ) {
             this.multipleFormats.push(...this.numberFormats);
@@ -521,16 +528,18 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
           if (
             this.selectedMultipleTypes.some(
-              (selectedType) => selectedType.name === 'string'
+              (selectedType) => selectedType.name === 'string',
             )
           ) {
             this.multipleFormats.push(...this.stringFormats);
           }
 
-          this.minimumMultiselect =
-            selectedCol.minimum || selectedCol.exclusiveMinimum || null;
-          this.maximumMultiselect =
-            selectedCol.maximum || selectedCol.exclusiveMaximum || null;
+          this.minimumMultiselect = (selectedCol.minimum ||
+            selectedCol.exclusiveMinimum ||
+            null) as number | null;
+          this.maximumMultiselect = (selectedCol.maximum ||
+            selectedCol.exclusiveMaximum ||
+            null) as number | null;
           this.exclusiveMinMultiselect =
             !!selectedCol.exclusiveMinimum || false;
           this.exclusiveMaxMultiselect =
@@ -556,11 +565,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
           this.allowMultiselectAdditionalProperties =
             selectedCol.allowAdditionalProperties || false;
           this.multipleOfMultiselect = selectedCol.multipleOf || null;
-          this.exampleMultiselect = selectedCol.example || '';
-          this.defaultMultiselect = selectedCol.default || '';
-          this.selectedMultipleFormat = { name: selectedCol.format || null };
+          this.exampleMultiselect = (selectedCol.example as string) || '';
+          this.defaultMultiselect = (selectedCol.default as string) || '';
+          this.selectedMultipleFormat = {
+            name: (selectedCol.format || null) as string,
+          };
         } else {
-          const cleanedValue = cleanString(rowData.type);
+          const cleanedValue = cleanString(rowData.type!);
           const rootType = extractRootType(cleanedValue);
           const originalType = { name: rootType.toLowerCase() };
           this.selectedType = originalType;
@@ -581,7 +592,9 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
           this.selectedType = { name: 'dictionary' };
         } else {
           console.log('selectedCol.type', selectedCol);
-          this.selectedType = { name: selectedCol.type.toLowerCase() };
+          this.selectedType = {
+            name: (selectedCol.type as string).toLowerCase(),
+          };
         }
       }
     } else {
@@ -611,21 +624,11 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
         selectedCol.allowAdditionalProperties || false;
       this.deprecated = selectedCol.deprecated || false;
       this.isNullableObject = true;
-    } else if (
-      Array.isArray(selectedCol.type) &&
-      selectedCol.type.includes('object') &&
-      selectedCol.type.includes('null') &&
-      selectedCol.properties
-    ) {
-      this.minProperties = selectedCol.minProperties || null;
-      this.maxProperties = selectedCol.maxProperties || null;
-      this.allowAdditionalProperties =
-        selectedCol.allowAdditionalProperties || false;
-      this.deprecated = selectedCol.deprecated || false;
-      this.isNullableObject = true;
     }
     if (selectedCol.type === 'string') {
-      this.selectedStringFormat = { name: selectedCol.format || null };
+      this.selectedStringFormat = {
+        name: (selectedCol.format || null) as string,
+      };
       if (selectedCol.writeOnly) {
         this.selectedStringBehavior = { name: 'WriteOnly' };
       } else if (selectedCol.readOnly) {
@@ -633,8 +636,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedStringBehavior = { name: 'Read/Write' };
       }
-      this.defaultString = selectedCol.default || '';
-      this.exampleString = selectedCol.example || '';
+      this.defaultString = (selectedCol.default as string) || '';
+      this.exampleString = (selectedCol.example as string) || '';
       this.stringPattern = selectedCol.pattern || '';
       this.stringMinLength = selectedCol.minLength || null;
       this.stringMaxLength = selectedCol.maxLength || null;
@@ -645,7 +648,9 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       selectedCol.type.includes('string') &&
       selectedCol.type.includes('null')
     ) {
-      this.selectedStringFormat = { name: selectedCol.format || null };
+      this.selectedStringFormat = {
+        name: (selectedCol.format || null) as string,
+      };
       if (selectedCol.writeOnly) {
         this.selectedStringBehavior = { name: 'WriteOnly' };
       } else if (selectedCol.readOnly) {
@@ -653,8 +658,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedStringBehavior = { name: 'Read/Write' };
       }
-      this.defaultString = selectedCol.default || '';
-      this.exampleString = selectedCol.example || '';
+      this.defaultString = (selectedCol.default as string) || '';
+      this.exampleString = (selectedCol.example as string) || '';
       this.stringPattern = selectedCol.pattern || '';
       this.stringMinLength = selectedCol.minLength || null;
       this.stringMaxLength = selectedCol.maxLength || null;
@@ -663,7 +668,9 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
 
     if (selectedCol.type === 'integer') {
-      this.selectedIntegerFormat = { name: selectedCol.format || null };
+      this.selectedIntegerFormat = {
+        name: (selectedCol.format || null) as string,
+      };
       if (selectedCol.writeOnly) {
         this.selectedIntegerBehavior = { name: 'WriteOnly' };
       } else if (selectedCol.readOnly) {
@@ -671,12 +678,14 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedIntegerBehavior = { name: 'Read/Write' };
       }
-      this.defaultInteger = selectedCol.default || '';
-      this.exampleInteger = selectedCol.example || '';
-      this.minimumInteger =
-        selectedCol.minimum || selectedCol.exclusiveMinimum || null;
-      this.maximumInteger =
-        selectedCol.maximum || selectedCol.exclusiveMaximum || null;
+      this.defaultInteger = (selectedCol.default as string) || '';
+      this.exampleInteger = (selectedCol.example as string) || '';
+      this.minimumInteger = (selectedCol.minimum ||
+        selectedCol.exclusiveMinimum ||
+        null) as number | null;
+      this.maximumInteger = (selectedCol.maximum ||
+        selectedCol.exclusiveMaximum ||
+        null) as number | null;
       this.multipleOfInteger = selectedCol.multipleOf || null;
       this.exclusiveMinInteger = !!selectedCol.exclusiveMinimum || false;
       this.exclusiveMaxInteger = !!selectedCol.exclusiveMaximum || false;
@@ -687,7 +696,9 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       selectedCol.type.includes('integer') &&
       selectedCol.type.includes('null')
     ) {
-      this.selectedIntegerFormat = { name: selectedCol.format || null };
+      this.selectedIntegerFormat = {
+        name: (selectedCol.format || null) as string,
+      };
       if (selectedCol.writeOnly) {
         this.selectedIntegerBehavior = { name: 'WriteOnly' };
       } else if (selectedCol.readOnly) {
@@ -695,12 +706,14 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedIntegerBehavior = { name: 'Read/Write' };
       }
-      this.defaultInteger = selectedCol.default || '';
-      this.exampleInteger = selectedCol.example || '';
-      this.minimumInteger =
-        selectedCol.exclusiveMinimum || selectedCol.minimum || null;
-      this.maximumInteger =
-        selectedCol.exclusiveMaximum || selectedCol.maximum || null;
+      this.defaultInteger = (selectedCol.default as string) || '';
+      this.exampleInteger = (selectedCol.example as string) || '';
+      this.minimumInteger = (selectedCol.exclusiveMinimum ||
+        selectedCol.minimum ||
+        null) as number | null;
+      this.maximumInteger = (selectedCol.exclusiveMaximum ||
+        selectedCol.maximum ||
+        null) as number | null;
       this.multipleOfInteger = selectedCol.multipleOf || null;
       this.deprecatedInteger = selectedCol.deprecated || false;
       this.exclusiveMinInteger = !!selectedCol.exclusiveMinimum || false;
@@ -709,7 +722,9 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
 
     if (selectedCol.type === 'number') {
-      this.selectedNumberFormat = { name: selectedCol.format || null };
+      this.selectedNumberFormat = {
+        name: (selectedCol.format || null) as string,
+      };
       if (selectedCol.writeOnly) {
         this.selectedNumberBehavior = { name: 'WriteOnly' };
       } else if (selectedCol.readOnly) {
@@ -717,12 +732,14 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedNumberBehavior = { name: 'Read/Write' };
       }
-      this.defaultNumber = selectedCol.default || '';
-      this.exampleNumber = selectedCol.example || '';
-      this.minimumNumber =
-        selectedCol.minimum || selectedCol.exclusiveMinimum || null;
-      this.maximumNumber =
-        selectedCol.maximum || selectedCol.exclusiveMaximum || null;
+      this.defaultNumber = (selectedCol.default as string) || '';
+      this.exampleNumber = (selectedCol.example as string) || '';
+      this.minimumNumber = (selectedCol.minimum ||
+        selectedCol.exclusiveMinimum ||
+        null) as number | null;
+      this.maximumNumber = (selectedCol.maximum ||
+        selectedCol.exclusiveMaximum ||
+        null) as number | null;
       this.multipleOfNumber = selectedCol.multipleOf || null;
       this.exclusiveMinNumber = !!selectedCol.exclusiveMinimum || false;
       this.exclusiveMaxNumber = !!selectedCol.exclusiveMaximum || false;
@@ -733,7 +750,9 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       selectedCol.type.includes('number') &&
       selectedCol.type.includes('null')
     ) {
-      this.selectedNumberFormat = { name: selectedCol.format || null };
+      this.selectedNumberFormat = {
+        name: (selectedCol.format || null) as string,
+      };
       if (selectedCol.writeOnly) {
         this.selectedNumberBehavior = { name: 'WriteOnly' };
       } else if (selectedCol.readOnly) {
@@ -741,12 +760,14 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedNumberBehavior = { name: 'Read/Write' };
       }
-      this.defaultNumber = selectedCol.default || '';
-      this.exampleNumber = selectedCol.example || '';
-      this.minimumNumber =
-        selectedCol.exclusiveMinimum || selectedCol.minimum || null;
-      this.maximumNumber =
-        selectedCol.exclusiveMaximum || selectedCol.maximum || null;
+      this.defaultNumber = (selectedCol.default as string) || '';
+      this.exampleNumber = (selectedCol.example as string) || '';
+      this.minimumNumber = (selectedCol.exclusiveMinimum ||
+        selectedCol.minimum ||
+        null) as number | null;
+      this.maximumNumber = (selectedCol.exclusiveMaximum ||
+        selectedCol.maximum ||
+        null) as number | null;
       this.multipleOfNumber = selectedCol.multipleOf || null;
       this.deprecatedNumber = selectedCol.deprecated || false;
       this.exclusiveMinNumber = !!selectedCol.exclusiveMinimum || false;
@@ -800,7 +821,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     if (selectedCol.enum) {
       const enumValue = selectedCol;
 
-      this.enumValues = enumValue.enum;
+      this.enumValues = enumValue.enum!;
 
       if (enumValue.writeOnly) {
         this.selectedEnumBehavior = { name: 'WriteOnly' };
@@ -809,8 +830,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else {
         this.selectedEnumBehavior = { name: 'Read/Write' };
       }
-      this.enumDefault = enumValue.default || '';
-      this.enumExample = enumValue.example || '';
+      this.enumDefault = (enumValue.default as string) || '';
+      this.enumExample = (enumValue.example as string) || '';
       this.deprecatedEnum = enumValue.deprecated || false;
     }
     if (selectedCol.type === 'array') {
@@ -891,25 +912,6 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.maxDictionaryProperties = dictionaryValue.maxProperties || null;
       this.deprecatedDictionary = dictionaryValue.deprecated || false;
       this.additionalPropertiesDisc = dictionaryValue.additionalProperties;
-    } else if (
-      selectedCol.additionalProperties &&
-      Array.isArray(selectedCol.type)
-    ) {
-      //TODO: handle multiselect dictionary
-
-      const dictionaryValue = selectedCol;
-
-      if (dictionaryValue.writeOnly) {
-        this.selectedDictionaryBehavior = { name: 'WriteOnly' };
-      } else if (dictionaryValue.readOnly) {
-        this.selectedDictionaryBehavior = { name: 'ReadOnly' };
-      } else {
-        this.selectedDictionaryBehavior = { name: 'Read/Write' };
-      }
-      this.minDictionaryProperties = dictionaryValue.minProperties || null;
-      this.maxDictionaryProperties = dictionaryValue.maxProperties || null;
-      this.deprecatedDictionary = dictionaryValue.deprecated || false;
-      this.additionalPropertiesDisc = dictionaryValue.additionalProperties;
     }
 
     this.checkAndInitializeSelectedType();
@@ -958,7 +960,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
     const selectedTypeName = this.selectedType.name;
     const isInCombineTypes = ['allOf', 'anyOf', 'oneOf'].includes(
-      selectedTypeName
+      selectedTypeName,
     );
     const isSpecialType = [
       'array',
@@ -971,13 +973,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       'object',
     ].includes(selectedTypeName);
     const isInReferences = this.apiSchemas.some(
-      (schema: any) => schema.name === selectedTypeName
+      (schema: NamedSchema) => schema.name === selectedTypeName,
     );
 
     if (isInCombineTypes) {
       this.activeItem =
         this.responseExamples.find(
-          (item) => item['key'] === 'combineSchemas'
+          (item) => item['key'] === 'combineSchemas',
         ) || this.responseExamples[2];
       this.handleSpecialType(selectedTypeName);
     } else if (isSpecialType) {
@@ -987,11 +989,11 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.selectedType.name = selectedTypeName;
     } else if (isInReferences) {
       const matchedSchema = this.apiSchemas.find(
-        (schema: { name: string }) => schema.name === selectedTypeName
+        (schema: { name: string }) => schema.name === selectedTypeName,
       );
       if (matchedSchema) {
         this.selectedRefSchema = selectedTypeName;
-        this.initializeFromSchema(matchedSchema);
+        this.initializeFromSchema(matchedSchema as unknown as SchemaObject);
         this.activeItem =
           this.responseExamples.find((item) => item['key'] === 'components') ||
           this.responseExamples[1];
@@ -999,7 +1001,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       }
     } else {
       console.warn(
-        `${selectedTypeName} is neither in combineTypes, references, nor a special type.`
+        `${selectedTypeName} is neither in combineTypes, references, nor a special type.`,
       );
     }
   }
@@ -1007,7 +1009,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   scrollToSelected(): void {
     if (this.selectedRefSchema) {
       const selectedElement = document.getElementById(
-        `item-${this.selectedRefSchema}`
+        `item-${this.selectedRefSchema}`,
       );
       if (selectedElement) {
         selectedElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1032,32 +1034,32 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
   }
 
-  initializeFromSchema(schema: any) {
+  initializeFromSchema(schema: SchemaObject) {
     this.minProperties = schema.minProperties || null;
     this.maxProperties = schema.maxProperties || null;
     this.allowAdditionalProperties = schema.allowAdditionalProperties || false;
     this.deprecated = schema.deprecated || false;
   }
 
-  onFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onFieldBlur(field: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value || event;
     this.onFieldChange(field, value);
   }
 
-  onFieldChange(field: string, value: any) {
+  onFieldChange(field: string, value: unknown) {
     if (this.selectedSchema) {
       switch (field) {
         case 'minProperties':
-          this.selectedSchema.minProperties = value;
+          this.selectedSchema.minProperties = value as number;
           break;
         case 'maxProperties':
-          this.selectedSchema.maxProperties = value;
+          this.selectedSchema.maxProperties = value as number;
           break;
         case 'allowAdditionalProperties':
-          this.selectedSchema.allowAdditionalProperties = value;
+          this.selectedSchema.allowAdditionalProperties = value as boolean;
           break;
         case 'deprecated':
-          this.selectedSchema.deprecated = value;
+          this.selectedSchema.deprecated = value as boolean;
           break;
         case 'isNullableObject':
           if (value) {
@@ -1071,7 +1073,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
           } else {
             if (Array.isArray(this.selectedSchema.type)) {
               this.selectedSchema.type = this.selectedSchema.type.filter(
-                (t: string) => t !== 'null'
+                (t: string) => t !== 'null',
               );
               if (this.selectedSchema.type.length === 1) {
                 this.selectedSchema.type = this.selectedSchema.type[0];
@@ -1087,32 +1089,32 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.updateSwaggerSpec();
   }
 
-  onStringFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onStringFieldBlur(field: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value || event;
     this.onStringFieldChange(field, value);
   }
 
-  onDictionaryFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onDictionaryFieldBlur(field: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value || event;
     this.onDictionaryFieldChange(field, value);
   }
 
-  onIntegerFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onIntegerFieldBlur(field: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value || event;
     this.onIntegerFieldChange(field, value);
   }
 
-  onStringFormatSelect(field: string, event: any) {
-    const value = event.target?.value || event;
-    this.onStringFieldChange(field, value.name);
+  onStringFormatSelect(field: string, event: unknown) {
+    const value = (event as FieldEvent).target?.value || event;
+    this.onStringFieldChange(field, (value as NamedOption).name);
   }
 
-  onBehaviorOptionsSelect(field: string, event: any) {
-    const value = event.target?.value || event;
-    this.onStringFieldChange(field, value.name);
+  onBehaviorOptionsSelect(field: string, event: unknown) {
+    const value = (event as FieldEvent).target?.value || event;
+    this.onStringFieldChange(field, (value as NamedOption).name);
   }
   //TODO: make good if i change fiels
-  onStringFieldChange(field: string, value: any): void {
+  onStringFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const string = this.selectedCol;
 
@@ -1122,7 +1124,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       }
       switch (field) {
         case 'selectedStringFormat':
-          string.format = value || null;
+          string.format = (value as string) || null;
           break;
         case 'selectedStringBehavior':
           if (value === 'WriteOnly') {
@@ -1143,7 +1145,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
           string.example = value || '';
           break;
         case 'stringPattern':
-          string.pattern = value || '';
+          string.pattern = (value as string) || '';
           break;
         case 'stringMinLength':
           string.minLength = value ? Number(value) : null;
@@ -1172,8 +1174,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
               if (string.type.length === 1) {
                 string.type = string.type[0];
               }
-            } else if (typeof string.type === 'string') {
-            } else {
+            } else if (typeof string.type !== 'string') {
               console.warn('Unexpected type, resetting to "string"');
               string.type = 'string';
             }
@@ -1189,12 +1190,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
   }
 
-  onMultipleFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onMultipleFieldBlur(field: string, event: Event | boolean): void {
+    const value =
+      ((event as Event).target as HTMLInputElement | null)?.value || event;
     this.onMultipleFieldChange(field, value);
   }
 
-  onMultipleFieldChange(field: string, value: any): void {
+  onMultipleFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const multiple = this.selectedCol;
 
@@ -1217,7 +1219,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
           }
           break;
         case 'selectedMultipleFormat':
-          multiple.format = value.name || null;
+          multiple.format = (value as NamedOption).name || null;
           break;
         case 'stringMultiselectMinLength':
           multiple.minLength = value ? Number(value) : null;
@@ -1226,7 +1228,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
           multiple.maxLength = value ? Number(value) : null;
           break;
         case 'stringMultiselectPattern':
-          multiple.pattern = value || '';
+          multiple.pattern = (value as string) || '';
           break;
         case 'exampleMultiselect':
           multiple.example = value || '';
@@ -1256,7 +1258,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
             multiple.exclusiveMinimum = multiple.minimum;
             delete multiple.minimum;
           } else if (!!value === false && multiple.exclusiveMinimum) {
-            multiple.minimum = multiple.exclusiveMinimum;
+            multiple.minimum = multiple.exclusiveMinimum as number;
             delete multiple.exclusiveMinimum;
           }
           break;
@@ -1266,7 +1268,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
             multiple.exclusiveMaximum = multiple.maximum;
             delete multiple.maximum;
           } else if (!!value === false && multiple.exclusiveMaximum) {
-            multiple.maximum = multiple.exclusiveMaximum;
+            multiple.maximum = multiple.exclusiveMaximum as number;
             delete multiple.exclusiveMaximum;
           }
           break;
@@ -1283,13 +1285,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
           multiple.uniqueItems = !!value;
           break;
         case 'minMultiselectProperties':
-          multiple.minProperties = value;
+          multiple.minProperties = value as number;
           break;
         case 'maxMultiselectProperties':
-          multiple.maxProperties = value;
+          multiple.maxProperties = value as number;
           break;
         case 'allowMultiselectAdditionalProperties':
-          multiple.allowAdditionalProperties = value;
+          multiple.allowAdditionalProperties = value as boolean;
           break;
         case 'isNullableMultiselect':
           if (value) {
@@ -1308,8 +1310,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
               if (multiple.type.length === 1) {
                 multiple.type = multiple.type[0];
               }
-            } else if (typeof multiple.type === 'string') {
-            } else {
+            } else if (typeof multiple.type !== 'string') {
               multiple.type = 'string';
             }
           }
@@ -1323,7 +1324,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
   }
 
-  onIntegerFieldChange(field: string, value: any): void {
+  onIntegerFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const integer = this.selectedCol;
 
@@ -1334,13 +1335,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
       switch (field) {
         case 'selectedIntegerFormat':
-          integer.format = value.name || null;
+          integer.format = (value as NamedOption).name || null;
           break;
         case 'selectedIntegerBehavior':
-          if (value.name === 'WriteOnly') {
+          if ((value as NamedOption).name === 'WriteOnly') {
             integer.writeOnly = true;
             delete integer.readOnly;
-          } else if (value.name === 'ReadOnly') {
+          } else if ((value as NamedOption).name === 'ReadOnly') {
             integer.readOnly = true;
             delete integer.writeOnly;
           } else {
@@ -1376,7 +1377,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
             integer.exclusiveMinimum = integer.minimum;
             delete integer.minimum;
           } else if (!!value === false && integer.exclusiveMinimum) {
-            integer.minimum = integer.exclusiveMinimum;
+            integer.minimum = integer.exclusiveMinimum as number;
             delete integer.exclusiveMinimum;
           }
           break;
@@ -1386,7 +1387,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
             integer.exclusiveMaximum = integer.maximum;
             delete integer.maximum;
           } else if (!!value === false && integer.exclusiveMaximum) {
-            integer.maximum = integer.exclusiveMaximum;
+            integer.maximum = integer.exclusiveMaximum as number;
             delete integer.exclusiveMaximum;
           }
           break;
@@ -1412,8 +1413,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
               if (integer.type.length === 1) {
                 integer.type = integer.type[0];
               }
-            } else if (typeof integer.type === 'string') {
-            } else {
+            } else if (typeof integer.type !== 'string') {
               console.warn('Unexpected type, resetting to "string"');
               integer.type = 'string';
             }
@@ -1429,7 +1429,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
   }
 
-  onBooleanFieldChange(field: string, value: any): void {
+  onBooleanFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const boolean = this.selectedCol;
 
@@ -1440,10 +1440,10 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
       switch (field) {
         case 'selectedBooleanBehavior':
-          if (value.name === 'WriteOnly') {
+          if ((value as NamedOption).name === 'WriteOnly') {
             boolean.writeOnly = true;
             delete boolean.readOnly;
-          } else if (value.name === 'ReadOnly') {
+          } else if ((value as NamedOption).name === 'ReadOnly') {
             boolean.readOnly = true;
             delete boolean.writeOnly;
           } else {
@@ -1452,17 +1452,20 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
           }
           break;
         case 'defaultBoolean':
-          if (typeof value.name === 'string') {
-            if (value.name.toLowerCase() === 'true') {
+          if (typeof (value as NamedOption).name === 'string') {
+            if ((value as NamedOption).name.toLowerCase() === 'true') {
               boolean.default = true;
-            } else if (value.name.toLowerCase() === 'false') {
+            } else if ((value as NamedOption).name.toLowerCase() === 'false') {
               boolean.default = false;
             } else {
-              console.warn('Unexpected value for defaultBoolean:', value.name);
+              console.warn(
+                'Unexpected value for defaultBoolean:',
+                (value as NamedOption).name,
+              );
               boolean.default = null;
             }
           } else {
-            boolean.default = !!value.name;
+            boolean.default = !!(value as NamedOption).name;
           }
           break;
         case 'isNullableBoolean':
@@ -1483,8 +1486,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
               if (boolean.type.length === 1) {
                 boolean.type = boolean.type[0];
               }
-            } else if (typeof boolean.type === 'string') {
-            } else {
+            } else if (typeof boolean.type !== 'string') {
               console.warn('Unexpected type, resetting to "string"');
               boolean.type = 'string';
             }
@@ -1503,7 +1505,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
   }
 
-  onEnumFieldChange(field: string, value: any): void {
+  onEnumFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const enumValue = this.selectedCol;
 
@@ -1514,10 +1516,10 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
       switch (field) {
         case 'selectedEnumBehavior':
-          if (value.name === 'WriteOnly') {
+          if ((value as NamedOption).name === 'WriteOnly') {
             enumValue.writeOnly = true;
             delete enumValue.readOnly;
-          } else if (value.name === 'ReadOnly') {
+          } else if ((value as NamedOption).name === 'ReadOnly') {
             enumValue.readOnly = true;
             delete enumValue.writeOnly;
           } else {
@@ -1552,19 +1554,19 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
   }
 
-  onNumberFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onNumberFieldBlur(field: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value || event;
     this.onNumberFieldChange(field, value);
   }
 
   getTabIndex(label: string): number {
     const index = this.temporaryMultiSelectMenu.findIndex(
-      (tab) => tab.label === label
+      (tab) => tab.label === label,
     );
     return index === -1 ? 9999 : index;
   }
 
-  onNumberFieldChange(field: string, value: any): void {
+  onNumberFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const number = this.selectedCol;
 
@@ -1575,13 +1577,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
       switch (field) {
         case 'selectedNumberFormat':
-          number.format = value.name || null;
+          number.format = (value as NamedOption).name || null;
           break;
         case 'selectedNumberBehavior':
-          if (value.name === 'WriteOnly') {
+          if ((value as NamedOption).name === 'WriteOnly') {
             number.writeOnly = true;
             delete number.readOnly;
-          } else if (value.name === 'ReadOnly') {
+          } else if ((value as NamedOption).name === 'ReadOnly') {
             number.readOnly = true;
             delete number.writeOnly;
           } else {
@@ -1617,7 +1619,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
             number.exclusiveMinimum = number.minimum;
             delete number.minimum;
           } else if (!!value === false && number.exclusiveMinimum) {
-            number.minimum = number.exclusiveMinimum;
+            number.minimum = number.exclusiveMinimum as number;
             delete number.exclusiveMinimum;
           }
           break;
@@ -1627,7 +1629,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
             number.exclusiveMaximum = number.maximum;
             delete number.maximum;
           } else if (!!value === false && number.exclusiveMaximum) {
-            number.maximum = number.exclusiveMaximum;
+            number.maximum = number.exclusiveMaximum as number;
             delete number.exclusiveMaximum;
           }
           break;
@@ -1653,8 +1655,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
               if (number.type.length === 1) {
                 number.type = number.type[0];
               }
-            } else if (typeof number.type === 'string') {
-            } else {
+            } else if (typeof number.type !== 'string') {
               console.warn('Unexpected type, resetting to "string"');
               number.type = 'string';
             }
@@ -1670,7 +1671,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
   }
 
-  onDictionaryFieldChange(field: string, value: any): void {
+  onDictionaryFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const disc = this.selectedCol;
 
@@ -1681,10 +1682,10 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
       switch (field) {
         case 'selectedDictionaryBehavior':
-          if (value.name === 'WriteOnly') {
+          if ((value as NamedOption).name === 'WriteOnly') {
             disc.writeOnly = true;
             delete disc.readOnly;
-          } else if (value.name === 'ReadOnly') {
+          } else if ((value as NamedOption).name === 'ReadOnly') {
             disc.readOnly = true;
             delete disc.writeOnly;
           } else {
@@ -1718,12 +1719,12 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
   }
 
-  onArrayFieldBlur(field: string, event: any): void {
-    const value = event.target?.value || event;
+  onArrayFieldBlur(field: string, event: Event): void {
+    const value = (event.target as HTMLInputElement | null)?.value || event;
     this.onArrayFieldChange(field, value);
   }
 
-  onArrayFieldChange(field: string, value: any): void {
+  onArrayFieldChange(field: string, value: unknown): void {
     if (this.selectedSchema) {
       const array = this.selectedCol;
 
@@ -1734,10 +1735,10 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
       switch (field) {
         case 'selectedArrayBehavior':
-          if (value.name === 'WriteOnly') {
+          if ((value as NamedOption).name === 'WriteOnly') {
             array.writeOnly = true;
             delete array.readOnly;
-          } else if (value.name === 'ReadOnly') {
+          } else if ((value as NamedOption).name === 'ReadOnly') {
             array.readOnly = true;
             delete array.writeOnly;
           } else {
@@ -1775,8 +1776,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
               if (array.type.length === 1) {
                 array.type = array.type[0];
               }
-            } else if (typeof array.type === 'string') {
-            } else {
+            } else if (typeof array.type !== 'string') {
               console.warn('Unexpected type, resetting to "string"');
               array.type = 'string';
             }
@@ -1793,16 +1793,16 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
   updateSwaggerSpec(): void {
     this.apiDataService.getSwaggerSpec().subscribe(
-      (swaggerSpec: any) => {
+      (swaggerSpec: ExtendedSwaggerSpec | null) => {
         if (swaggerSpec) {
-          swaggerSpec.components.schemas[this.selectedSchemaName] =
+          swaggerSpec!.components!.schemas![this.selectedSchemaName] =
             this.selectedSchema;
-          this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
+          this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec!);
         }
       },
-      (error: any) => {
+      (error: unknown) => {
         console.error('Error fetching Swagger spec:', error);
-      }
+      },
     );
   }
 
@@ -1825,7 +1825,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
   }
 
-  onSchemeSelect(scheme: any) {
+  onSchemeSelect(scheme: NamedSchema) {
     this.selectedRefSchema = scheme.name;
     // console.log('Selected scheme in overlay:', scheme);
     // console.log('Selected selectedRef:', this.selectedRef);
@@ -1835,7 +1835,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     if (this.selectedRef && typeof this.selectedRef.$ref === 'string') {
       this.selectedRef.$ref = this.selectedRef.$ref.replace(
         /#\/components\/schemas\/[^/]+/,
-        `#/components/schemas/${this.selectedRefSchema}`
+        `#/components/schemas/${this.selectedRefSchema}`,
       );
     } else if (scheme && !this.selectedCol.$ref) {
       delete this.selectedCol.type;
@@ -1843,7 +1843,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     } else {
       console.warn(
         '`selectedRef` is not in the expected format or does not have a $ref property:',
-        this.selectedRef
+        this.selectedRef,
       );
     }
 
@@ -1860,8 +1860,11 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
   }
 
-  resetFieldsForCombineType(selectedCol: any, rowData: any): void {
-    const combineKeys = ['allOf', 'anyOf', 'oneOf'];
+  resetFieldsForCombineType(
+    selectedCol: SchemaObject,
+    rowData: SchemaRow,
+  ): void {
+    const combineKeys = ['allOf', 'anyOf', 'oneOf'] as const;
     combineKeys.forEach((key) => {
       if (selectedCol[key]) {
         delete selectedCol[key];
@@ -1878,7 +1881,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       'items',
       'additionalProperties',
       'description',
-    ];
+    ] as const;
     resetKeys.forEach((key) => {
       if (selectedCol[key]) {
         delete selectedCol[key];
@@ -1897,7 +1900,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     }
   }
 
-  updateRowData(selectedType: any) {
+  updateRowData(selectedType: string | string[]) {
     this.selectedCol.type = selectedType;
     this.resetFieldsForNewType(this.selectedCol, this.rowData);
   }
@@ -1915,7 +1918,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.onEnumFieldChange('enumDefault', this.enumDefault || null);
   }
 
-  resetFieldsForNewType(selectedCol: any, rowData: any): void {
+  resetFieldsForNewType(selectedCol: SchemaObject, rowData: SchemaRow): void {
     this.minProperties = null;
     this.maxProperties = null;
     this.allowAdditionalProperties = false;
@@ -2012,7 +2015,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       'allOf',
       'anyOf',
       'oneOf',
-    ];
+    ] as const;
     removableKeys.forEach((key) => {
       if (selectedCol[key]) {
         delete selectedCol[key];
@@ -2040,7 +2043,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     // console.log('Final rowData:', rowData);
   }
 
-  trackByIndex(index: number, item: any): number {
+  trackByIndex(index: number): number {
     return index;
   }
 }
