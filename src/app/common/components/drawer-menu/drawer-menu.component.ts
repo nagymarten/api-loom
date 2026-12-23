@@ -668,10 +668,16 @@ export class DrawerMenuComponent implements OnInit {
         : this.apiDataService.getSwaggerSpecByKey(this.exportKey);
 
     if (swaggerSpec) {
+      // x-myappika holds the editor's row ids; it is not part of the document.
+      const clean = JSON.parse(
+        JSON.stringify(swaggerSpec, (key, value) =>
+          key === 'x-myappika' ? undefined : value,
+        ),
+      ) as ExtendedSwaggerSpec;
       const isJson = this.selectedFormat === 'json';
       const fileContent = isJson
-        ? JSON.stringify(swaggerSpec, null, 2)
-        : yaml.dump(swaggerSpec, { noRefs: true });
+        ? JSON.stringify(clean, null, 2)
+        : yaml.dump(clean, { noRefs: true });
       const fileName = `${swaggerSpec.info?.title || this.exportKey}.${this.selectedFormat}`;
 
       this.downloadFile(

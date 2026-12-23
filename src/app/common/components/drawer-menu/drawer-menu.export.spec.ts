@@ -57,6 +57,17 @@ describe('DrawerMenuComponent export', () => {
     expect(component.isExportDialogVisible).toBeFalse();
   });
 
+  it('leaves the editor row ids out of the file', () => {
+    const spec = doc('A');
+    spec.components = { schemas: { Pet: { 'x-myappika': { id: '1' } } } };
+    apiData.updateSwaggerSpec(spec);
+
+    component.exportReference('A');
+    component.exportFile();
+
+    expect(download.calls.mostRecent().args[0]).not.toContain('x-myappika');
+  });
+
   it('does not download again when the selection changes', () => {
     component.exportReference('A');
     component.exportFile();
