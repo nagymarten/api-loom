@@ -1518,6 +1518,12 @@ export class DrawerMenuComponent implements OnInit {
     }
   }
 
+  private leaveDeleted(page: string[]): void {
+    if (this.router.url === this.router.createUrlTree(page).toString()) {
+      this.router.navigate(['/reference', this.selectedSwaggerKey]);
+    }
+  }
+
   deleteModel(event?: Event): void {
     if (!this.selectedModelName) {
       this.messageService.add({
@@ -1571,6 +1577,7 @@ export class DrawerMenuComponent implements OnInit {
             'SIDEBAR.MODELS.CONFIRM_DELETE.SUCCESS_DETAIL',
           ),
         });
+        this.leaveDeleted(['/schemas', this.selectedModelName]);
       },
     });
   }
@@ -1614,6 +1621,7 @@ export class DrawerMenuComponent implements OnInit {
             'SIDEBAR.PATHS.CONFIRM_DELETE_ENDPOINT.SUCCESS_DETAIL',
           ),
         });
+        this.leaveDeleted(['/path', pathKey.key, methodKey.method]);
       },
     });
   }
