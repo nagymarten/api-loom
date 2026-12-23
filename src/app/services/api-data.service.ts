@@ -54,6 +54,7 @@ export class ApiDataService {
   }
 
   clearSelectedSwaggerSpec(): void {
+    this.selectedSwaggerKey = null;
     localStorage.removeItem('selectedSwaggerKey');
   }
 
