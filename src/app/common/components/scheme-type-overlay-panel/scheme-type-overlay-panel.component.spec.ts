@@ -63,6 +63,68 @@ describe('SchemeTypeOverlayPanelComponent changing the type', () => {
     });
   });
 
+  const tick = (schema: SchemaObject, ...names: string[]) => {
+    const component = open(schema);
+    component.isMultiselect = true;
+    component.onMultislectChange();
+    component.onSelectedMultipleTypesChange(names.map((name) => ({ name })));
+    return component;
+  };
+
+  it('removes nothing when a second type is added', () => {
+    for (const schema of [
+      { type: 'object', properties: { a: {} }, required: ['a'] },
+      { type: 'array', items: { type: 'string' }, minItems: 0 },
+      { type: 'integer', minimum: 0, maximum: 5, default: 1 },
+    ] as SchemaObject[]) {
+      const before = stored(schema);
+      const type = schema.type as string;
+
+      tick(schema, type, 'string');
+
+      expect(stored(schema)).toEqual({ ...before, type: [type, 'string'] });
+    }
+  });
+
+  it('keeps null when a second type is added', () => {
+    const schema: SchemaObject = { type: ['string', 'null'], minLength: 1 };
+
+    const component = tick(schema, 'string', 'integer');
+
+    expect(stored(schema)).toEqual({
+      type: ['string', 'integer', 'null'],
+      minLength: 1,
+    });
+    expect(component.isNullableMultiselect).toBeTrue();
+  });
+
+  it('removes what belongs to an unticked type, and shows the rest', () => {
+    const schema: SchemaObject = {
+      type: ['object', 'string'],
+      properties: { a: {} },
+      required: ['a'],
+      minLength: 1,
+    };
+
+    const component = tick(schema, 'string');
+
+    expect(stored(schema)).toEqual({ type: 'string', minLength: 1 });
+    expect(component.stringMinLength).toBe(1);
+  });
+
+  it('starts the multi-select with the types of the schema', () => {
+    const dictionary: SchemaObject = {
+      type: 'object',
+      additionalProperties: { type: 'string' },
+    };
+    const component = open(dictionary);
+    component.selectedType = { name: 'dictionary' };
+
+    component.onMultislectChange();
+
+    expect(component.selectedMultipleTypes).toEqual([{ name: 'object' }]);
+  });
+
   it('leaves only what applies next to a reference', () => {
     const schema: SchemaObject = {
       type: 'string',
@@ -342,14 +404,36 @@ describe('SchemeTypeOverlayPanelComponent opening another row', () => {
     expect(schema).toEqual({ ...open, additionalProperties: false });
   });
 
-  it('takes the second of two models chosen in a row', async () => {
+  it('takes the last of the models chosen in a row', async () => {
     const schema: SchemaObject = { type: 'string' };
     await openRow(schema);
 
-    component.onSchemeSelect({ name: 'Cat', details: {} });
-    component.onSchemeSelect({ name: 'Dog', details: {} });
+    for (const name of ['Cat', 'Dog', 'Cat']) {
+      component.onSchemeSelect({ name, details: {} });
 
-    expect(schema.$ref).toBe('#/components/schemas/Dog');
+      expect(schema).toEqual({ $ref: `#/components/schemas/${name}` });
+    }
+  });
+
+  it('replaces the whole reference, also one to another file', async () => {
+    const elsewhere = 'other.yaml#/components/schemas/Foo';
+    const apiData = TestBed.inject(ApiDataService);
+    const version = spyOn(apiData, 'getSelectedSwaggerSpecValue');
+    for (const [spec, prefix] of [
+      [{ openapi: '3.0.3' }, '#/components/schemas/'],
+      [{ swagger: '2.0' }, '#/definitions/'],
+    ] as const) {
+      version.and.returnValue({ ...spec, paths: {} });
+      for (const start of [{ $ref: elsewhere }, { $ref: 'pet.yaml' }]) {
+        const schema: SchemaObject = { ...start, description: 'd' };
+        await openRow(schema, 'Foo');
+
+        component.onSchemeSelect({ name: 'Cat', details: {} });
+        component.onSchemeSelect({ name: 'Dog', details: {} });
+
+        expect(schema).toEqual({ $ref: `${prefix}Dog`, description: 'd' });
+      }
+    }
   });
 
   const documents = [
@@ -455,5 +539,76 @@ describe('SchemeTypeOverlayPanelComponent opening another row', () => {
 
     expect(first.$ref).toBe('#/components/schemas/Cat');
     expect(second.$ref).toBe('#/components/schemas/Dog');
+  });
+});
+
+describe('SchemeTypeOverlayPanelComponent combining schemas', () => {
+  const keywords = { AND: 'allOf', OR: 'anyOf', XOR: 'oneOf' } as const;
+  const cat = { $ref: '#/components/schemas/Cat' };
+  const dog = { $ref: '#/components/schemas/Dog' };
+
+  const combine = (schema: SchemaObject, way: string) => {
+    const translate = { setDefaultLang: () => undefined, use: () => undefined };
+    const component = TestBed.runInInjectionContext(
+      () =>
+        new SchemeTypeOverlayPanelComponent(
+          TestBed.inject(ApiDataService),
+          translate as unknown as TranslateService,
+        ),
+    );
+    component.selectedCol = schema;
+    component.rowData = {} as typeof component.rowData;
+    component.selectedCombineType = { name: way };
+    component.onCombineTypeChange();
+    return component;
+  };
+
+  beforeEach(() => localStorage.clear());
+
+  it('moves the members to the chosen way', () => {
+    for (const [way, keyword] of Object.entries(keywords)) {
+      const schema: SchemaObject = { oneOf: [dog, cat], description: 'd' };
+      combine(schema, way);
+      expect(schema as object).toEqual({
+        [keyword]: [dog, cat],
+        description: 'd',
+      });
+    }
+  });
+
+  it('gives an object back when its type is chosen again', () => {
+    const object = {
+      type: 'object',
+      properties: { a: {} },
+      required: ['a'],
+      minProperties: 1,
+    };
+    const schema: SchemaObject = { description: 'd', ...object };
+    const component = combine(schema, 'AND');
+
+    component.selectedType = { name: 'object' };
+    component.onTypeSelect();
+
+    expect(schema).toEqual({ description: 'd', ...object });
+    expect(component.minProperties).toBe(1);
+    expect(component.selectedCombineType).toBeUndefined();
+    expect(component.rowData.showAddButton).toBeTrue();
+  });
+
+  it('starts with an empty list without a type', () => {
+    const schema: SchemaObject = { description: 'd' };
+
+    const component = combine(schema, 'OR');
+
+    expect(schema).toEqual({ description: 'd', anyOf: [] });
+    expect(component.rowData.showAddButton).toBeTrue();
+  });
+
+  it('shows the fields of the combined schema, not of the former type', () => {
+    const schema: SchemaObject = { type: 'object', minProperties: 2 };
+    const component = combine(schema, 'AND');
+
+    expect(component.selectedType).toEqual({ name: 'allOf' });
+    expect(component.minProperties).toBeNull();
   });
 });

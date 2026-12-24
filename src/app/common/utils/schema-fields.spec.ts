@@ -1,5 +1,9 @@
 import { ExtendedSwaggerSpec, SchemaObject } from '../../models/swagger.types';
 import {
+  clearTypeKeywords,
+  combineWith,
+  unpackMember,
+  setTypeList,
   allowsTypeList,
   isNullable,
   keepOneType,
@@ -248,5 +252,213 @@ describe('allowsTypeList', () => {
     expect(allows({ openapi: '3.0.3' })).toBeFalse();
     expect(allows({ openapi: '3.1.0' })).toBeTrue();
     expect(allows({ swagger: '2.0' })).toBeTrue();
+  });
+});
+
+describe('setTypeList', () => {
+  const own: Record<string, SchemaObject> = {
+    object: {
+      properties: { a: {} },
+      required: ['a'],
+      additionalProperties: {},
+      minProperties: 0,
+      maxProperties: 9,
+    },
+    array: { items: {}, minItems: 0, maxItems: 9, uniqueItems: true },
+    integer: {
+      minimum: 0,
+      maximum: 9,
+      exclusiveMinimum: 0,
+      exclusiveMaximum: 9,
+      multipleOf: 3,
+    },
+    string: { pattern: '^a', minLength: 0, maxLength: 9 },
+  };
+  const change = (schema: SchemaObject, names: string[]) => {
+    const copy = structuredClone(schema);
+    setTypeList(copy, names);
+    return copy;
+  };
+
+  for (const [type, keywords] of Object.entries(own)) {
+    const common: SchemaObject = {
+      format: 'f',
+      enum: ['a'],
+      example: 'a',
+      default: 'a',
+      readOnly: true,
+      deprecated: true,
+      description: 'd',
+    };
+    it(`removes nothing when a type is added to ${type}`, () => {
+      const schema = { ...common, ...keywords };
+
+      expect(change({ type, ...schema }, [type, 'boolean'])).toEqual({
+        type: [type, 'boolean'],
+        ...schema,
+      });
+    });
+
+    for (const other of Object.keys(own).filter((name) => name !== type)) {
+      it(`removes only what belongs to ${type} beside ${other}`, () => {
+        const schema = { type: [type, other], ...common, ...keywords };
+
+        expect(change({ ...schema, ...own[other] }, [other])).toEqual({
+          type: other,
+          readOnly: true,
+          deprecated: true,
+          description: 'd',
+          ...own[other],
+        });
+      });
+    }
+  }
+
+  it('keeps a combined schema and a reference beside the type', () => {
+    for (const beside of [{ allOf: [{}] }, { $ref: '#/a' }]) {
+      const one = { type: 'object', ...beside };
+      const two = { type: ['object', 'string'], ...beside };
+
+      expect(change(one, ['object', 'string'])).toEqual(two);
+      expect(change(two, ['object'])).toEqual(one);
+    }
+  });
+
+  it('keeps the limits of a number while integer is still listed', () => {
+    const schema = { type: ['number', 'integer'], minimum: 1 };
+
+    expect(change(schema, ['integer'])).toEqual({
+      type: 'integer',
+      minimum: 1,
+    });
+  });
+
+  it('keeps null in every form', () => {
+    expect(change({ type: ['string', 'null'] }, ['string', 'integer'])).toEqual(
+      { type: ['string', 'integer', 'null'] },
+    );
+    const extension = { 'x-nullable': true } as unknown as SchemaObject;
+    expect(
+      change({ type: ['string', 'integer'], ...extension }, ['integer']),
+    ).toEqual({ type: 'integer', ...extension });
+  });
+
+  it('removes nothing from a schema that has no type yet', () => {
+    for (const schema of [{ enum: ['a'] }, { properties: { a: {} } }]) {
+      expect(change(schema, ['string'])).toEqual({ type: 'string', ...schema });
+    }
+  });
+
+  it('replaces a combined schema', () => {
+    expect(change({ allOf: [{}] }, ['string'])).toEqual({ type: 'string' });
+  });
+
+  it('replaces a reference, and leaves no type behind when all are unticked', () => {
+    expect(change({ $ref: '#/a' }, ['string'])).toEqual({ type: 'string' });
+    expect(change({ type: ['string', 'null'] }, [])).toEqual({});
+  });
+});
+
+describe('clearTypeKeywords', () => {
+  it('clears the keywords of the type itself for a new single type', () => {
+    const schema = {
+      type: 'object',
+      additionalProperties: {},
+      nullable: true,
+      pattern: '^a',
+    };
+    clearTypeKeywords(schema);
+
+    expect(schema as SchemaObject).toEqual({ type: 'object' });
+  });
+});
+
+describe('combineWith', () => {
+  const ways = ['allOf', 'anyOf', 'oneOf'] as const;
+  const cat = { $ref: '#/components/schemas/Cat' };
+  const dog = { $ref: '#/components/schemas/Dog' };
+
+  for (const from of ways) {
+    for (const to of ways) {
+      it(`keeps the members and the texts from ${from} to ${to}`, () => {
+        const texts = { title: 't', description: 'd', deprecated: true };
+        const schema: SchemaObject = { ...texts, [from]: [dog, cat] };
+
+        expect(combineWith(schema, to)).toBe(from !== to);
+        expect(schema).toEqual({ ...texts, [to]: [dog, cat] });
+      });
+    }
+  }
+
+  it('makes a reference the first member, also beside a list', () => {
+    for (const list of [{}, { allOf: [] }, { allOf: [dog] }]) {
+      for (const way of ways) {
+        const schema: SchemaObject = { ...cat, description: 'd', ...list };
+        combineWith(schema, way);
+        expect(schema as object).toEqual({
+          description: 'd',
+          [way]: [cat, ...(list.allOf ?? [])],
+        });
+      }
+    }
+  });
+
+  const outer = {
+    title: 't',
+    description: 'd',
+    deprecated: true,
+    readOnly: true,
+    'x-row': { id: 'r' },
+  };
+  const types = {
+    object: {
+      type: 'object',
+      properties: { city: { type: 'string' } },
+      required: ['city'],
+      patternProperties: { '^x-': {} },
+      additionalProperties: false,
+      nullable: true,
+    },
+    array: { type: 'array', prefixItems: [{}], items: false },
+    string: { type: 'string', minLength: 0, default: 'a' },
+    enum: { type: 'string', enum: ['a'], 'x-nullable': true },
+    dictionary: { type: 'object', additionalProperties: {} },
+  };
+
+  for (const [name, type] of Object.entries(types)) {
+    it(`makes ${name} a member with all that belongs to it, and back`, () => {
+      const schema = { ...outer, ...type } as unknown as SchemaObject;
+
+      expect(combineWith(schema, 'oneOf')).toBeTrue();
+      expect(schema as object).toEqual({ ...outer, oneOf: [type] });
+
+      expect(unpackMember(schema, name)).toBeTrue();
+      expect(schema as object).toEqual({ ...outer, ...type });
+    });
+  }
+
+  it('starts with an empty list without a type', () => {
+    const schema: SchemaObject = { description: 'd' };
+    combineWith(schema, 'anyOf');
+    expect(schema).toEqual({ description: 'd', anyOf: [] });
+  });
+});
+
+describe('unpackMember', () => {
+  it('leaves every other combined schema alone', () => {
+    const text = { type: 'string' };
+    for (const schema of [
+      { allOf: [text, text] },
+      { allOf: [] },
+      { allOf: [{ $ref: '#/a' }] },
+      { allOf: [{ type: 'integer' }] },
+      { allOf: [{ type: ['string', 'integer'] }] },
+      { minLength: 1, allOf: [{ type: 'string', minLength: 2 }] },
+      { type: 'object' },
+    ] as SchemaObject[]) {
+      const before = structuredClone(schema);
+      expect(unpackMember(schema, 'string')).toBeFalse();
+      expect(schema).toEqual(before);
+    }
   });
 });

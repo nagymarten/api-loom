@@ -29,6 +29,8 @@ import {
   allowsTypeList,
   clearKeys,
   clearTypeKeywords,
+  CombineKeyword,
+  combineWith,
   hasAdditionalSchema,
   isExclusive,
   isNullable,
@@ -37,6 +39,9 @@ import {
   nullKeywordOf,
   setEnumValues,
   setSchemaField,
+  setTypeList,
+  typesOf,
+  unpackMember,
 } from '../../utils/schema-fields';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -44,6 +49,12 @@ import { Popover, PopoverModule } from 'primeng/popover';
 import { EnumOverlayPanelComponent } from '../enum-overlay-panel/enum-overlay-panel.component';
 import { SubSchemeTypeComponent } from '../sub-scheme-type/sub-scheme-type.component';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+
+const COMBINE_KEYWORD_OF: Record<string, CombineKeyword> = {
+  AND: 'allOf',
+  OR: 'anyOf',
+  XOR: 'oneOf',
+};
 
 interface Type {
   name: string;
@@ -228,7 +239,6 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   minItems: number | null = null;
   maxItems: number | null = null;
   uniqueItems = false;
-  selectedRef: SchemaObject | undefined;
   filteredSchemas: NamedSchema[] = [];
   searchQuery = '';
   selectedMultipleTypes: Type[] = [];
@@ -480,17 +490,17 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.selectedType = undefined;
     }
 
-    this.updateRowData(this.selectedMultipleTypes.map((type) => type.name));
+    const names = this.selectedMultipleTypes.map((type) => type.name);
+    setTypeList(this.selectedCol, names);
+    this.rowData.showAddButton = names.includes('object');
+    this.resetFields();
+    this.loadFields(this.selectedCol);
   }
 
   onMultislectChange() {
-    this.selectedMultipleTypes = [];
-
-    if (this.isMultiselect && this.selectedMultipleTypes.length === 1) {
-      this.selectedType = this.selectedMultipleTypes[0];
-    } else if (this.selectedType) {
-      this.selectedMultipleTypes.push(this.selectedType);
-    }
+    this.selectedMultipleTypes = typesOf(this.selectedCol).map((name) => ({
+      name,
+    }));
   }
 
   toggleOverlay(event: Event, rowData: SchemaRow, selectedCol: SchemaObject) {
@@ -502,7 +512,6 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
     this.resetRowSelection();
 
-    this.selectedRef = selectedCol;
     if (!selectedCol.$ref) {
       const filteredTypes = [selectedCol.type ?? []]
         .flat()
@@ -890,7 +899,6 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
   private resetRowSelection(): void {
     this.selectedType = undefined;
-    this.selectedRef = undefined;
     this.selectedRefSchema = '';
     this.selectedCombineType = undefined;
     this.isMultiselect = false;
@@ -1110,6 +1118,16 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   }
 
   onTypeSelect() {
+    if (
+      this.selectedType &&
+      unpackMember(this.selectedCol, this.selectedType.name)
+    ) {
+      this.selectedCombineType = undefined;
+      this.rowData.showAddButton = typesOf(this.selectedCol).includes('object');
+      this.resetFields();
+      this.loadFields(this.selectedCol);
+      return;
+    }
     // `enum` is written with its first value: an empty list allows nothing.
     this.enumReplacesType =
       this.selectedType?.name === 'enum' && !this.selectedCol.enum;
@@ -1131,87 +1149,31 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
   onSchemeSelect(scheme: NamedSchema) {
     this.selectedRefSchema = scheme.name;
-    // console.log('Selected scheme in overlay:', scheme);
-    // console.log('Selected selectedRef:', this.selectedRef);
-    // console.log('Selected selectedRefSchema:', this.selectedSchema);
-    // console.log('Selected selectedRowData:', this.selectedCol);
-
-    const ref =
-      modelRefPrefix(this.apiDataService.getSelectedSwaggerSpecValue()) +
-      this.selectedRefSchema;
-
-    if (this.selectedRef && typeof this.selectedRef.$ref === 'string') {
-      this.selectedRef.$ref = this.selectedRef.$ref.replace(
-        /#\/(components\/schemas|definitions)\/[^/]+/,
-        ref,
-      );
-    } else if (scheme && !this.selectedCol.$ref) {
+    if (!this.selectedCol.$ref) {
       delete this.selectedCol.type;
       clearTypeKeywords(this.selectedCol);
-      this.selectedCol.$ref = ref;
-    } else {
-      console.warn(
-        '`selectedRef` is not in the expected format or does not have a $ref property:',
-        this.selectedRef,
-      );
     }
+    this.selectedCol.$ref =
+      modelRefPrefix(this.apiDataService.getSelectedSwaggerSpecValue()) +
+      scheme.name;
 
     this.scrollToSelected();
   }
 
   onCombineTypeChange() {
-    if (this.selectedCombineType) {
-      this.selectedCol.combineType = this.selectedCombineType.name;
+    const keyword = COMBINE_KEYWORD_OF[this.selectedCombineType?.name ?? ''];
+    if (!keyword || !combineWith(this.selectedCol, keyword)) return;
 
-      this.resetFieldsForCombineType(this.selectedCol, this.rowData);
-    } else {
-      console.warn('No combine type selected.');
-    }
+    this.rowData.showAddButton = true;
+    this.isMultiselect = false;
+    this.selectedMultipleTypes = [];
+    this.selectedRefSchema = '';
+    this.selectedType = { name: keyword };
+    this.resetFields();
+    this.loadFields(this.selectedCol);
   }
 
-  resetFieldsForCombineType(
-    selectedCol: SchemaObject,
-    rowData: SchemaRow,
-  ): void {
-    const combineKeys = ['allOf', 'anyOf', 'oneOf'] as const;
-    combineKeys.forEach((key) => {
-      if (selectedCol[key]) {
-        delete selectedCol[key];
-      }
-    });
-
-    if (selectedCol.type) {
-      delete selectedCol.type;
-    }
-
-    const resetKeys = [
-      'combineType',
-      'properties',
-      'items',
-      'additionalProperties',
-      'description',
-      'nullable',
-      'x-nullable',
-    ] as const;
-    resetKeys.forEach((key) => {
-      if (selectedCol[key]) {
-        delete selectedCol[key];
-      }
-    });
-
-    if (this.selectedCombineType?.name === 'AND') {
-      selectedCol.allOf = [];
-      rowData.showAddButton = true;
-    } else if (this.selectedCombineType?.name === 'OR') {
-      selectedCol.anyOf = [];
-      rowData.showAddButton = true;
-    } else if (this.selectedCombineType?.name === 'XOR') {
-      selectedCol.oneOf = [];
-      rowData.showAddButton = true;
-    }
-  }
-
-  updateRowData(selectedType: string | string[]) {
+  updateRowData(selectedType: string) {
     this.selectedCol.type = selectedType;
     this.resetFieldsForNewType(this.selectedCol, this.rowData);
     this.loadMultiselectFields(this.selectedCol);
@@ -1230,7 +1192,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.onFieldChange('enumDefault', this.enumDefault);
   }
 
-  resetFieldsForNewType(selectedCol: SchemaObject, rowData: SchemaRow): void {
+  private resetFields(): void {
     this.minProperties = null;
     this.maxProperties = null;
     this.allowAdditionalProperties = true;
@@ -1301,7 +1263,10 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.minItems = null;
     this.maxItems = null;
     this.uniqueItems = false;
-    this.selectedCol.format = undefined;
+  }
+
+  resetFieldsForNewType(selectedCol: SchemaObject, rowData: SchemaRow): void {
+    this.resetFields();
 
     clearTypeKeywords(selectedCol);
     clearKeys(selectedCol, ['$ref', 'readOnly', 'writeOnly', 'deprecated']);
