@@ -238,6 +238,15 @@ export class DrawerMenuComponent implements OnInit {
 
         if (url.startsWith('/reference/')) {
           this.selectedSection = 'overview';
+          // The menu shows the document before the page that opens it exists.
+          const key = decodeURIComponent(url.split('/')[2] || '');
+          if (
+            key !== this.apiDataService.getSelectedSwaggerKey() &&
+            this.apiDataService.getSwaggerSpecByKey(key)
+          ) {
+            this.apiDataService.setSelectedSwaggerSpec(key);
+          }
+          this.apiDataService.updateSetInIndex(false);
         } else if (url.startsWith('/path/')) {
           const segments = url.split('/');
           const pathKey = decodeURIComponent(segments[2] || '');

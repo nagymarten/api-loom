@@ -158,8 +158,12 @@ export class ReferenceComponent implements OnInit, OnDestroy {
     this.licenseOptions = [{ name: 'URL' }, { name: 'Identifier' }];
 
     this.route.paramMap.subscribe((params) => {
-      const key = params.get('key');
-      if (key) {
+      const key = params.get('reference');
+      if (
+        key &&
+        key !== this.apiDataService.getSelectedSwaggerKey() &&
+        this.apiDataService.getSwaggerSpecByKey(key)
+      ) {
         this.apiDataService.setSelectedSwaggerSpec(key);
       }
       this.fetchReference();
