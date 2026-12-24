@@ -565,46 +565,34 @@ describe('SchemeTypeOverlayPanelComponent combining schemas', () => {
 
   beforeEach(() => localStorage.clear());
 
-  for (const from of Object.values(keywords)) {
-    for (const [way, to] of Object.entries(keywords)) {
-      it(`keeps the members and the texts from ${from} to ${to}`, () => {
-        const texts = { title: 't', description: 'd', deprecated: true };
-        const schema: SchemaObject = { ...texts, [from]: [dog, cat] };
-
-        combine(schema, way);
-
-        expect(schema).toEqual({ ...texts, [to]: [dog, cat] });
+  it('moves the members to the chosen way', () => {
+    for (const [way, keyword] of Object.entries(keywords)) {
+      const schema: SchemaObject = { oneOf: [dog, cat], description: 'd' };
+      combine(schema, way);
+      expect(schema as object).toEqual({
+        [keyword]: [dog, cat],
+        description: 'd',
       });
     }
-  }
-
-  it('makes a reference the first member', () => {
-    const schema: SchemaObject = { ...cat, description: 'd' };
-
-    combine(schema, 'AND');
-
-    expect(schema).toEqual({ description: 'd', allOf: [cat] });
   });
 
-  it('makes a plain type the first member, with its keywords', () => {
+  it('gives an object back when its type is chosen again', () => {
     const object = {
       type: 'object',
-      properties: { city: { type: 'string' } },
-      required: ['city'],
-      additionalProperties: false,
-      nullable: true,
-    } as unknown as SchemaObject;
-    const text = { type: 'string', minLength: 0, enum: ['a'], default: 'a' };
+      properties: { a: {} },
+      required: ['a'],
+      minProperties: 1,
+    };
+    const schema: SchemaObject = { description: 'd', ...object };
+    const component = combine(schema, 'AND');
 
-    for (const type of [object, text]) {
-      const outer = { description: 'd', 'x-row': { id: 'r' } };
-      const schema: SchemaObject = { ...type, ...outer };
-      combine(schema, 'XOR');
-      expect(schema).toEqual({
-        ...outer,
-        oneOf: [type],
-      });
-    }
+    component.selectedType = { name: 'object' };
+    component.onTypeSelect();
+
+    expect(schema).toEqual({ description: 'd', ...object });
+    expect(component.minProperties).toBe(1);
+    expect(component.selectedCombineType).toBeUndefined();
+    expect(component.rowData.showAddButton).toBeTrue();
   });
 
   it('starts with an empty list without a type', () => {

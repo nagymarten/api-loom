@@ -41,6 +41,7 @@ import {
   setSchemaField,
   setTypeList,
   typesOf,
+  unpackMember,
 } from '../../utils/schema-fields';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -1117,6 +1118,16 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   }
 
   onTypeSelect() {
+    if (
+      this.selectedType &&
+      unpackMember(this.selectedCol, this.selectedType.name)
+    ) {
+      this.selectedCombineType = undefined;
+      this.rowData.showAddButton = typesOf(this.selectedCol).includes('object');
+      this.resetFields();
+      this.loadFields(this.selectedCol);
+      return;
+    }
     // `enum` is written with its first value: an empty list allows nothing.
     this.enumReplacesType =
       this.selectedType?.name === 'enum' && !this.selectedCol.enum;
