@@ -26,6 +26,8 @@ import { ApiDataService } from '../../../services/api-data.service';
 import { modelRefPrefix, modelsOf } from '../../utils/models';
 import {
   allowsOtherProperties,
+  clearKeys,
+  clearTypeKeywords,
   isExclusive,
   limitOf,
   setSchemaField,
@@ -1104,6 +1106,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       );
     } else if (scheme && !this.selectedCol.$ref) {
       delete this.selectedCol.type;
+      clearTypeKeywords(this.selectedCol);
       this.selectedCol.$ref = ref;
     } else {
       console.warn(
@@ -1256,36 +1259,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.uniqueItems = false;
     this.selectedCol.format = undefined;
 
-    const removableKeys = [
-      '$ref',
-      'readOnly',
-      'writeOnly',
-      'example',
-      'default',
-      'format',
-      'multipleOf',
-      'maximum',
-      'minimum',
-      'maxItems',
-      'minItems',
-      'maxProperties',
-      'minProperties',
-      'deprecated',
-      'uniqueItems',
-      'exclusiveMinimum',
-      'exclusiveMaximum',
-      'items',
-      'additionalProperties',
-      'properties',
-      'allOf',
-      'anyOf',
-      'oneOf',
-    ] as const;
-    removableKeys.forEach((key) => {
-      if (selectedCol[key]) {
-        delete selectedCol[key];
-      }
-    });
+    clearTypeKeywords(selectedCol);
+    clearKeys(selectedCol, ['$ref', 'readOnly', 'writeOnly', 'deprecated']);
 
     if (selectedCol?.type === 'object' && !selectedCol.properties) {
       selectedCol.properties = {};

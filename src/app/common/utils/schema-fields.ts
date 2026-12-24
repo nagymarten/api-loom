@@ -24,6 +24,32 @@ const COUNTS: Record<string, string> = {
   stringMultiselectMaxLength: 'maxLength',
 };
 
+const STRING_KEYWORDS = ['pattern', 'minLength', 'maxLength'] as const;
+
+const TYPE_KEYWORDS = [
+  'example',
+  'default',
+  'format',
+  'enum',
+  'multipleOf',
+  'maximum',
+  'minimum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'maxItems',
+  'minItems',
+  'uniqueItems',
+  'items',
+  'maxProperties',
+  'minProperties',
+  'additionalProperties',
+  'properties',
+  'required',
+  'allOf',
+  'anyOf',
+  'oneOf',
+] as const;
+
 const nameOf = (value: unknown): unknown =>
   value instanceof Object ? (value as NamedOption).name : value;
 
@@ -32,6 +58,21 @@ const isEmpty = (value: unknown): boolean =>
 
 export function isExclusive(limit: unknown): boolean {
   return limit === true || typeof limit === 'number';
+}
+
+export function clearKeys(
+  schema: SchemaObject,
+  keys: readonly (keyof SchemaObject)[],
+): void {
+  keys.forEach((key) => delete schema[key]);
+}
+
+/** Removes the keywords of a former type. A schema that still allows strings keeps the string limits. */
+export function clearTypeKeywords(schema: SchemaObject): void {
+  clearKeys(schema, TYPE_KEYWORDS);
+  if (![schema.type].flat().includes('string')) {
+    clearKeys(schema, STRING_KEYWORDS);
+  }
 }
 
 /** The limit, also when OpenAPI 3.1 holds it in the exclusive keyword. */
