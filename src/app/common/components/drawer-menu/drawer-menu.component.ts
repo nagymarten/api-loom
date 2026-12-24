@@ -199,6 +199,7 @@ export class DrawerMenuComponent implements OnInit {
     this.initLanguage();
     this.initUserProfile();
     this.apiDataService.saveFailed$.subscribe(() => this.warnStorageFull());
+    this.apiDataService.changedElsewhere$.subscribe(() => this.showStored());
 
     // index.html starts dark.
     this.isDarkMode = localStorage.getItem('theme') !== 'light';
@@ -697,6 +698,14 @@ export class DrawerMenuComponent implements OnInit {
       this.paths = this.getPaths(this.swaggerSpec!);
       this.models = this.getModels(this.swaggerSpec!);
     }
+  }
+
+  /** Lists what another tab stored, and the content of the document as it is open here. */
+  private showStored(): void {
+    this.swaggerKeys = Object.keys(this.apiDataService.getAllSwaggerSpecs());
+    this.swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    this.paths = this.getPaths(this.swaggerSpec!);
+    this.models = this.getModels(this.swaggerSpec!);
   }
 
   onReferenceSelect(key: string): void {

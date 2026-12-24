@@ -41,6 +41,51 @@ describe('ReferenceComponent overview edits', () => {
     });
   });
 
+  for (const [name, spec] of Object.entries<ExtendedSwaggerSpec>({
+    'all fields': {
+      openapi: '3.1.0',
+      info: {
+        version: '1',
+        title: 't',
+        summary: 's',
+        description: 'a\n\nb',
+        termsOfService: 'x',
+        license: { url: 'u', name: 'MIT' },
+        contact: { email: 'e', name: 'n' },
+      },
+      servers: [{ url: '/', variables: { v: { default: 'a' } } }],
+      paths: {},
+      'x-internal': true,
+    },
+    'empty fields': {
+      openapi: '3.0.0',
+      info: { title: '', summary: '', contact: {} },
+      paths: {},
+      'x-internal': false,
+    },
+    'no info': { openapi: '3.0.0', paths: {} },
+  })) {
+    it(`writes nothing when a field is left without a change, with ${name}`, () => {
+      open(spec);
+      const before = localStorage.getItem('swaggerSpecs');
+      const setItem = spyOn(Storage.prototype, 'setItem').and.callThrough();
+
+      component.onReferenceChange(null);
+
+      expect(setItem).not.toHaveBeenCalled();
+      expect(localStorage.getItem('swaggerSpecs')).toBe(before);
+    });
+  }
+
+  it('stores a title for a document without info', () => {
+    open({ openapi: '3.0.0', paths: {} });
+
+    component.title = 'new';
+    component.onReferenceChange(null);
+
+    expect(stored().info).toEqual({ title: 'new' });
+  });
+
   it('removes a field that is cleared', () => {
     open({
       ...bare(),
