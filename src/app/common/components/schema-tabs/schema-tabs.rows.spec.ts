@@ -21,7 +21,10 @@ describe('SchemaTabsComponent rows', () => {
           translate as unknown as TranslateService,
         ),
     );
-    const Address = { type: 'object', properties: { city: { type: 'string' } } };
+    const Address = {
+      type: 'object',
+      properties: { city: { type: 'string' } },
+    };
     component.nameOfId = 'myappika';
     component.apiDataService = {
       getSelectedSwaggerSpecValue: () => ({
@@ -73,6 +76,50 @@ describe('SchemaTabsComponent rows', () => {
     });
 
     expect(names(rows)).toEqual(['Address', 'Address', 'Missing']);
+  });
+
+  [
+    { type: ['number', 'null'] },
+    { type: ['object', 'null'] },
+    { type: ['array', 'null'], items: { type: 'string' } },
+    { type: ['string', 'integer'] },
+  ].forEach((items) => {
+    const list = `[${items.type.join(', ')}]`;
+
+    it(`lists an array property whose items have the type ${list}`, () => {
+      const rows = rowsOf({
+        type: 'object',
+        properties: { values: { type: 'array', items } },
+      });
+
+      expect(names(rows)).toEqual(['values']);
+    });
+
+    it(`lists an array member of allOf whose items have the type ${list}`, () => {
+      const rows = rowsOf({ allOf: [{ type: 'array', items }] });
+
+      expect(rows.length).toBe(1);
+    });
+  });
+
+  it('lists the fields of objects in a nullable array inside an array', () => {
+    const rows = rowsOf({
+      type: 'object',
+      properties: {
+        grid: {
+          type: 'array',
+          items: {
+            type: ['array', 'null'],
+            items: {
+              type: ['object', 'null'],
+              properties: { x: { type: 'number' } },
+            },
+          },
+        },
+      },
+    });
+
+    expect(names(rows[0].children!)).toEqual(['x']);
   });
 
   it('ends at a model that references itself', () => {
