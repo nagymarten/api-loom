@@ -30,6 +30,7 @@ import {
   allowsTypeList,
   clearKeys,
   clearTypeKeywords,
+  hasAdditionalSchema,
   isExclusive,
   isNullable,
   keepOneType,
@@ -289,6 +290,8 @@ export class SubSchemeTypeComponent implements OnChanges {
   //TODO: Fix to work
 
   constructor(private apiDataService: ApiDataService) {}
+
+  readonly hasAdditionalSchema = hasAdditionalSchema;
 
   get severalTypes(): boolean {
     return allowsTypeList(this.apiDataService.getSelectedSwaggerSpecValue());

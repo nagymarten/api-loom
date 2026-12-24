@@ -156,6 +156,12 @@ export function typeWithNull(
     : [...types, 'null'];
 }
 
+/** Such a schema is kept: the switch for additional properties has only on and off. */
+export function hasAdditionalSchema(schema: SchemaObject | undefined): boolean {
+  const additional: unknown = schema?.additionalProperties;
+  return typeof additional === 'object' && additional !== null;
+}
+
 export function allowsOtherProperties(schema: SchemaObject): boolean {
   return (schema.additionalProperties as unknown) !== false;
 }
@@ -248,6 +254,7 @@ export function setSchemaField(
   }
 
   if (/^allow/.test(field)) {
+    if (hasAdditionalSchema(schema)) return false;
     delete schema.allowAdditionalProperties;
     if (value) delete target['additionalProperties'];
     else target['additionalProperties'] = false;
