@@ -961,7 +961,8 @@ export class DrawerMenuComponent implements OnInit {
   }
 
   confirmCreateNewOpenApi(): void {
-    if (!this.newOpenApiTitle.trim()) {
+    this.newOpenApiTitle = this.newOpenApiTitle.trim();
+    if (!this.newOpenApiTitle) {
       console.warn('Title is required!');
       this.messageService.add({
         severity: 'warn',
@@ -972,7 +973,7 @@ export class DrawerMenuComponent implements OnInit {
       return;
     }
 
-    if (this.isTitleExisting(this.newOpenApiTitle.trim())) {
+    if (this.isTitleExisting(this.newOpenApiTitle)) {
       console.warn('A reference with this title already exists!');
       this.messageService.add({
         severity: 'warn',
