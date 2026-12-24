@@ -127,7 +127,8 @@ describe('SchemasComponent and the address', () => {
     field.value = 'Dog ';
     field.dispatchEvent(new Event('input'));
 
-    apiData.updateSwaggerSpec(apiData.getSelectedSwaggerSpecValue()!);
+    const spec = apiData.getSelectedSwaggerSpecValue()!;
+    apiData.updateSwaggerSpec({ ...spec, info: { title: 'New' } });
     await settle();
 
     expect(page.querySelector('app-schema-tabs')).not.toBeNull();
