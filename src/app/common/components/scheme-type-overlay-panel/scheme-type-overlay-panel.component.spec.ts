@@ -204,3 +204,93 @@ describe('SchemeTypeOverlayPanelComponent changing the type', () => {
     });
   });
 });
+
+describe('SchemeTypeOverlayPanelComponent opening another row', () => {
+  let component: SchemeTypeOverlayPanelComponent;
+  let button: HTMLButtonElement;
+  let destroy: () => void;
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [SchemeTypeOverlayPanelComponent, TranslateModule.forRoot()],
+    });
+    const fixture = TestBed.createComponent(SchemeTypeOverlayPanelComponent);
+    component = fixture.componentInstance;
+    component.apiSchemas = [];
+    button = document.body.appendChild(document.createElement('button'));
+    fixture.detectChanges();
+    destroy = () => fixture.destroy();
+  });
+
+  afterEach(() => {
+    destroy();
+    button.remove();
+  });
+
+  const openRow = async (schema: SchemaObject, type = 'string') => {
+    component.op.hide();
+    component.selectedCol = schema;
+    component.rowData = { type } as typeof component.rowData;
+    button.onclick = (event) =>
+      component.toggleOverlay(event, component.rowData, schema);
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve));
+  };
+  const both = (extra: SchemaObject = {}): SchemaObject => ({
+    type: ['string', 'integer'],
+    pattern: '^a',
+    minimum: 1,
+    ...extra,
+  });
+
+  it('leaves the multiple types and limits of the former row behind', async () => {
+    await openRow(both());
+    expect(component.isMultiselect).toBeTrue();
+
+    await openRow({ type: 'string', pattern: '^b' });
+
+    expect(component.isMultiselect).toBeFalse();
+    expect(component.selectedMultipleTypes).toEqual([]);
+    expect(component.temporaryMultiSelectMenu).toEqual([]);
+    expect(component.multipleFormats).toEqual([]);
+    expect(component.stringMultiselectPattern).toBe('^b');
+    expect(component.minimumMultiselect).toBeNull();
+  });
+
+  it('shows the own types of a row with several types', async () => {
+    await openRow({ type: 'boolean' }, 'boolean');
+    await openRow(both({ type: ['string', 'integer', 'null'] }));
+
+    expect(component.isMultiselect).toBeTrue();
+    expect(component.selectedType).toBeUndefined();
+    expect(component.isNullableMultiselect).toBeTrue();
+
+    const formats = component.multipleFormats.length;
+    component.isMultiselectAndMoreThanOne = false;
+    await openRow(both());
+
+    expect(component.isMultiselectAndMoreThanOne).toBeTrue();
+    expect(component.isNullableMultiselect).toBeFalse();
+    expect(component.multipleFormats.length).toBe(formats);
+  });
+
+  it('loads the fields of a type written as a list of one', async () => {
+    await openRow({ type: 'integer', minimum: 1 }, 'integer');
+    await openRow({ type: ['integer'], minimum: 7 }, 'integer');
+
+    expect(component.minimumInteger).toBe(7);
+  });
+
+  it('does not repoint the reference of the former row', async () => {
+    const first: SchemaObject = { $ref: '#/components/schemas/Cat' };
+    const second: SchemaObject = { type: 'string' };
+    await openRow(first, 'Cat');
+    await openRow(second);
+
+    component.onSchemeSelect({ name: 'Dog', details: {} });
+
+    expect(first.$ref).toBe('#/components/schemas/Cat');
+    expect(second.$ref).toBe('#/components/schemas/Dog');
+  });
+});
