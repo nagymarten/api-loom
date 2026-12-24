@@ -776,11 +776,16 @@ export class DrawerMenuComponent implements OnInit {
     const apiPaths: Record<string, MethodSummary[]> = {};
 
     Object.keys(swaggerSpec.paths).forEach((pathKey) => {
-      const methods = Object.keys(swaggerSpec.paths[pathKey])
+      // YAML reads a path or an operation without content as null.
+      const pathItem = swaggerSpec.paths[pathKey] ?? {};
+      const methods = Object.keys(pathItem)
         .sort()
-        .filter((methodKey) => this.validHttpMethods.includes(methodKey))
+        .filter(
+          (methodKey) =>
+            this.validHttpMethods.includes(methodKey) && pathItem[methodKey],
+        )
         .map((methodKey) => {
-          const methodDetails = swaggerSpec.paths[pathKey][methodKey];
+          const methodDetails = pathItem[methodKey];
           return {
             method: methodKey,
             summary: methodDetails.summary,
@@ -1086,7 +1091,7 @@ export class DrawerMenuComponent implements OnInit {
 
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
 
-    if (!swaggerSpec.paths?.[this.selectedPathName]) {
+    if (!Object.hasOwn(swaggerSpec.paths ?? {}, this.selectedPathName)) {
       this.messageService.add({
         severity: 'error',
         summary: 'Error',
@@ -1100,7 +1105,7 @@ export class DrawerMenuComponent implements OnInit {
       return;
     }
 
-    if (swaggerSpec.paths?.[this.newPathNameInput]) {
+    if (Object.hasOwn(swaggerSpec.paths, this.newPathNameInput)) {
       this.messageService.add({
         severity: 'error',
         summary: 'Error',
@@ -1131,7 +1136,9 @@ export class DrawerMenuComponent implements OnInit {
   addOperation(method: string, pathKey: string): void {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
 
-    if (swaggerSpec.paths[pathKey][method]) {
+    const pathItem = (swaggerSpec.paths[pathKey] ??= {});
+
+    if (pathItem[method]) {
       this.translate
         .get('TOAST.METHOD_ALREADY_EXISTS', { method, pathKey })
         .subscribe((message) => {
@@ -1145,7 +1152,7 @@ export class DrawerMenuComponent implements OnInit {
       return;
     }
 
-    swaggerSpec.paths[pathKey][method] = {
+    pathItem[method] = {
       summary: `Default ${method.toUpperCase()} operation for ${pathKey}`,
       description: `This is an auto-generated ${method.toUpperCase()} operation.`,
       responses: {
@@ -1402,9 +1409,7 @@ export class DrawerMenuComponent implements OnInit {
       accept: () => {
         const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue()!;
 
-        if (swaggerSpec.paths?.[selectedPath.key]) {
-          delete swaggerSpec.paths[selectedPath.key];
-        }
+        delete swaggerSpec.paths?.[selectedPath.key];
 
         this.apiDataService.updateSwaggerSpec(swaggerSpec);
         this.apiDataService.saveSwaggerSpecToStorage(swaggerSpec);
