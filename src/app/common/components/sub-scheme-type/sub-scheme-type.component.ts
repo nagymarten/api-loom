@@ -27,10 +27,12 @@ import { ApiDataService } from '../../../services/api-data.service';
 import { modelRefPrefix, modelsOf } from '../../utils/models';
 import {
   allowsOtherProperties,
+  allowsTypeList,
   clearKeys,
   clearTypeKeywords,
   isExclusive,
   isNullable,
+  keepOneType,
   limitOf,
   nullKeywordOf,
   setEnumValues,
@@ -287,6 +289,15 @@ export class SubSchemeTypeComponent implements OnChanges {
   //TODO: Fix to work
 
   constructor(private apiDataService: ApiDataService) {}
+
+  get severalTypes(): boolean {
+    return allowsTypeList(this.apiDataService.getSelectedSwaggerSpecValue());
+  }
+
+  /** What the picker of one type shows for a list of types. */
+  get listedTypes(): string {
+    return this.selectedMultipleTypes.map(({ name }) => name).join(' or ');
+  }
 
   // The type popover is shared by all rows, so this picker can be handed another schema.
   ngOnChanges(changes: SimpleChanges) {
@@ -843,6 +854,16 @@ export class SubSchemeTypeComponent implements OnChanges {
   }
 
   onTypeSelect() {
+    const schema = this.selectedCol[this.nestedKey];
+    if (!this.severalTypes && this.selectedType && schema) {
+      this.isMultiselect = false;
+      this.selectedMultipleTypes = [];
+      if (keepOneType(schema, this.selectedType.name)) {
+        this.load();
+        this.updateSwaggerSpec();
+        return;
+      }
+    }
     this.updateRowData(this.selectedType);
   }
 

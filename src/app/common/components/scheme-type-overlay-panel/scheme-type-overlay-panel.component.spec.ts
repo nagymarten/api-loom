@@ -208,6 +208,7 @@ describe('SchemeTypeOverlayPanelComponent changing the type', () => {
 describe('SchemeTypeOverlayPanelComponent opening another row', () => {
   let component: SchemeTypeOverlayPanelComponent;
   let button: HTMLButtonElement;
+  let render: () => void;
   let destroy: () => void;
 
   beforeEach(() => {
@@ -220,6 +221,7 @@ describe('SchemeTypeOverlayPanelComponent opening another row', () => {
     component.apiSchemas = [];
     button = document.body.appendChild(document.createElement('button'));
     fixture.detectChanges();
+    render = () => fixture.detectChanges();
     destroy = () => fixture.destroy();
   });
 
@@ -325,6 +327,37 @@ describe('SchemeTypeOverlayPanelComponent opening another row', () => {
       component.onTypeSelect();
       expect(JSON.parse(JSON.stringify(schema))).toEqual({ type: 'integer' });
     });
+  });
+
+  it('offers one type in 3.0, and keeps the other keywords of a type list', async () => {
+    const apiData = TestBed.inject(ApiDataService);
+    const version = spyOn(apiData, 'getSelectedSwaggerSpecValue');
+    const toggle = () => {
+      render();
+      return document.querySelector('.p-popover #isMultiselect');
+    };
+    version.and.returnValue({ openapi: '3.1.0', paths: {} });
+    await openRow(both());
+    expect(toggle()).not.toBeNull();
+
+    version.and.returnValue({ openapi: '3.0.3', paths: {} });
+    const schema = both({ type: ['string', 'integer', 'null'] });
+    await openRow(schema);
+    expect(toggle()).toBeNull();
+    expect(component.listedTypes).toBe('string or integer');
+
+    component.selectedType = { name: 'integer' };
+    component.onTypeSelect();
+
+    expect(schema).toEqual({
+      type: 'integer',
+      nullable: true,
+      pattern: '^a',
+      minimum: 1,
+    });
+    expect(component.minimumInteger).toBe(1);
+    expect(component.isNullableInteger).toBeTrue();
+    expect(component.isMultiselect).toBeFalse();
   });
 
   it('switches null in a document whose version is a number', async () => {

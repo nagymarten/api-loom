@@ -13,12 +13,14 @@
         <p-tabpanel value="0">
           <div class="card flex-column">
             <div class="type-selection-container">
-              <div *ngIf="!isMultiselect">
+              <div *ngIf="!isMultiselect || !severalTypes">
                 <p-select
                   [options]="types"
                   [(ngModel)]="selectedType"
                   optionLabel="name"
-                  [placeholder]="'SCHEME_OVERLAY.SELECT_TYPE' | translate"
+                  [placeholder]="
+                    listedTypes || ('SCHEME_OVERLAY.SELECT_TYPE' | translate)
+                  "
                   [showClear]="true"
                   [style]="{ flex: 1 }"
                   (onChange)="onTypeSelect()"
@@ -26,7 +28,7 @@
                 ></p-select>
               </div>
 
-              <div *ngIf="isMultiselect">
+              <div *ngIf="isMultiselect && severalTypes">
                 <p-multiSelect
                   [options]="multiselectTypes"
                   [(ngModel)]="selectedMultipleTypes"
@@ -41,6 +43,7 @@
               </div>
 
               <p-toggleswitch
+                *ngIf="severalTypes"
                 id="isMultiselect"
                 [(ngModel)]="isMultiselect"
                 [pTooltip]="

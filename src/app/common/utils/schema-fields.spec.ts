@@ -1,6 +1,8 @@
 import { ExtendedSwaggerSpec, SchemaObject } from '../../models/swagger.types';
 import {
+  allowsTypeList,
   isNullable,
+  keepOneType,
   limitOf,
   NullKeyword,
   nullKeywordOf,
@@ -196,5 +198,42 @@ describe('setSchemaField', () => {
     expect(limitOf({ minimum: 0, exclusiveMinimum: true }, 'minimum')).toBe(0);
     expect(limitOf({ exclusiveMinimum: 3 }, 'minimum')).toBe(3);
     expect(limitOf({}, 'maximum')).toBeNull();
+  });
+});
+
+describe('keepOneType', () => {
+  it('keeps every other keyword, also nullable: false', () => {
+    const schema: SchemaObject = {
+      type: ['string', 'array'],
+      nullable: false,
+      maxLength: 3,
+    };
+
+    expect(keepOneType(schema, 'array')).toBeTrue();
+    expect(schema).toEqual({
+      type: 'array',
+      items: {},
+      nullable: false,
+      maxLength: 3,
+    });
+  });
+
+  it('leaves a schema alone that does not list the type beside another', () => {
+    for (const type of ['string', ['string', 'null'], ['integer', 'number']]) {
+      const schema: SchemaObject = { type };
+      expect(keepOneType(schema, 'string')).toBeFalse();
+      expect(schema).toEqual({ type });
+    }
+  });
+});
+
+describe('allowsTypeList', () => {
+  it('is false for OpenAPI 3.0 only', () => {
+    const allows = (version: object) =>
+      allowsTypeList({ ...version, paths: {} });
+
+    expect(allows({ openapi: '3.0.3' })).toBeFalse();
+    expect(allows({ openapi: '3.1.0' })).toBeTrue();
+    expect(allows({ swagger: '2.0' })).toBeTrue();
   });
 });

@@ -67,6 +67,34 @@ describe('SubSchemeTypeComponent', () => {
     });
   });
 
+  it('offers one item type in 3.0, and keeps the other keywords of a type list', async () => {
+    const array = {
+      type: 'array',
+      items: { type: ['string', 'integer'], minimum: 1, maxLength: 3 },
+    };
+    const fixture = await create(array);
+    const component = fixture.componentInstance;
+    const toggle = () => fixture.debugElement.query(By.css('#isMultiselect'));
+    expect(toggle()).not.toBeNull();
+
+    spyOn(
+      TestBed.inject(ApiDataService),
+      'getSelectedSwaggerSpecValue',
+    ).and.returnValue({ openapi: '3.0.3', paths: {} });
+    fixture.detectChanges();
+    expect(toggle()).toBeNull();
+    expect(component.listedTypes).toBe('string or integer');
+
+    component.selectedType = { name: 'integer' };
+    component.onTypeSelect();
+    await leaveEveryField(fixture);
+
+    expect(stored(array)).toEqual({
+      type: 'array',
+      items: { type: 'integer', minimum: 1, maxLength: 3 },
+    });
+  });
+
   it('saves a selected model, listed without searching', async () => {
     const array = { type: 'array', items: { type: 'string', pattern: '^a' } };
     const component = (await create(array)).componentInstance;
