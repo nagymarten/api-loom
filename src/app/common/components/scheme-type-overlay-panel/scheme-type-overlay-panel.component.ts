@@ -26,10 +26,12 @@ import { ApiDataService } from '../../../services/api-data.service';
 import { modelRefPrefix, modelsOf } from '../../utils/models';
 import {
   allowsOtherProperties,
+  allowsTypeList,
   clearKeys,
   clearTypeKeywords,
   isExclusive,
   isNullable,
+  keepOneType,
   limitOf,
   nullKeywordOf,
   setEnumValues,
@@ -303,6 +305,15 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.translate.use(savedLang);
   }
 
+  get severalTypes(): boolean {
+    return allowsTypeList(this.apiDataService.getSelectedSwaggerSpecValue());
+  }
+
+  /** What the picker of one type shows for a list of types. */
+  get listedTypes(): string {
+    return this.selectedMultipleTypes.map(({ name }) => name).join(' or ');
+  }
+
   ngOnInit() {
     this.filteredSchemas = [...this.apiSchemas];
   }
@@ -571,6 +582,18 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     // console.log('Selected column in overlay:', selectedCol);
     // console.log('Selected row in overlay:', rowData);
 
+    this.loadFields(selectedCol);
+    this.checkAndInitializeSelectedType();
+    this.setActiveTabBasedOnSelection(selectedCol);
+    this.op.toggle(event as MouseEvent);
+
+    setTimeout(() => {
+      this.op.align();
+      this.scrollToSelected();
+    }, 0);
+  }
+
+  private loadFields(selectedCol: SchemaObject): void {
     // A one-type list loads like the type itself: a blur on an unloaded field deletes it.
     const type =
       Array.isArray(selectedCol.type) && selectedCol.type.length === 1
@@ -860,15 +883,6 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.deprecatedDictionary = dictionaryValue.deprecated || false;
       this.additionalPropertiesDisc = dictionaryValue.additionalProperties;
     }
-
-    this.checkAndInitializeSelectedType();
-    this.setActiveTabBasedOnSelection(selectedCol);
-    this.op.toggle(event as MouseEvent);
-
-    setTimeout(() => {
-      this.op.align();
-      this.scrollToSelected();
-    }, 0);
   }
 
   private resetRowSelection(): void {
@@ -1096,7 +1110,17 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     // `enum` is written with its first value: an empty list allows nothing.
     this.enumReplacesType =
       this.selectedType?.name === 'enum' && !this.selectedCol.enum;
-    if (!this.selectedType || this.selectedType.name === 'enum') return;
+    if (!this.selectedType) return;
+
+    if (!this.severalTypes) {
+      this.isMultiselect = false;
+      this.selectedMultipleTypes = [];
+      if (keepOneType(this.selectedCol, this.selectedType.name)) {
+        this.loadFields(this.selectedCol);
+        return;
+      }
+    }
+    if (this.selectedType.name === 'enum') return;
 
     this.selectedCol.enum = undefined;
     this.updateRowData(this.selectedType.name);

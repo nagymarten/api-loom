@@ -116,6 +116,23 @@ export function nullKeywordOf(spec: ExtendedSwaggerSpec | null): NullKeyword {
   return /^3(\.0|$)/.test(String(spec?.openapi)) ? 'nullable' : 'type';
 }
 
+/** OpenAPI 3.0 allows only one type. Swagger 2.0 takes `type` from JSON Schema, which allows a list. */
+export function allowsTypeList(spec: ExtendedSwaggerSpec | null): boolean {
+  return nullKeywordOf(spec) !== 'nullable';
+}
+
+/** Writes one type of a list as the 3.0 `type` and keeps every other keyword. False when it is in no such list. */
+export function keepOneType(schema: SchemaObject, type: string): boolean {
+  const types = [schema.type ?? []].flat();
+  const isListed = types.includes(type);
+  if (!isListed || types.filter((t) => t !== 'null').length < 2) return false;
+
+  schema.type = type;
+  if (types.includes('null')) schema.nullable = true;
+  if (type === 'array') schema.items ??= {};
+  return true;
+}
+
 export function isNullable(
   schema: SchemaObject,
   nullKeyword: NullKeyword,

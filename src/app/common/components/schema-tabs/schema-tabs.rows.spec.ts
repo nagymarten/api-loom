@@ -103,6 +103,20 @@ describe('SchemaTabsComponent rows', () => {
     });
   });
 
+  ['array', ['array', 'null']].forEach((type) => {
+    it(`lists every row beside an array of ${type} without items`, () => {
+      const list = { type: 'array', items: { type } };
+
+      const rows = rowsOf({
+        type: 'object',
+        properties: { list, combined: { allOf: [list, { type: 'string' }] } },
+      });
+
+      expect(names(rows)).toEqual(['list', 'combined']);
+      expect(rows[1].children!.length).toBe(2);
+    });
+  });
+
   it('lists the fields of objects in a nullable array inside an array', () => {
     const rows = rowsOf({
       type: 'object',
