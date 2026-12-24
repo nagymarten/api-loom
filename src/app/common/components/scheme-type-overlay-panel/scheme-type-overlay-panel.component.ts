@@ -592,7 +592,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     // console.log('Selected column in overlay:', selectedCol);
     // console.log('Selected row in overlay:', rowData);
 
-    if (selectedCol.type === 'object' || selectedCol.properties) {
+    // A one-type list loads like the type itself: a blur on an unloaded field deletes it.
+    const type =
+      Array.isArray(selectedCol.type) && selectedCol.type.length === 1
+        ? selectedCol.type[0]
+        : selectedCol.type;
+
+    if (type === 'object' || selectedCol.properties) {
       this.minProperties = selectedCol.minProperties ?? null;
       this.maxProperties = selectedCol.maxProperties ?? null;
       this.allowAdditionalProperties = allowsOtherProperties(selectedCol);
@@ -609,7 +615,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.deprecated = selectedCol.deprecated || false;
       this.isNullableObject = true;
     }
-    if (selectedCol.type === 'string') {
+    if (type === 'string') {
       this.selectedStringFormat = {
         name: (selectedCol.format || null) as string,
       };
@@ -651,7 +657,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.isNullableString = true;
     }
 
-    if (selectedCol.type === 'integer') {
+    if (type === 'integer') {
       this.selectedIntegerFormat = {
         name: (selectedCol.format || null) as string,
       };
@@ -697,7 +703,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.isNullableInteger = true;
     }
 
-    if (selectedCol.type === 'number') {
+    if (type === 'number') {
       this.selectedNumberFormat = {
         name: (selectedCol.format || null) as string,
       };
@@ -742,7 +748,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.exclusiveMaxNumber = isExclusive(selectedCol.exclusiveMaximum);
       this.isNullableNumber = true;
     }
-    if (selectedCol.type === 'boolean') {
+    if (type === 'boolean') {
       if (selectedCol.writeOnly) {
         this.selectedBooleanBehavior = { name: 'WriteOnly' };
       } else if (selectedCol.readOnly) {
@@ -804,7 +810,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       ? ((selectedCol.example as string) ?? '')
       : null;
     this.deprecatedEnum = selectedCol.deprecated || false;
-    if (selectedCol.type === 'array') {
+    if (type === 'array') {
       const arrayValue = selectedCol;
 
       if (arrayValue.writeOnly) {

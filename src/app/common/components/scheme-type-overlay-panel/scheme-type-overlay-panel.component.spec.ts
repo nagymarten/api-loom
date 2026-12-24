@@ -275,6 +275,13 @@ describe('SchemeTypeOverlayPanelComponent opening another row', () => {
     expect(component.multipleFormats.length).toBe(formats);
   });
 
+  it('loads the fields of a type written as a list of one', async () => {
+    await openRow({ type: 'integer', minimum: 1 }, 'integer');
+    await openRow({ type: ['integer'], minimum: 7 }, 'integer');
+
+    expect(component.minimumInteger).toBe(7);
+  });
+
   it('does not repoint the reference of the former row', async () => {
     const first: SchemaObject = { $ref: '#/components/schemas/Cat' };
     const second: SchemaObject = { type: 'string' };
