@@ -122,6 +122,21 @@ describe('SchemaTabsComponent rows', () => {
     expect(names(rows[0].children!)).toEqual(['x']);
   });
 
+  it('adds no properties to a list of types that has object', () => {
+    const property = { type: ['object', 'null'] };
+    const member = { type: ['object', 'string'] };
+
+    const rows = rowsOf({
+      type: 'object',
+      properties: { property, combined: { allOf: [member] } },
+    });
+
+    expect('properties' in property).toBeFalse();
+    expect('properties' in member).toBeFalse();
+    expect(rows[0].data.type).toBe('object or null');
+    expect(rows[0].data.showAddButton).toBeTrue();
+  });
+
   it('ends at a model that references itself', () => {
     const rows = rowsOf({
       type: 'object',

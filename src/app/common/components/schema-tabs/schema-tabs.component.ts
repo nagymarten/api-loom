@@ -390,7 +390,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
       return false;
     }
 
-    if (schema.properties || schema.type === 'object') {
+    if (schema.properties || [schema.type].flat().includes('object')) {
       return true;
     }
 
@@ -785,14 +785,6 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
             : subSchema.items?.type
               ? [subSchema.items.type]
               : [];
-
-          if (
-            Array.isArray(subSchema.type) &&
-            subSchema.type.includes('object') &&
-            !subSchema.properties
-          ) {
-            subSchema.properties = {};
-          }
 
           if (subSchema.type === 'array' && itemsType.length > 0) {
             typeLabel = itemsType.includes('null')
@@ -1224,14 +1216,6 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
           rootNode.children!.push(childNode);
         } else {
           this.modifyExtensions(property);
-
-          if (
-            Array.isArray(property.type) &&
-            property.type.includes('object') &&
-            !property.properties
-          ) {
-            property.properties = {};
-          }
 
           const childNode: TreeNode = {
             label: propertyKey,
