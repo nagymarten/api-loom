@@ -26,6 +26,18 @@ export function modelNameOf(
 ): string | undefined {
   const prefix = modelRefPrefix(spec);
   if (!ref?.startsWith(prefix)) return undefined;
-  const name = ref.slice(prefix.length).replace(/~1/g, '/').replace(/~0/g, '~');
-  return Object.keys(modelsOf(spec) ?? {}).find((model) => model === name);
+  const models = Object.keys(modelsOf(spec) ?? {});
+  const pointer = ref.slice(prefix.length);
+  // A reference is a URL fragment, so generators may percent-encode the name.
+  return [pointer, percentDecoded(pointer)]
+    .map((name) => name.replace(/~1/g, '/').replace(/~0/g, '~'))
+    .find((name) => models.includes(name));
+}
+
+function percentDecoded(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
 }

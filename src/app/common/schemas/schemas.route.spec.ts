@@ -65,7 +65,7 @@ describe('SchemasComponent and the address', () => {
   };
   const models = () =>
     Object.keys(apiData.getSwaggerSpecByKey('Shop')!.components!.schemas!);
-  const leave = (field: HTMLInputElement, name = field.value) => {
+  const leave = (field: HTMLInputElement, name: string) => {
     field.value = name;
     field.dispatchEvent(new Event('input'));
     field.dispatchEvent(new Event('blur'));
@@ -74,11 +74,9 @@ describe('SchemasComponent and the address', () => {
   it('shows nothing to edit for a name that is not in the document', async () => {
     const { page, settle, goTo, nameField } = render();
     await settle();
-    const field = nameField()!;
-    expect(field.value).toBe('Dog');
+    expect(nameField()!.value).toBe('Dog');
 
     await goTo('object');
-    leave(field, 'object');
 
     expect(nameField()).toBeNull();
     expect(page.querySelector('app-schema-tabs')).toBeNull();
@@ -104,9 +102,7 @@ describe('SchemasComponent and the address', () => {
     await goTo('Hound');
     expect(nameField()!.value).toBe('Hound');
 
-    const field = nameField()!;
     await goTo('Dog');
-    leave(field, 'Dog');
 
     expect(nameField()).toBeNull();
     expect(models()).toEqual(['Pet', 'Hound']);
@@ -164,6 +160,20 @@ describe('SchemasComponent and the address', () => {
       expect(navigate).toHaveBeenCalledOnceWith(['/schemas', 'Pet']);
     });
   }
+
+  it('opens a model with a slash in its name from its link in a 2.0 document', async () => {
+    apiData.storeSwaggerSpec('Old', {
+      swagger: '2.0',
+      paths: {},
+      definitions: { 'a/b': { type: 'object' } },
+    });
+    apiData.setSelectedSwaggerSpec('Old');
+
+    const links = await linksOf({ allOf: [{ $ref: '#/definitions/a~1b' }] });
+    links[0].click();
+
+    expect(navigate).toHaveBeenCalledOnceWith(['/schemas', 'a/b']);
+  });
 
   it('offers no link to what is not a model of the document', async () => {
     const elsewhere = { $ref: 'other.yaml#/components/schemas/Pet' };
