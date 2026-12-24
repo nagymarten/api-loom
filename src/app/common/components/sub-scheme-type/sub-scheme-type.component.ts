@@ -38,6 +38,8 @@ import {
   nullKeywordOf,
   setEnumValues,
   setSchemaField,
+  setTypeList,
+  typesOf,
 } from '../../utils/schema-fields';
 import { TranslateModule } from '@ngx-translate/core';
 import { TabsModule } from 'primeng/tabs';
@@ -324,193 +326,195 @@ export class SubSchemeTypeComponent implements OnChanges {
       const name = this.typeNameOf(schema);
       this.selectedType = name ? { name } : undefined;
 
-      this.enumValues = [...(schema.enum ?? [])];
-      this.selectedEnumBehavior = this.behaviorOf(schema);
-      this.enumDefault = schema.enum
-        ? ((schema.default as string) ?? '')
-        : null;
-      this.enumExample = schema.enum
-        ? ((schema.example as string) ?? '')
-        : null;
-      this.deprecatedEnum = schema.deprecated || false;
-
-      const types = [schema.type ?? []].flat().filter((t) => t !== 'null');
-      const type = types.length === 1 ? types[0] : undefined;
-      const nullable = isNullable(
-        schema,
-        nullKeywordOf(this.apiDataService.getSelectedSwaggerSpecValue()),
-      );
+      const types = typesOf(schema);
       if (types.length > 1 && !schema.$ref && !schema.enum) {
-        this.loadMultipleTypes(schema, types);
-        this.isNullableMultiselect = nullable;
+        this.loadMultipleTypes(types);
       }
-
-      if (types.includes('object') || this.selectedArrayItems.properties) {
-        this.minProperties = this.selectedArrayItems.minProperties ?? null;
-        this.maxProperties = this.selectedArrayItems.maxProperties ?? null;
-        this.allowAdditionalProperties = allowsOtherProperties(
-          this.selectedArrayItems,
-        );
-        this.deprecated = this.selectedArrayItems.deprecated || false;
-        this.isNullableObject = nullable;
-      }
-      if (this.selectedArrayItems.type === 'string') {
-        this.selectedStringFormat = {
-          name: (this.selectedArrayItems.format || null) as string,
-        };
-        if (this.selectedArrayItems.writeOnly) {
-          this.selectedStringBehavior = { name: 'WriteOnly' };
-        } else if (this.selectedArrayItems.readOnly) {
-          this.selectedStringBehavior = { name: 'ReadOnly' };
-        } else {
-          this.selectedStringBehavior = { name: 'Read/Write' };
-        }
-        this.defaultString = (this.selectedArrayItems.default as string) ?? '';
-        this.exampleString = (this.selectedArrayItems.example as string) ?? '';
-        this.stringPattern = this.selectedArrayItems.pattern || '';
-        this.stringMinLength = this.selectedArrayItems.minLength ?? null;
-        this.stringMaxLength = this.selectedArrayItems.maxLength ?? null;
-        this.isStringDeprecated = this.selectedArrayItems.deprecated || false;
-        this.isNullableString = nullable;
-      } else if (
-        Array.isArray(this.selectedArrayItems.type) &&
-        this.selectedArrayItems.type.includes('string') &&
-        this.selectedArrayItems.type.includes('null')
-      ) {
-        this.selectedStringFormat = {
-          name: (this.selectedArrayItems.format || null) as string,
-        };
-        if (this.selectedArrayItems.writeOnly) {
-          this.selectedStringBehavior = { name: 'WriteOnly' };
-        } else if (this.selectedArrayItems.readOnly) {
-          this.selectedStringBehavior = { name: 'ReadOnly' };
-        } else {
-          this.selectedStringBehavior = { name: 'Read/Write' };
-        }
-        this.defaultString = (this.selectedArrayItems.default as string) ?? '';
-        this.exampleString = (this.selectedArrayItems.example as string) ?? '';
-        this.stringPattern = this.selectedArrayItems.pattern || '';
-        this.stringMinLength = this.selectedArrayItems.minLength ?? null;
-        this.stringMaxLength = this.selectedArrayItems.maxLength ?? null;
-        this.isStringDeprecated = this.selectedArrayItems.deprecated || false;
-        this.isNullableString = true;
-      }
-
-      if (this.selectedArrayItems.type === 'integer') {
-        this.selectedIntegerFormat = {
-          name: (this.selectedArrayItems.format || null) as string,
-        };
-        if (this.selectedArrayItems.writeOnly) {
-          this.selectedIntegerBehavior = { name: 'WriteOnly' };
-        } else if (this.selectedArrayItems.readOnly) {
-          this.selectedIntegerBehavior = { name: 'ReadOnly' };
-        } else {
-          this.selectedIntegerBehavior = { name: 'Read/Write' };
-        }
-        this.defaultInteger = (this.selectedArrayItems.default as string) ?? '';
-        this.exampleInteger = (this.selectedArrayItems.example as string) ?? '';
-        this.minimumInteger = limitOf(this.selectedArrayItems, 'minimum');
-        this.maximumInteger = limitOf(this.selectedArrayItems, 'maximum');
-        this.multipleOfInteger = this.selectedArrayItems.multipleOf ?? null;
-        this.exclusiveMinInteger = isExclusive(
-          this.selectedArrayItems.exclusiveMinimum,
-        );
-        this.exclusiveMaxInteger = isExclusive(
-          this.selectedArrayItems.exclusiveMaximum,
-        );
-        this.deprecatedInteger = this.selectedArrayItems.deprecated || false;
-        this.isNullableInteger = nullable;
-      } else if (
-        Array.isArray(this.selectedArrayItems.type) &&
-        this.selectedArrayItems.type.includes('integer') &&
-        this.selectedArrayItems.type.includes('null')
-      ) {
-        this.selectedIntegerFormat = {
-          name: (this.selectedArrayItems.format || null) as string,
-        };
-        if (this.selectedArrayItems.writeOnly) {
-          this.selectedIntegerBehavior = { name: 'WriteOnly' };
-        } else if (this.selectedArrayItems.readOnly) {
-          this.selectedIntegerBehavior = { name: 'ReadOnly' };
-        } else {
-          this.selectedIntegerBehavior = { name: 'Read/Write' };
-        }
-        this.defaultInteger = (this.selectedArrayItems.default as string) ?? '';
-        this.exampleInteger = (this.selectedArrayItems.example as string) ?? '';
-        this.minimumInteger = limitOf(this.selectedArrayItems, 'minimum');
-        this.maximumInteger = limitOf(this.selectedArrayItems, 'maximum');
-        this.multipleOfInteger = this.selectedArrayItems.multipleOf ?? null;
-        this.deprecatedInteger = this.selectedArrayItems.deprecated || false;
-        this.exclusiveMinInteger = isExclusive(
-          this.selectedArrayItems.exclusiveMinimum,
-        );
-        this.exclusiveMaxInteger = isExclusive(
-          this.selectedArrayItems.exclusiveMaximum,
-        );
-        this.isNullableInteger = true;
-      }
-
-      if (type === 'number') {
-        const number = this.selectedArrayItems;
-        this.selectedNumberFormat = { name: number.format as string };
-        this.selectedNumberBehavior = this.behaviorOf(number);
-        this.defaultNumber = (number.default as string) ?? '';
-        this.exampleNumber = (number.example as string) ?? '';
-        this.minimumNumber = limitOf(number, 'minimum');
-        this.maximumNumber = limitOf(number, 'maximum');
-        this.multipleOfNumber = number.multipleOf ?? null;
-        this.exclusiveMinNumber = isExclusive(number.exclusiveMinimum);
-        this.exclusiveMaxNumber = isExclusive(number.exclusiveMaximum);
-        this.deprecatedNumber = number.deprecated || false;
-        this.isNullableNumber = nullable;
-      }
-
-      if (type === 'boolean') {
-        const boolean = this.selectedArrayItems;
-        this.selectedBooleanBehavior = this.behaviorOf(boolean);
-        this.defaultBoolean = { name: String(!!boolean.default) };
-        this.deprecatedBoolean = boolean.deprecated || false;
-        this.isNullableBoolean = nullable;
-      }
-
-      if (type === 'array') {
-        const arrayValue = this.selectedArrayItems;
-
-        if (arrayValue.writeOnly) {
-          this.selectedArrayBehavior = { name: 'WriteOnly' };
-        } else if (arrayValue.readOnly) {
-          this.selectedArrayBehavior = { name: 'ReadOnly' };
-        } else {
-          this.selectedArrayBehavior = { name: 'Read/Write' };
-        }
-
-        this.minArrayItems = arrayValue.minItems ?? null;
-        this.maxArrayItems = arrayValue.maxItems ?? null;
-        this.uniqueArrayItems = arrayValue.uniqueItems || false;
-        this.deprecatedArray = arrayValue.deprecated || false;
-        this.isNullableArray = nullable;
-      }
-
-      if (this.selectedArrayItems.additionalProperties) {
-        const dictionaryValue = this.selectedArrayItems;
-
-        if (dictionaryValue.writeOnly) {
-          this.selectedDictionaryBehavior = { name: 'WriteOnly' };
-        } else if (dictionaryValue.readOnly) {
-          this.selectedDictionaryBehavior = { name: 'ReadOnly' };
-        } else {
-          this.selectedDictionaryBehavior = { name: 'Read/Write' };
-        }
-        this.minDictionaryProperties = dictionaryValue.minProperties ?? null;
-        this.maxDictionaryProperties = dictionaryValue.maxProperties ?? null;
-        this.deprecatedDictionary = dictionaryValue.deprecated || false;
-      }
+      this.loadFields(schema);
     }
     this.checkAndInitializeSelectedType();
 
     setTimeout(() => {
       this.scrollToSelected();
     }, 0);
+  }
+
+  private loadFields(schema: SchemaObject): void {
+    this.enumValues = [...(schema.enum ?? [])];
+    this.selectedEnumBehavior = this.behaviorOf(schema);
+    this.enumDefault = schema.enum ? ((schema.default as string) ?? '') : null;
+    this.enumExample = schema.enum ? ((schema.example as string) ?? '') : null;
+    this.deprecatedEnum = schema.deprecated || false;
+
+    const types = typesOf(schema);
+    const type = types.length === 1 ? types[0] : undefined;
+    const nullable = isNullable(
+      schema,
+      nullKeywordOf(this.apiDataService.getSelectedSwaggerSpecValue()),
+    );
+    this.loadMultiselectFields(schema);
+    this.isNullableMultiselect = nullable;
+
+    if (types.includes('object') || this.selectedArrayItems.properties) {
+      this.minProperties = this.selectedArrayItems.minProperties ?? null;
+      this.maxProperties = this.selectedArrayItems.maxProperties ?? null;
+      this.allowAdditionalProperties = allowsOtherProperties(
+        this.selectedArrayItems,
+      );
+      this.deprecated = this.selectedArrayItems.deprecated || false;
+      this.isNullableObject = nullable;
+    }
+    if (this.selectedArrayItems.type === 'string') {
+      this.selectedStringFormat = {
+        name: (this.selectedArrayItems.format || null) as string,
+      };
+      if (this.selectedArrayItems.writeOnly) {
+        this.selectedStringBehavior = { name: 'WriteOnly' };
+      } else if (this.selectedArrayItems.readOnly) {
+        this.selectedStringBehavior = { name: 'ReadOnly' };
+      } else {
+        this.selectedStringBehavior = { name: 'Read/Write' };
+      }
+      this.defaultString = (this.selectedArrayItems.default as string) ?? '';
+      this.exampleString = (this.selectedArrayItems.example as string) ?? '';
+      this.stringPattern = this.selectedArrayItems.pattern || '';
+      this.stringMinLength = this.selectedArrayItems.minLength ?? null;
+      this.stringMaxLength = this.selectedArrayItems.maxLength ?? null;
+      this.isStringDeprecated = this.selectedArrayItems.deprecated || false;
+      this.isNullableString = nullable;
+    } else if (
+      Array.isArray(this.selectedArrayItems.type) &&
+      this.selectedArrayItems.type.includes('string') &&
+      this.selectedArrayItems.type.includes('null')
+    ) {
+      this.selectedStringFormat = {
+        name: (this.selectedArrayItems.format || null) as string,
+      };
+      if (this.selectedArrayItems.writeOnly) {
+        this.selectedStringBehavior = { name: 'WriteOnly' };
+      } else if (this.selectedArrayItems.readOnly) {
+        this.selectedStringBehavior = { name: 'ReadOnly' };
+      } else {
+        this.selectedStringBehavior = { name: 'Read/Write' };
+      }
+      this.defaultString = (this.selectedArrayItems.default as string) ?? '';
+      this.exampleString = (this.selectedArrayItems.example as string) ?? '';
+      this.stringPattern = this.selectedArrayItems.pattern || '';
+      this.stringMinLength = this.selectedArrayItems.minLength ?? null;
+      this.stringMaxLength = this.selectedArrayItems.maxLength ?? null;
+      this.isStringDeprecated = this.selectedArrayItems.deprecated || false;
+      this.isNullableString = true;
+    }
+
+    if (this.selectedArrayItems.type === 'integer') {
+      this.selectedIntegerFormat = {
+        name: (this.selectedArrayItems.format || null) as string,
+      };
+      if (this.selectedArrayItems.writeOnly) {
+        this.selectedIntegerBehavior = { name: 'WriteOnly' };
+      } else if (this.selectedArrayItems.readOnly) {
+        this.selectedIntegerBehavior = { name: 'ReadOnly' };
+      } else {
+        this.selectedIntegerBehavior = { name: 'Read/Write' };
+      }
+      this.defaultInteger = (this.selectedArrayItems.default as string) ?? '';
+      this.exampleInteger = (this.selectedArrayItems.example as string) ?? '';
+      this.minimumInteger = limitOf(this.selectedArrayItems, 'minimum');
+      this.maximumInteger = limitOf(this.selectedArrayItems, 'maximum');
+      this.multipleOfInteger = this.selectedArrayItems.multipleOf ?? null;
+      this.exclusiveMinInteger = isExclusive(
+        this.selectedArrayItems.exclusiveMinimum,
+      );
+      this.exclusiveMaxInteger = isExclusive(
+        this.selectedArrayItems.exclusiveMaximum,
+      );
+      this.deprecatedInteger = this.selectedArrayItems.deprecated || false;
+      this.isNullableInteger = nullable;
+    } else if (
+      Array.isArray(this.selectedArrayItems.type) &&
+      this.selectedArrayItems.type.includes('integer') &&
+      this.selectedArrayItems.type.includes('null')
+    ) {
+      this.selectedIntegerFormat = {
+        name: (this.selectedArrayItems.format || null) as string,
+      };
+      if (this.selectedArrayItems.writeOnly) {
+        this.selectedIntegerBehavior = { name: 'WriteOnly' };
+      } else if (this.selectedArrayItems.readOnly) {
+        this.selectedIntegerBehavior = { name: 'ReadOnly' };
+      } else {
+        this.selectedIntegerBehavior = { name: 'Read/Write' };
+      }
+      this.defaultInteger = (this.selectedArrayItems.default as string) ?? '';
+      this.exampleInteger = (this.selectedArrayItems.example as string) ?? '';
+      this.minimumInteger = limitOf(this.selectedArrayItems, 'minimum');
+      this.maximumInteger = limitOf(this.selectedArrayItems, 'maximum');
+      this.multipleOfInteger = this.selectedArrayItems.multipleOf ?? null;
+      this.deprecatedInteger = this.selectedArrayItems.deprecated || false;
+      this.exclusiveMinInteger = isExclusive(
+        this.selectedArrayItems.exclusiveMinimum,
+      );
+      this.exclusiveMaxInteger = isExclusive(
+        this.selectedArrayItems.exclusiveMaximum,
+      );
+      this.isNullableInteger = true;
+    }
+
+    if (type === 'number') {
+      const number = this.selectedArrayItems;
+      this.selectedNumberFormat = { name: number.format as string };
+      this.selectedNumberBehavior = this.behaviorOf(number);
+      this.defaultNumber = (number.default as string) ?? '';
+      this.exampleNumber = (number.example as string) ?? '';
+      this.minimumNumber = limitOf(number, 'minimum');
+      this.maximumNumber = limitOf(number, 'maximum');
+      this.multipleOfNumber = number.multipleOf ?? null;
+      this.exclusiveMinNumber = isExclusive(number.exclusiveMinimum);
+      this.exclusiveMaxNumber = isExclusive(number.exclusiveMaximum);
+      this.deprecatedNumber = number.deprecated || false;
+      this.isNullableNumber = nullable;
+    }
+
+    if (type === 'boolean') {
+      const boolean = this.selectedArrayItems;
+      this.selectedBooleanBehavior = this.behaviorOf(boolean);
+      this.defaultBoolean = { name: String(!!boolean.default) };
+      this.deprecatedBoolean = boolean.deprecated || false;
+      this.isNullableBoolean = nullable;
+    }
+
+    if (type === 'array') {
+      const arrayValue = this.selectedArrayItems;
+
+      if (arrayValue.writeOnly) {
+        this.selectedArrayBehavior = { name: 'WriteOnly' };
+      } else if (arrayValue.readOnly) {
+        this.selectedArrayBehavior = { name: 'ReadOnly' };
+      } else {
+        this.selectedArrayBehavior = { name: 'Read/Write' };
+      }
+
+      this.minArrayItems = arrayValue.minItems ?? null;
+      this.maxArrayItems = arrayValue.maxItems ?? null;
+      this.uniqueArrayItems = arrayValue.uniqueItems || false;
+      this.deprecatedArray = arrayValue.deprecated || false;
+      this.isNullableArray = nullable;
+    }
+
+    if (this.selectedArrayItems.additionalProperties) {
+      const dictionaryValue = this.selectedArrayItems;
+
+      if (dictionaryValue.writeOnly) {
+        this.selectedDictionaryBehavior = { name: 'WriteOnly' };
+      } else if (dictionaryValue.readOnly) {
+        this.selectedDictionaryBehavior = { name: 'ReadOnly' };
+      } else {
+        this.selectedDictionaryBehavior = { name: 'Read/Write' };
+      }
+      this.minDictionaryProperties = dictionaryValue.minProperties ?? null;
+      this.maxDictionaryProperties = dictionaryValue.maxProperties ?? null;
+      this.deprecatedDictionary = dictionaryValue.deprecated || false;
+    }
   }
 
   private resetSelection() {
@@ -526,12 +530,14 @@ export class SubSchemeTypeComponent implements OnChanges {
     this.activeMultiselectTabIndex = undefined;
   }
 
-  private loadMultipleTypes(schema: SchemaObject, types: string[]) {
+  private loadMultipleTypes(types: string[]) {
     this.selectedType = undefined;
     this.isMultiselect = true;
     this.selectedMultipleTypes = types.map((name) => ({ name }));
     this.showMultipleTypes();
+  }
 
+  private loadMultiselectFields(schema: SchemaObject): void {
     this.minimumMultiselect = limitOf(schema, 'minimum');
     this.maximumMultiselect = limitOf(schema, 'maximum');
     this.exclusiveMinMultiselect = isExclusive(schema.exclusiveMinimum);
@@ -590,7 +596,14 @@ export class SubSchemeTypeComponent implements OnChanges {
       this.selectedType = undefined;
     }
 
-    this.updateRowData(this.selectedMultipleTypes.map((type) => type.name));
+    const schema = this.nestedSchema();
+    setTypeList(
+      schema,
+      this.selectedMultipleTypes.map((type) => type.name),
+    );
+    this.resetFields();
+    this.loadFields(schema);
+    this.updateSwaggerSpec();
   }
 
   private showMultipleTypes() {
@@ -647,14 +660,9 @@ export class SubSchemeTypeComponent implements OnChanges {
 
   onMultislectChange(value: boolean) {
     this.isMultiselect = value;
-
-    this.selectedMultipleTypes = [];
-
-    if (this.isMultiselect && this.selectedMultipleTypes.length === 1) {
-      this.selectedType = this.selectedMultipleTypes[0];
-    } else if (this.selectedType) {
-      this.selectedMultipleTypes.push(this.selectedType);
-    }
+    this.selectedMultipleTypes = typesOf(this.selectedArrayItems).map(
+      (name) => ({ name }),
+    );
   }
 
   toggleEnumInput() {
@@ -883,13 +891,8 @@ export class SubSchemeTypeComponent implements OnChanges {
     this.scrollToSelected();
   }
 
-  updateRowData(selectedType: Type | string[] | undefined): void {
-    const names = Array.isArray(selectedType)
-      ? selectedType
-      : selectedType
-        ? [selectedType.name]
-        : [];
-    const [name] = names;
+  updateRowData(selectedType: Type | undefined): void {
+    const name = selectedType?.name;
     const schema = this.nestedSchema();
     this.resetFields();
 
@@ -898,15 +901,12 @@ export class SubSchemeTypeComponent implements OnChanges {
     if (name === 'enum') return;
 
     clearKeys(schema, ['type', '$ref', 'readOnly', 'writeOnly', 'deprecated']);
-    if (names.length > 1) schema.type = names;
-    else if (name) schema.type = name === 'dictionary' ? 'object' : name;
+    if (name) schema.type = name === 'dictionary' ? 'object' : name;
     clearTypeKeywords(schema);
 
-    if (names.length === 1) {
-      if (name === 'object') schema.properties = {};
-      else if (name === 'array') schema.items = {};
-      else if (name === 'dictionary') schema.additionalProperties = {};
-    }
+    if (name === 'object') schema.properties = {};
+    else if (name === 'array') schema.items = {};
+    else if (name === 'dictionary') schema.additionalProperties = {};
     this.updateSwaggerSpec();
   }
 

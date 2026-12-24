@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { MessageService, TreeNode } from 'primeng/api';
 import { SchemaObject } from '../../../models/swagger.types';
 import { ApiDataService } from '../../../services/api-data.service';
+import { combineWith } from '../../utils/schema-fields';
 import { SchemaTabsComponent } from './schema-tabs.component';
 
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
@@ -77,6 +78,21 @@ describe('SchemaTabsComponent rows', () => {
     });
 
     expect(names(rows)).toEqual(['Address', 'Address', 'Missing']);
+  });
+
+  it('lists the members after the way of combining changed', () => {
+    const pet: SchemaObject = { oneOf: [ref('Address'), { type: 'string' }] };
+    const owner: SchemaObject = ref('Address');
+    combineWith(pet, 'anyOf');
+    combineWith(owner, 'allOf');
+
+    const rows = rowsOf({ type: 'object', properties: { pet, owner } });
+
+    expect(rows.map(({ data }) => data.type)).toEqual([
+      'anyOf {2}',
+      'allOf {1}',
+    ]);
+    expect(rows.map(({ children }) => children!.length)).toEqual([2, 1]);
   });
 
   [

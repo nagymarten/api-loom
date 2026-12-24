@@ -59,6 +59,51 @@ const TYPE_KEYWORDS = [
   'oneOf',
 ] as const;
 
+const COMBINE_KEYWORDS = ['allOf', 'anyOf', 'oneOf'] as const;
+
+const NUMBER_KEYWORDS = [
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+] as const;
+
+const KEYWORDS_OF: Record<string, readonly (keyof SchemaObject)[]> = {
+  object: [
+    'properties',
+    'required',
+    'additionalProperties',
+    'minProperties',
+    'maxProperties',
+  ],
+  array: ['items', 'minItems', 'maxItems', 'uniqueItems'],
+  number: NUMBER_KEYWORDS,
+  integer: NUMBER_KEYWORDS,
+  string: STRING_KEYWORDS,
+  null: ['nullable', 'x-nullable'],
+  combined: COMBINE_KEYWORDS,
+};
+
+/** What describes a schema as a whole, so it stays outside when the rest becomes a member. */
+const OUTER_KEYWORDS = [
+  'title',
+  'description',
+  'deprecated',
+  'readOnly',
+  'writeOnly',
+  'externalDocs',
+  'xml',
+  'discriminator',
+  '$id',
+  '$schema',
+  '$anchor',
+  '$defs',
+  '$comment',
+];
+
+export type CombineKeyword = (typeof COMBINE_KEYWORDS)[number];
+
 const nameOf = (value: unknown): unknown =>
   value instanceof Object ? (value as NamedOption).name : value;
 
@@ -76,12 +121,101 @@ export function clearKeys(
   keys.forEach((key) => delete schema[key]);
 }
 
-/** Removes the keywords of a former type. A schema that still allows strings keeps the string limits. */
-export function clearTypeKeywords(schema: SchemaObject): void {
-  clearKeys(schema, TYPE_KEYWORDS);
-  if (![schema.type].flat().includes('string')) {
-    clearKeys(schema, STRING_KEYWORDS);
+/** The types without `null`. */
+export function typesOf(schema: SchemaObject | undefined): string[] {
+  return [schema?.type ?? []].flat().filter((type) => type !== 'null');
+}
+
+/** Removes the keywords of a former type, except those of the types in `kept`. */
+export function clearTypeKeywords(
+  schema: SchemaObject,
+  kept: readonly string[] = typesOf(schema).filter((type) => type === 'string'),
+): void {
+  const keep = new Set(kept.flatMap((type) => KEYWORDS_OF[type] ?? []));
+  clearKeys(
+    schema,
+    [...TYPE_KEYWORDS, ...STRING_KEYWORDS].filter((key) => !keep.has(key)),
+  );
+}
+
+/** Writes the types of a multi-select. `null` stays, and so do the keywords of every type that is still listed. */
+export function setTypeList(
+  schema: SchemaObject,
+  names: readonly string[],
+): void {
+  const former = typesOf(schema);
+  const replaces =
+    !former.length &&
+    (!!schema.$ref || COMBINE_KEYWORDS.some((key) => schema[key]));
+  const onlyAdds = !replaces && former.every((type) => names.includes(type));
+  const types = [...names];
+  if (types.length && [schema.type].flat().includes('null')) types.push('null');
+
+  if (replaces) delete schema.$ref;
+  if (types.length) schema.type = types.length === 1 ? types[0] : types;
+  else delete schema.type;
+  if (!onlyAdds) {
+    clearTypeKeywords(schema, [
+      ...names,
+      'null',
+      ...(replaces ? [] : ['combined']),
+    ]);
   }
+}
+
+const staysOutside = (key: string): boolean =>
+  OUTER_KEYWORDS.includes(key) ||
+  (key.startsWith('x-') && key !== 'x-nullable');
+
+/** Moves the members to `keyword`. A plain type or reference becomes the first member. False when nothing changed. */
+export function combineWith(
+  schema: SchemaObject,
+  keyword: CombineKeyword,
+): boolean {
+  if (schema[keyword] && !schema.$ref) return false;
+
+  const former = schema[keyword]
+    ? keyword
+    : COMBINE_KEYWORDS.find((key) => schema[key]);
+  const members = former ? schema[former]! : [];
+  if (former) delete schema[former];
+
+  const keys = Object.keys(schema) as (keyof SchemaObject)[];
+  const moved = schema.$ref
+    ? (['$ref'] as const)
+    : former
+      ? []
+      : keys.filter((key) => !staysOutside(key) && schema[key] !== undefined);
+  const member = Object.fromEntries(
+    moved.map((key) => [key, schema[key]]),
+  ) as SchemaObject;
+  clearKeys(schema, moved);
+  schema[keyword] = moved.length ? [member, ...members] : members;
+  return true;
+}
+
+/** Takes the only member of a combined schema out of its list when it has the type `name`. False when nothing changed. */
+export function unpackMember(schema: SchemaObject, name: string): boolean {
+  const keyword = COMBINE_KEYWORDS.find((key) => schema[key]);
+  const [member, ...others] = (keyword && schema[keyword]) || [];
+  if (!keyword || !member || others.length || member.$ref || schema.$ref) {
+    return false;
+  }
+
+  const types = typesOf(member);
+  const isOwnType =
+    name === 'enum'
+      ? !!member.enum
+      : types.length === 1 &&
+        types[0] === (name === 'dictionary' ? 'object' : name) &&
+        (name !== 'dictionary' || !!member.additionalProperties);
+  const outer = Object.keys(schema).filter((key) => key !== keyword);
+  const clashes = outer.some((key) => !staysOutside(key) && key in member);
+  if (!isOwnType || clashes) return false;
+
+  delete schema[keyword];
+  Object.assign(schema, { ...member, ...schema });
+  return true;
 }
 
 /** Writes the non-empty values as `enum`. With `replaceType`, returns true once one removed the former type. */

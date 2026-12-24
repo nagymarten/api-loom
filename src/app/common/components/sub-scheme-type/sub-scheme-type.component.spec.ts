@@ -287,4 +287,59 @@ describe('SubSchemeTypeComponent', () => {
     await leaveEveryField(fixture);
     expect(stored(array)).toEqual(before);
   });
+
+  it('keeps the keywords of every type that stays listed', async () => {
+    const object = { properties: { a: {} }, required: ['a'] };
+    const items = { items: { type: 'string' }, minItems: 1 };
+    const cases: [object, string[], object][] = [
+      [
+        { type: 'object', ...object },
+        ['object', 'string'],
+        { type: ['object', 'string'], ...object },
+      ],
+      [
+        { type: 'array', ...items },
+        ['array', 'string'],
+        { type: ['array', 'string'], ...items },
+      ],
+      [
+        { type: 'integer', minimum: 0, default: 1 },
+        ['integer', 'string'],
+        { type: ['integer', 'string'], minimum: 0, default: 1 },
+      ],
+      [
+        { type: ['string', 'null'], minLength: 1 },
+        ['string', 'integer'],
+        { type: ['string', 'integer', 'null'], minLength: 1 },
+      ],
+      [
+        { type: ['object', 'string'], ...object, minLength: 1 },
+        ['string'],
+        { type: 'string', minLength: 1 },
+      ],
+    ];
+    for (const [before, names, after] of cases) {
+      for (const outer of [
+        { type: 'array', key: 'items' },
+        { type: 'object', key: 'additionalProperties' },
+      ]) {
+        TestBed.resetTestingModule();
+        const container = {
+          type: outer.type,
+          [outer.key]: structuredClone(before),
+        };
+        const fixture = await create(container);
+        fixture.componentInstance.onMultislectChange(true);
+        fixture.componentInstance.onSelectedMultipleTypesChange(
+          names.map((name) => ({ name })),
+        );
+        await leaveEveryField(fixture);
+
+        expect(stored(container)).toEqual({
+          type: outer.type,
+          [outer.key]: after,
+        });
+      }
+    }
+  });
 });
