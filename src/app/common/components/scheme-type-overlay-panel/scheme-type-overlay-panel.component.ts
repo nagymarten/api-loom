@@ -30,6 +30,7 @@ import {
   clearTypeKeywords,
   isExclusive,
   limitOf,
+  setEnumValues,
   setSchemaField,
 } from '../../utils/schema-fields';
 import { MultiSelectModule } from 'primeng/multiselect';
@@ -201,6 +202,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   enumValue = '';
   enumValues: string[] = [];
   showEnumInput = false;
+  private enumReplacesType = false;
 
   //Array
   selectedArrayBehavior: Type | undefined;
@@ -314,14 +316,25 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   removeEnumValue(index: number) {
     this.enumValues.splice(index, 1);
 
-    if (this.enumValues.length === 0) {
+    if (this.enumValues.length === 0 && this.selectedCol.enum) {
       this.selectedType = undefined;
-      delete this.selectedCol.enum;
       delete this.selectedCol.type;
-    } else {
-      this.selectedCol.enum = [...this.enumValues];
     }
 
+    this.onEnumValuesChange();
+  }
+
+  onEnumValuesChange() {
+    const replaced = setEnumValues(
+      this.selectedCol,
+      this.enumValues,
+      this.enumReplacesType,
+    );
+    if (replaced) {
+      this.enumReplacesType = false;
+      this.enumDefault = null;
+      this.enumExample = null;
+    }
     this.updateSwaggerSpec();
   }
 
@@ -805,22 +818,23 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.isNullableBoolean = true;
     }
 
-    if (selectedCol.enum) {
-      const enumValue = selectedCol;
-
-      this.enumValues = enumValue.enum!;
-
-      if (enumValue.writeOnly) {
-        this.selectedEnumBehavior = { name: 'WriteOnly' };
-      } else if (enumValue.readOnly) {
-        this.selectedEnumBehavior = { name: 'ReadOnly' };
-      } else {
-        this.selectedEnumBehavior = { name: 'Read/Write' };
-      }
-      this.enumDefault = (enumValue.default as string) ?? '';
-      this.enumExample = (enumValue.example as string) ?? '';
-      this.deprecatedEnum = enumValue.deprecated || false;
+    // Set for every property: this panel is shared by all rows.
+    this.enumValues = [...(selectedCol.enum ?? [])];
+    this.enumReplacesType = false;
+    if (selectedCol.writeOnly) {
+      this.selectedEnumBehavior = { name: 'WriteOnly' };
+    } else if (selectedCol.readOnly) {
+      this.selectedEnumBehavior = { name: 'ReadOnly' };
+    } else {
+      this.selectedEnumBehavior = { name: 'Read/Write' };
     }
+    this.enumDefault = selectedCol.enum
+      ? ((selectedCol.default as string) ?? '')
+      : null;
+    this.enumExample = selectedCol.enum
+      ? ((selectedCol.example as string) ?? '')
+      : null;
+    this.deprecatedEnum = selectedCol.deprecated || false;
     if (selectedCol.type === 'array') {
       const arrayValue = selectedCol;
 
@@ -1076,16 +1090,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   }
 
   onTypeSelect() {
-    if (this.selectedType?.name === 'enum') {
-      delete this.selectedCol.type;
+    // `enum` is written with its first value: an empty list allows nothing.
+    this.enumReplacesType =
+      this.selectedType?.name === 'enum' && !this.selectedCol.enum;
+    if (!this.selectedType || this.selectedType.name === 'enum') return;
 
-      this.selectedCol.enum = [...this.enumValues];
-
-      this.updateSwaggerSpec();
-    } else if (this.selectedType) {
-      this.selectedCol.enum = undefined;
-      this.updateRowData(this.selectedType.name);
-    }
+    this.selectedCol.enum = undefined;
+    this.updateRowData(this.selectedType.name);
   }
 
   onSchemeSelect(scheme: NamedSchema) {
