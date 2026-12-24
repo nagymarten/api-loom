@@ -238,7 +238,6 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   minItems: number | null = null;
   maxItems: number | null = null;
   uniqueItems = false;
-  selectedRef: SchemaObject | undefined;
   filteredSchemas: NamedSchema[] = [];
   searchQuery = '';
   selectedMultipleTypes: Type[] = [];
@@ -512,7 +511,6 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
     this.resetRowSelection();
 
-    this.selectedRef = selectedCol;
     if (!selectedCol.$ref) {
       const filteredTypes = [selectedCol.type ?? []]
         .flat()
@@ -900,7 +898,6 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
   private resetRowSelection(): void {
     this.selectedType = undefined;
-    this.selectedRef = undefined;
     this.selectedRefSchema = '';
     this.selectedCombineType = undefined;
     this.isMultiselect = false;
@@ -1141,30 +1138,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
   onSchemeSelect(scheme: NamedSchema) {
     this.selectedRefSchema = scheme.name;
-    // console.log('Selected scheme in overlay:', scheme);
-    // console.log('Selected selectedRef:', this.selectedRef);
-    // console.log('Selected selectedRefSchema:', this.selectedSchema);
-    // console.log('Selected selectedRowData:', this.selectedCol);
-
-    const ref =
-      modelRefPrefix(this.apiDataService.getSelectedSwaggerSpecValue()) +
-      this.selectedRefSchema;
-
-    if (this.selectedRef && typeof this.selectedRef.$ref === 'string') {
-      this.selectedRef.$ref = this.selectedRef.$ref.replace(
-        /#\/(components\/schemas|definitions)\/[^/]+/,
-        ref,
-      );
-    } else if (scheme && !this.selectedCol.$ref) {
+    if (!this.selectedCol.$ref) {
       delete this.selectedCol.type;
       clearTypeKeywords(this.selectedCol);
-      this.selectedCol.$ref = ref;
-    } else {
-      console.warn(
-        '`selectedRef` is not in the expected format or does not have a $ref property:',
-        this.selectedRef,
-      );
     }
+    this.selectedCol.$ref =
+      modelRefPrefix(this.apiDataService.getSelectedSwaggerSpecValue()) +
+      scheme.name;
 
     this.scrollToSelected();
   }

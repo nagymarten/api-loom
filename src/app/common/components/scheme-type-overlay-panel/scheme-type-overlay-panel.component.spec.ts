@@ -404,14 +404,36 @@ describe('SchemeTypeOverlayPanelComponent opening another row', () => {
     expect(schema).toEqual({ ...open, additionalProperties: false });
   });
 
-  it('takes the second of two models chosen in a row', async () => {
+  it('takes the last of the models chosen in a row', async () => {
     const schema: SchemaObject = { type: 'string' };
     await openRow(schema);
 
-    component.onSchemeSelect({ name: 'Cat', details: {} });
-    component.onSchemeSelect({ name: 'Dog', details: {} });
+    for (const name of ['Cat', 'Dog', 'Cat']) {
+      component.onSchemeSelect({ name, details: {} });
 
-    expect(schema.$ref).toBe('#/components/schemas/Dog');
+      expect(schema).toEqual({ $ref: `#/components/schemas/${name}` });
+    }
+  });
+
+  it('replaces the whole reference, also one to another file', async () => {
+    const elsewhere = 'other.yaml#/components/schemas/Foo';
+    const apiData = TestBed.inject(ApiDataService);
+    const version = spyOn(apiData, 'getSelectedSwaggerSpecValue');
+    for (const [spec, prefix] of [
+      [{ openapi: '3.0.3' }, '#/components/schemas/'],
+      [{ swagger: '2.0' }, '#/definitions/'],
+    ] as const) {
+      version.and.returnValue({ ...spec, paths: {} });
+      for (const start of [{ $ref: elsewhere }, { $ref: 'pet.yaml' }]) {
+        const schema: SchemaObject = { ...start, description: 'd' };
+        await openRow(schema, 'Foo');
+
+        component.onSchemeSelect({ name: 'Cat', details: {} });
+        component.onSchemeSelect({ name: 'Dog', details: {} });
+
+        expect(schema).toEqual({ $ref: `${prefix}Dog`, description: 'd' });
+      }
+    }
   });
 
   const documents = [
