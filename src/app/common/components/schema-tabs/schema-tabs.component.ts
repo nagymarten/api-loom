@@ -34,6 +34,12 @@ import {
   SchemaObject,
 } from '../../../models/swagger.types';
 import { modelsOf } from '../../utils/models';
+import {
+  isNullable,
+  NullKeyword,
+  nullKeywordOf,
+  typeWithNull,
+} from '../../utils/schema-fields';
 import { ApiDataService } from '../../../services/api-data.service';
 
 @Component({
@@ -105,6 +111,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
   ];
 
   private isUpdating = false;
+  private nullKeyword: NullKeyword = 'type';
   selectedRowData: SchemaRow | undefined;
   jsonTree: TreeNode[] = [];
   swaggerSubscription!: Subscription;
@@ -209,9 +216,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
         return `array[${nestedType}]`;
       }
 
-      const itemTypes = Array.isArray(items.type)
-        ? items.type
-        : [items.type || ''];
+      const itemTypes = [this.typeOf(items) || ''].flat();
       const resolvedItemType = itemTypes.includes('null')
         ? itemTypes.filter((type: string) => type !== 'null').join(' or ') +
           ' or null'
@@ -224,10 +229,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
 
     const resolvedItemType = resolveArrayType(items!);
 
-    const parentTypes = Array.isArray(property.type)
-      ? property.type
-      : [property.type || 'array'];
-    const parentHasNull = parentTypes.includes('null');
+    const parentHasNull = isNullable(property, this.nullKeyword);
 
     return parentHasNull
       ? resolvedItemType
@@ -260,12 +262,14 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
           ? this.formatTypeWithCount('anyOf', Object.keys(schema.anyOf).length)
           : schema?.properties
             ? this.formatTypeWithCount(
-                'object',
+                isNullable(schema, this.nullKeyword)
+                  ? 'object or null'
+                  : 'object',
                 Object.keys(schema.properties).length,
               )
             : schema?.enum
               ? this.formatTypeWithCount('enum', schema.enum.length)
-              : schema?.type || 'unknown';
+              : [this.typeOf(schema) || 'unknown'].flat().join(' or ');
   }
 
   modifyExtensions = (schema: SchemaObject): SchemaObject => {
@@ -428,6 +432,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
     }
 
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
+    this.nullKeyword = nullKeywordOf(swaggerSpec);
     const schemas = modelsOf(swaggerSpec);
     if (schemas) {
       this.apiSchemas = Object.keys(schemas).map((schemaName) => ({
@@ -778,7 +783,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
           (subSchema?.type && validTypes.includes(subSchema.type as string)) ||
           Array.isArray(subSchema?.type)
         ) {
-          let typeLabel: string | string[] = subSchema.type;
+          let typeLabel: string | string[] = this.typeOf(subSchema)!;
 
           const itemsType = Array.isArray(subSchema.items?.type)
             ? subSchema.items?.type
@@ -1368,15 +1373,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
       return 'dictionary[string, object]';
     }
 
-    const types = Array.isArray(additionalProps.type)
-      ? additionalProps.type.join(' or ')
-      : additionalProps.type || 'any';
-
-    const additionalFormat = additionalProps.format
-      ? `<${additionalProps.format}>`
-      : '';
-
-    return `dictionary[string, ${types}${additionalFormat}]`;
+    return `dictionary[string, ${this.formatPropertyType(additionalProps)}]`;
   }
 
   private checkNestedProperties(nestedProps: SchemaObject): boolean {
@@ -1398,30 +1395,32 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
     return false;
   }
 
+  private typeOf(schema: SchemaObject): string | string[] | undefined {
+    return typeWithNull(schema, this.nullKeyword);
+  }
+
   private typeName(schema: SchemaObject): string {
-    if (!Array.isArray(schema?.type)) {
-      return schema?.type || 'unknown';
-    }
+    const type = schema && this.typeOf(schema);
+    if (!Array.isArray(type)) return type || 'unknown';
     // The tree walk matches exactly 'array' and 'object', so these two drop "or null".
-    const [first, ...rest] = schema.type.filter((t: string) => t !== 'null');
+    const [first, ...rest] = type.filter((t: string) => t !== 'null');
     return !rest.length && (first === 'array' || first === 'object')
       ? first
       : this.formatPropertyType(schema);
   }
 
   formatPropertyType(property: SchemaObject): string {
-    if (Array.isArray(property.type)) {
-      if (property.type.length === 2 && property.type.includes('null')) {
-        const nonNullType = property.type.find((t: string) => t !== 'null');
+    const type = this.typeOf(property);
+    if (Array.isArray(type)) {
+      if (type.length === 2 && type.includes('null')) {
+        const nonNullType = type.find((t: string) => t !== 'null');
         return property.format
           ? `${nonNullType}<${property.format}> or null`
           : `${nonNullType} or null`;
       }
-      return property.type.join(' or ');
-    } else if (typeof property.type === 'string') {
-      return property.format
-        ? `${property.type}<${property.format}>`
-        : property.type;
+      return type.join(' or ');
+    } else if (typeof type === 'string') {
+      return property.format ? `${type}<${property.format}>` : type;
     }
 
     return 'any';
@@ -1502,7 +1501,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
     };
 
     const validateGenericType = (typeStr: string): boolean => {
-      const match = typeStr.match(/^(\w+)<(.+)>$/);
+      const match = cleanType(typeStr).match(/^(\w+)<(.+)>$/);
       if (match) {
         const baseType = match[1];
         const formatType = match[2];
@@ -1516,7 +1515,8 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
       return false;
     };
 
-    const validateArrayType = (typeStr: string): boolean => {
+    const validateArrayType = (label: string): boolean => {
+      const typeStr = cleanType(label);
       if (typeStr === 'array') {
         return true;
       }

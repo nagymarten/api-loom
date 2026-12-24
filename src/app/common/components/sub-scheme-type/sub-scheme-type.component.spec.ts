@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { TranslateModule } from '@ngx-translate/core';
 import { SchemaObject } from '../../../models/swagger.types';
+import { ApiDataService } from '../../../services/api-data.service';
 import { SubSchemeTypeComponent } from './sub-scheme-type.component';
 
 describe('SubSchemeTypeComponent', () => {
@@ -169,6 +170,35 @@ describe('SubSchemeTypeComponent', () => {
     ).componentInstance;
 
     expect(component.isNullableObject).toBeTrue();
+  });
+
+  it('reads and writes nullable for the items of a 3.0 document', async () => {
+    spyOn(
+      ApiDataService.prototype,
+      'getSelectedSwaggerSpecValue',
+    ).and.returnValue({ openapi: '3.0.3', paths: {} });
+    for (const [type, field] of [
+      ['string', 'isNullableString'],
+      ['integer', 'isNullableInteger'],
+      ['number', 'isNullableNumber'],
+      ['boolean', 'isNullableBoolean'],
+      ['array', 'isNullableArray'],
+      ['object', 'isNullableObject'],
+    ] as const) {
+      TestBed.resetTestingModule();
+      const array = { type: 'array', items: { type, nullable: true } };
+      const component = (await create(array)).componentInstance;
+      expect(component[field]).withContext(type).toBeTrue();
+
+      component.onFieldChange(field, false);
+      expect(stored(array)).toEqual({ type: 'array', items: { type } });
+
+      component.onFieldChange(field, true);
+      expect(stored(array)).toEqual({
+        type: 'array',
+        items: { type, nullable: true },
+      });
+    }
   });
 
   it('forgets the multi-select of the schema shown before', async () => {
