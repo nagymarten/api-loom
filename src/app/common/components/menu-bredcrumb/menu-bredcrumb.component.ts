@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import {
   ActivatedRoute,
   NavigationEnd,
+  Params,
   Router,
   RouterModule,
 } from '@angular/router';
@@ -47,57 +48,38 @@ export class MenuBreadcrumbComponent implements OnInit {
       url += `/${segment}`;
     }
 
-    let label = route.snapshot.data['breadcrumb'];
+    const pattern: string | undefined = route.snapshot.data['breadcrumb'];
 
-    if (label) {
-      Object.entries(route.snapshot.params).forEach(([key, value]) => {
-        label = label.replace(`:${key}`, this.formatParamValue(key, value));
-      });
+    if (pattern) {
+      // Split the pattern, not the filled label: a name may hold ':' or ' / '.
+      const [prefix, ...names] = pattern
+        .split(/: | \/ /)
+        .map((part) => this.fillParam(part, route.snapshot.params));
 
-      if (label.includes(':') && label.includes(' / ')) {
-        const [prefix, rest] = label.split(':');
-        const [middle, method] = rest.split(' / ').map((p: string) => p.trim());
-
+      // Path: /pets / GET → Path › /pets › GET
+      if (names.length > 1) {
         items.push({
-          label: prefix.trim(),
-          icon: prefix.trim() === 'Path' ? 'pi pi-folder' : undefined,
+          label: prefix,
+          icon: prefix === 'Path' ? 'pi pi-folder' : undefined,
         });
-
-        items.push({
-          label: middle,
-        });
-
-        items.push({
-          label: method,
-        });
+        items.push(...names.map((label) => ({ label })));
       }
 
-      // References: ABC30 or Models: User → References › ABC30
-      else if (label.includes(':')) {
-        const [prefix, value] = label.split(':');
-
-        const trimmedPrefix = prefix.trim();
-
+      // Models: User → Models › User
+      else if (names.length === 1) {
         items.push({
-          label: trimmedPrefix,
+          label: prefix,
           routerLink: url,
-          icon: ['References', 'Models'].includes(trimmedPrefix)
+          icon: ['References', 'Models'].includes(prefix)
             ? 'pi pi-folder'
             : undefined,
         });
-
-        items.push({
-          label: value.trim(),
-          routerLink: url,
-        });
+        items.push({ label: names[0], routerLink: url });
       }
 
       // Default case
-      else if (label !== 'Home') {
-        items.push({
-          label,
-          routerLink: url,
-        });
+      else if (prefix !== 'Home') {
+        items.push({ label: prefix, routerLink: url });
       }
     }
 
@@ -108,11 +90,9 @@ export class MenuBreadcrumbComponent implements OnInit {
     return items;
   }
 
-  private formatParamValue(key: string, value: string): string {
-    if (key === 'method') return value.toUpperCase();
-
-    return value
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, (c) => c.toUpperCase());
+  private fillParam(part: string, params: Params): string {
+    if (!part.startsWith(':')) return part;
+    const value: string = params[part.slice(1)];
+    return part === ':method' ? value.toUpperCase() : value;
   }
 }
