@@ -1,18 +1,25 @@
-import { Injectable } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
+import { isEditing } from '../common/utils/is-editing';
+import { sameContent } from '../common/utils/same-content';
 import { ExtendedSwaggerSpec } from '../models/swagger.types';
+
+/** Longer than the 300 ms after which some fields save. */
+const TAKE_OVER_DELAY = 400;
 
 @Injectable({
   providedIn: 'root',
 })
-export class ApiDataService {
+export class ApiDataService implements OnDestroy {
   private swaggerSpecSubject = new BehaviorSubject<ExtendedSwaggerSpec | null>(
     this.getSwaggerSpecFromStorage(),
   );
   swaggerSpec$: Observable<ExtendedSwaggerSpec | null> =
     this.swaggerSpecSubject.asObservable();
 
-  private swaggerSpecs: Record<string, ExtendedSwaggerSpec> = {};
+  /** The open document as it was read, to tell what this tab changed since. */
+  private openedSpec: ExtendedSwaggerSpec = { paths: {} };
+  private takeOverTimer: ReturnType<typeof setTimeout> | undefined;
   private selectedSwaggerSpecSubject =
     new BehaviorSubject<ExtendedSwaggerSpec | null>(null);
 
@@ -28,13 +35,29 @@ export class ApiDataService {
   /** Emits when the browser refuses a write, which it does when the storage is full. */
   saveFailed$ = this.saveFailedSubject.asObservable();
 
-  constructor() {
-    this.swaggerSpecs = this.getAllSwaggerSpecs();
+  private changedElsewhereSubject = new Subject<void>();
+  /** Emits when another tab changed the stored documents, and when this tab shows its change. */
+  changedElsewhere$ = this.changedElsewhereSubject.asObservable();
 
+  constructor() {
     if (this.selectedSwaggerKey) {
       this.setSelectedSwaggerSpec(this.selectedSwaggerKey);
     }
+    window.addEventListener('storage', this.onStorage);
   }
+
+  ngOnDestroy(): void {
+    window.removeEventListener('storage', this.onStorage);
+    clearTimeout(this.takeOverTimer);
+  }
+
+  // The browser sends this event only for changes of other tabs.
+  private onStorage = ({ key }: StorageEvent): void => {
+    // A cleared storage has no key.
+    if (key !== null && key !== 'swaggerSpecs') return;
+    this.takeOver();
+    this.changedElsewhereSubject.next();
+  };
 
   getSelectedSwaggerKey(): string | null {
     return this.selectedSwaggerKey;
@@ -45,15 +68,44 @@ export class ApiDataService {
   }
 
   setSelectedSwaggerSpec(key: string): void {
-    this.clearCurrentSpec();
-
-    const newSpec = this.swaggerSpecs[key] || { paths: {} };
-    if (newSpec) {
-      this.selectedSwaggerSpecSubject.next(newSpec);
-      this.selectedSwaggerKey = key;
+    this.showStored(key);
+    this.selectedSwaggerKey = key;
+    if (this.getSwaggerSpecByKey(key)) {
       localStorage.setItem('selectedSwaggerKey', key);
     } else {
       console.warn(`No spec found for key: ${key}`);
+    }
+  }
+
+  private showStored(key: string): void {
+    clearTimeout(this.takeOverTimer);
+    this.clearCurrentSpec();
+    // Read twice, because the pages edit the object that they get.
+    this.openedSpec = this.getSwaggerSpecByKey(key) ?? { paths: {} };
+    this.selectedSwaggerSpecSubject.next(
+      this.getSwaggerSpecByKey(key) ?? { paths: {} },
+    );
+  }
+
+  /** Shows the change of another tab as soon as nothing is edited in this one. */
+  private takeOver(wasIdle = false): void {
+    clearTimeout(this.takeOverTimer);
+    const key = this.selectedSwaggerKey;
+    if (!key) return;
+    const stored = this.getSwaggerSpecByKey(key) ?? { paths: {} };
+    if (sameContent(stored, this.openedSpec)) return;
+
+    const isIdle =
+      !isEditing() &&
+      sameContent(this.getSelectedSwaggerSpecValue(), this.openedSpec);
+    if (isIdle && wasIdle) {
+      this.showStored(key);
+      this.changedElsewhereSubject.next();
+    } else {
+      this.takeOverTimer = setTimeout(
+        () => this.takeOver(isIdle),
+        TAKE_OVER_DELAY,
+      );
     }
   }
 
@@ -93,8 +145,6 @@ export class ApiDataService {
     if (allSpecs[key]) {
       delete allSpecs[key];
       localStorage.setItem('swaggerSpecs', JSON.stringify(allSpecs));
-
-      this.swaggerSpecs = allSpecs;
     } else {
       console.warn(`Swagger spec with key '${key}' not found.`);
     }
@@ -105,6 +155,18 @@ export class ApiDataService {
 
     if (!key) {
       console.warn('No selected Swagger key found. Cannot update spec.');
+      return;
+    }
+
+    // Storing it would bring back a document that another tab deleted.
+    if (!this.getSwaggerSpecByKey(key)) {
+      console.warn(`No spec found for key: ${key}`);
+      this.showStored(key);
+      return;
+    }
+
+    if (sameContent(updatedSwaggerSpec, this.openedSpec)) {
+      this.takeOver(true);
       return;
     }
 
@@ -146,7 +208,6 @@ export class ApiDataService {
       this.saveFailedSubject.next();
       throw error;
     }
-    this.swaggerSpecs = this.getAllSwaggerSpecs();
   }
 
   clearCurrentSpec(): void {

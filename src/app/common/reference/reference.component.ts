@@ -26,6 +26,12 @@ import {
 } from '../../models/swagger.types';
 import { operationsIn, requirementsNaming } from '../utils/requirements';
 
+// A missing title or version stays missing until something is typed.
+function setText(target: object, key: string, value: unknown): void {
+  const fields = target as Record<string, unknown>;
+  if ((fields[key] ?? '') !== (value ?? '')) fields[key] = value;
+}
+
 // An empty optional field is invalid or noise: write values, remove only what was cleared.
 function setOptional(target: object, key: string, value: unknown): void {
   const fields = target as Record<string, unknown>;
@@ -714,10 +720,10 @@ export class ReferenceComponent implements OnInit, OnDestroy {
   }
 
   onReferenceChange(_event: unknown): void {
-    const info = (this.selectedExtensions.info ||= {});
+    const info = this.selectedExtensions.info ?? {};
 
-    info.version = this.version;
-    info.title = this.title;
+    setText(info, 'version', this.version);
+    setText(info, 'title', this.title);
     setOptional(info, 'summary', this.summary);
     setOptional(info, 'description', this.description);
     setOptional(info, 'termsOfService', this.termsOfService);
@@ -730,6 +736,7 @@ export class ReferenceComponent implements OnInit, OnDestroy {
       name: this.licenseName,
       url: this.licenseUrl,
     });
+    if (Object.keys(info).length > 0) this.selectedExtensions.info = info;
     setOptional(this.selectedExtensions, 'x-internal', this.checkedInternal);
 
     this.updateSwaggerSpec();
