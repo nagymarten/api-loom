@@ -18,3 +18,14 @@ export function modelsSection(
 export function modelRefPrefix(spec: ExtendedSwaggerSpec | null): string {
   return spec?.swagger ? '#/definitions/' : '#/components/schemas/';
 }
+
+/** The model that `ref` points to; undefined when it is not a model of this document. */
+export function modelNameOf(
+  spec: ExtendedSwaggerSpec | null,
+  ref: string | undefined,
+): string | undefined {
+  const prefix = modelRefPrefix(spec);
+  if (!ref?.startsWith(prefix)) return undefined;
+  const name = ref.slice(prefix.length).replace(/~1/g, '/').replace(/~0/g, '~');
+  return Object.keys(modelsOf(spec) ?? {}).find((model) => model === name);
+}
