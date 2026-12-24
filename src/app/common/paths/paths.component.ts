@@ -1,5 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import {
+  Component,
+  HostListener,
+  inject,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ApiDataService } from '../../services/api-data.service';
 import {
@@ -19,6 +26,7 @@ import { TabsModule } from 'primeng/tabs';
 import { ButtonModule } from 'primeng/button';
 import { ResponsesComponent } from './responses/responses.component';
 import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import {
@@ -42,6 +50,7 @@ import { sameContent } from '../utils/same-content';
     ButtonModule,
     ResponsesComponent,
     InputTextModule,
+    TextareaModule,
     FloatLabelModule,
     CommonModule,
     FormsModule,
@@ -70,6 +79,9 @@ export class PathsComponent implements OnInit, OnDestroy {
   parameters!: ParameterObject[];
   selectedLanguage = 'en';
   specsVersion: '2.0' | '3.0' | '3.1.0' | '3.0.0' = '2.0';
+  @ViewChild(ParametersComponent) private parametersTab?: ParametersComponent;
+  @ViewChild(ResponsesComponent) private responsesTab?: ResponsesComponent;
+  private shownTexts = { summary: '', operationId: '', description: '' };
   private lastApiPath: string | null = null;
   private lastMethod: string | null = null;
   operationId = '';
@@ -106,6 +118,7 @@ export class PathsComponent implements OnInit, OnDestroy {
         this.lastApiPath !== newApiPath || this.lastMethod !== newMethod;
 
       if (hasChanged) {
+        this.saveTyped();
         this.apiPath = newApiPath || '';
         this.method = newMethod || '';
 
@@ -122,7 +135,7 @@ export class PathsComponent implements OnInit, OnDestroy {
         const operation =
           spec?.paths?.[this.apiPath]?.[this.method.toLowerCase()];
         if (!operation) return;
-        this.showOperationTexts(operation);
+        this.showOperationTexts(operation, true);
         this.refreshTabs(operation);
       });
   }
@@ -306,11 +319,9 @@ export class PathsComponent implements OnInit, OnDestroy {
     }
   }
 
-  onPathFieldBlur(
-    event: Event,
-    field: 'summary' | 'operationId' | 'description',
-  ): void {
-    const value = (event.target as HTMLInputElement).value;
+  onPathFieldBlur(field: 'summary' | 'operationId' | 'description'): void {
+    // The element's own value can differ from an untouched text, for example in its line breaks.
+    const value = this[field];
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
     const operation =
       swaggerSpec?.paths?.[this.apiPath]?.[this.method.toLowerCase()];
@@ -340,11 +351,31 @@ export class PathsComponent implements OnInit, OnDestroy {
     });
   }
 
-  private showOperationTexts(operation: OperationObject): void {
+  /** Saves what was typed without leaving its field. */
+  @HostListener('window:pagehide')
+  saveTyped(): void {
+    try {
+      this.parametersTab?.flushUpdate();
+      this.responsesTab?.flushUpdate();
+      this.onPathFieldBlur('summary');
+      this.onPathFieldBlur('operationId');
+      this.onPathFieldBlur('description');
+    } catch (error) {
+      // A failed save is already shown to the user and must not stop the navigation.
+      console.error('Error saving the typed text:', error);
+    }
+  }
+
+  private showOperationTexts(
+    operation: OperationObject,
+    keepTyped = false,
+  ): void {
     this.selectedMethod = operation;
-    this.summary = operation.summary || '';
-    this.operationId = operation.operationId || '';
-    this.description = operation.description || '';
+    for (const field of ['summary', 'operationId', 'description'] as const) {
+      const isTyped = this[field] !== this.shownTexts[field];
+      this.shownTexts[field] = operation[field] || '';
+      if (!keepTyped || !isTyped) this[field] = this.shownTexts[field];
+    }
   }
 
   // The tabs edit these objects, so replace them only when something else changed the document.
@@ -428,6 +459,7 @@ export class PathsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.saveTyped();
     if (this.swaggerSubscription) {
       this.swaggerSubscription.unsubscribe();
     }

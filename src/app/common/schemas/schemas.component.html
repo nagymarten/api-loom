@@ -21,15 +21,17 @@
     <div class="text-lg font-bold mb-2" style="color: var(--p-primary-color)">
       {{ "DESCRIPTION" | translate }}
     </div>
-    <input
-      type="text"
-      pInputText
+    <textarea
+      pTextarea
       [ngModel]="selectedSchema.description"
-      (blur)="onSchemaDescriptionBlur($event)"
-      (keydown.enter)="onSchemaDescriptionBlur($event)"
+      (ngModelChange)="typedDescription = $event"
+      (blur)="onSchemaDescriptionBlur()"
+      rows="4"
+      style="resize: vertical"
+      class="w-full"
       [placeholder]="'SCHEMAS.PLACEHOLDER.DESCRIPTION' | translate"
       autocomplete="off"
-    />
+    ></textarea>
   </div>
 
   <div class="mt-5">

@@ -1,5 +1,6 @@
 import {
   Component,
+  HostListener,
   OnInit,
   OnDestroy,
   ViewChild,
@@ -32,6 +33,7 @@ import { ButtonModule } from 'primeng/button';
 import { AddSchemeButtonComponent } from '../components/add-scheme-button/add-scheme-button.component';
 import { SchemeTypeOverlayPanelComponent } from '../components/scheme-type-overlay-panel/scheme-type-overlay-panel.component';
 import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
 import { ToggleButtonModule } from 'primeng/togglebutton';
 import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
@@ -64,6 +66,7 @@ interface Column {
     TreeTableModule,
     ButtonModule,
     InputTextModule,
+    TextareaModule,
     ToggleButtonModule,
     TooltipModule,
     ToastModule,
@@ -121,6 +124,8 @@ export class SchemasComponent implements OnInit, OnDestroy {
   selectedSchemaTitle = '';
   isEditingTitle = false;
   selectedSchemaDescription = '';
+  /** The description since the user changed it; undefined while the field is untouched. */
+  typedDescription: string | undefined;
   isEditingDescription = false;
   checked = false;
   specsVersion: '2.0' | '3.0' | '3.1.0' | '3.0.0' = '2.0';
@@ -136,6 +141,7 @@ export class SchemasComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.route.params.subscribe((params) => {
+      this.saveTyped();
       this.schemas = params['schemas'];
       this.schema = params['schema'];
       this.fetchModelDetails();
@@ -170,9 +176,26 @@ export class SchemasComponent implements OnInit, OnDestroy {
     });
   }
 
-  onSchemaDescriptionBlur(event: Event): void {
-    const description = (event.target as HTMLInputElement).value;
-    if ((this.selectedSchema!.description ?? '') === description) return;
+  /** Saves a description that was typed without leaving its field. */
+  @HostListener('window:pagehide')
+  saveTyped(): void {
+    try {
+      this.onSchemaDescriptionBlur();
+    } catch (error) {
+      // A failed save is already shown to the user and must not stop the navigation.
+      console.error('Error saving the typed text:', error);
+    }
+  }
+
+  onSchemaDescriptionBlur(): void {
+    const description = this.typedDescription;
+    this.typedDescription = undefined;
+    if (
+      description === undefined ||
+      (this.selectedSchema!.description ?? '') === description
+    ) {
+      return;
+    }
 
     if (description) this.selectedSchema!.description = description;
     else delete this.selectedSchema!.description;
@@ -461,6 +484,7 @@ export class SchemasComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.saveTyped();
     if (this.swaggerSubscription) {
       this.swaggerSubscription.unsubscribe();
     }

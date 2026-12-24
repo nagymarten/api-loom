@@ -140,13 +140,15 @@
       ></p-select>
 
       <p-floatlabel class="flex-1 min-w-[200px] text-[13px]">
-        <input
-          type="text"
-          pInputText
+        <textarea
+          pTextarea
           [id]="'header-description-' + i"
           [(ngModel)]="headerParam.description"
+          rows="1"
+          style="resize: vertical"
+          class="field-sizing-content max-h-60 w-full text-[13px]"
           (ngModelChange)="debouncedEmitUpdate()"
-        />
+        ></textarea>
         <label [for]="'header-description-' + i">{{
           "PATHS.DESCRIPTION" | translate
         }}</label>
