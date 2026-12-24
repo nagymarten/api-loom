@@ -139,7 +139,7 @@ describe('SchemeTypeOverlayPanelComponent changing the type', () => {
     component.enumValues = ['2'];
     component.onEnumValuesChange();
 
-    expect(stored(schema)).toEqual({ type: 'integer', enum: ['2'] });
+    expect(stored(schema)).toEqual({ type: 'integer', enum: [2] });
   });
 
   it('saves what is typed in the value field, without the values of the row opened before', async () => {
@@ -181,5 +181,26 @@ describe('SchemeTypeOverlayPanelComponent changing the type', () => {
     expect(stored(second)).toEqual({ enum: ['x'] });
     fixture.destroy();
     button.remove();
+  });
+
+  it('stores the values of an integer enum as numbers', () => {
+    const schema = {
+      type: 'integer',
+      enum: [1, 2, 3],
+    } as unknown as SchemaObject;
+    const component = open(schema);
+    component.enumValues = [
+      '7',
+      2 as unknown as string,
+      3 as unknown as string,
+    ];
+    component.onEnumValuesChange();
+    component.onMarkAsDefault(0);
+
+    expect(stored(schema)).toEqual({
+      type: 'integer',
+      enum: [7, 2, 3],
+      default: 7,
+    });
   });
 });

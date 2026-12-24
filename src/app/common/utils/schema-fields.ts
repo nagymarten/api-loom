@@ -81,13 +81,14 @@ export function setEnumValues(
   values: readonly string[],
   replaceType: boolean,
 ): boolean {
-  const next = values.filter((value) => value !== '');
-  const replaced = replaceType && next.length > 0;
+  const filled = values.filter((value) => value !== '');
+  const replaced = replaceType && filled.length > 0;
   if (replaced) {
     delete schema.type;
     clearTypeKeywords(schema);
     delete schema.$ref;
   }
+  const next = filled.map((value) => typed(schema, value)) as string[];
   if (next.length) schema.enum = next;
   else delete schema.enum;
   return replaced;
@@ -169,8 +170,8 @@ export function setSchemaField(
   if (/pattern$/i.test(field)) return write('pattern', value);
   if (/deprecated/i.test(field)) return write('deprecated', value || undefined);
   if (/^unique/.test(field)) return write('uniqueItems', value || undefined);
-  if (field === 'enumDefault') return write('default', value);
-  if (field === 'enumExample') return write('example', value);
+  if (field === 'enumDefault') return write('default', typed(schema, value));
+  if (field === 'enumExample') return write('example', typed(schema, value));
   if (field === 'defaultBoolean') {
     return write('default', nameOf(value) === 'true');
   }
