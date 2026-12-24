@@ -251,11 +251,11 @@
                 </div>
                 <app-sub-scheme-type
                   [rowData]="rowData"
-                  [selectedCol]="selectedCol"
+                  [selectedCol]="$any(selectedArrayItems)"
                   [apiSchemas]="apiSchemas"
                   [selectedSchema]="selectedSchema"
                   [selectedSchemaName]="selectedSchemaName"
-                  [selectedArrayItems]="$any(arrayItems)"
+                  [selectedArrayItems]="$any(selectedArrayItems?.items)"
                 ></app-sub-scheme-type>
               </ng-container>
 
@@ -914,13 +914,18 @@
                       "SCHEME_OVERLAY.ENUM" | translate
                     }}</label>
                     <div
-                      *ngFor="let value of enumValues; let i = index"
+                      *ngFor="
+                        let value of enumValues;
+                        let i = index;
+                        trackBy: trackByIndex
+                      "
                       class="enum-input-row"
                     >
                       <input
                         type="text"
                         pInputText
                         [(ngModel)]="enumValues[i]"
+                        (ngModelChange)="onEnumValuesChange()"
                         [placeholder]="
                           'SCHEME_OVERLAY.ENTER_ENUM_VALUE' | translate
                         "
@@ -1100,11 +1105,11 @@
                 </div>
                 <app-sub-scheme-type
                   [rowData]="rowData"
-                  [selectedCol]="selectedCol"
+                  [selectedCol]="$any(selectedArrayItems)"
                   [apiSchemas]="apiSchemas"
                   [selectedSchema]="selectedSchema"
                   [selectedSchemaName]="selectedSchemaName"
-                  [selectedArrayItems]="$any(additionalPropertiesDisc)"
+                  [selectedArrayItems]="$any(selectedArrayItems?.additionalProperties)"
                 >
                 </app-sub-scheme-type>
               </ng-container>

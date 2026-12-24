@@ -3,7 +3,8 @@ import {
   Component,
   Input,
   ViewChild,
-  OnInit,
+  OnChanges,
+  SimpleChanges,
   Output,
   EventEmitter,
   ElementRef,
@@ -23,11 +24,14 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { PanelModule } from 'primeng/panel';
 import { EnumOverlayPanelComponent } from '../enum-overlay-panel/enum-overlay-panel.component';
 import { ApiDataService } from '../../../services/api-data.service';
-import { modelsOf } from '../../utils/models';
+import { modelRefPrefix, modelsOf } from '../../utils/models';
 import {
   allowsOtherProperties,
+  clearKeys,
+  clearTypeKeywords,
   isExclusive,
   limitOf,
+  setEnumValues,
   setSchemaField,
 } from '../../utils/schema-fields';
 import { TranslateModule } from '@ngx-translate/core';
@@ -68,7 +72,7 @@ import {
   templateUrl: './sub-scheme-type.component.html',
   styleUrl: './sub-scheme-type.component.css',
 })
-export class SubSchemeTypeComponent implements OnInit {
+export class SubSchemeTypeComponent implements OnChanges {
   @Input() rowData!: SchemaRow;
   @Input() selectedCol!: SchemaObject;
   @Input() apiSchemas!: NamedSchema[];
@@ -177,6 +181,7 @@ export class SubSchemeTypeComponent implements OnInit {
   enumValue = '';
   enumValues: string[] = [];
   showEnumInput = false;
+  private enumReplacesType = false;
 
   //Array
   selectedArrayBehavior: Type | undefined;
@@ -184,16 +189,13 @@ export class SubSchemeTypeComponent implements OnInit {
   maxArrayItems: number | null = null;
   uniqueArrayItems = false;
   deprecatedArray = false;
-  arrayItemsSub: SchemaObject | false | null = null;
   isNullableArray = false;
-  arrayItems: SchemaObject | false | null = null;
 
   //Dictionary
   selectedDictionaryBehavior: Type | undefined;
   minDictionaryProperties: number | null = null;
   maxDictionaryProperties: number | null = null;
   deprecatedDictionary = false;
-  additionalPropertiesDisc: SchemaObject | null | undefined = null;
 
   minItems: number | null = null;
   maxItems: number | null = null;
@@ -284,28 +286,38 @@ export class SubSchemeTypeComponent implements OnInit {
 
   constructor(private apiDataService: ApiDataService) {}
 
-  ngOnInit() {
-    if (Object.keys(this.selectedArrayItems || {}).length !== 0) {
-      const cleanString = (value: string) =>
-        value
-          .replace(/\{\d+\}/g, '')
-          .replace(/\s*or\s+null\s*$/i, '')
-          .replace(/<[^>]*>/g, '')
-          .trim();
+  // The type popover is shared by all rows, so this picker can be handed another schema.
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['selectedCol'] || changes['selectedArrayItems']) this.load();
+  }
 
-      const extractRootType = (value: string): string => {
-        const match = value.match(/^(\w+)\[/);
-        if (match) {
-          return match[1].trim();
-        }
-        return value.split(' or ')[0].trim();
-      };
+  private get nestedKey(): 'items' | 'additionalProperties' {
+    return [this.selectedCol.type].flat().includes('array')
+      ? 'items'
+      : 'additionalProperties';
+  }
 
-      const cleanedValue = cleanString(this.selectedArrayItems.type as string);
-      const rootType = extractRootType(cleanedValue);
+  private load(): void {
+    const schema = this.selectedCol[this.nestedKey];
+    this.selectedArrayItems = schema as SchemaObject;
+    this.resetFields();
+    this.selectedType = undefined;
+    this.selectedRefSchema = '';
+    this.filteredSchemas = [...this.apiSchemas];
 
-      const originalType = { name: rootType };
-      this.selectedType = originalType;
+    if (schema && typeof schema === 'object') {
+      const name = this.typeNameOf(schema);
+      this.selectedType = name ? { name } : undefined;
+
+      this.enumValues = [...(schema.enum ?? [])];
+      this.selectedEnumBehavior = this.behaviorOf(schema);
+      this.enumDefault = schema.enum
+        ? ((schema.default as string) ?? '')
+        : null;
+      this.enumExample = schema.enum
+        ? ((schema.example as string) ?? '')
+        : null;
+      this.deprecatedEnum = schema.deprecated || false;
 
       if (
         this.selectedArrayItems.type === 'object' ||
@@ -463,7 +475,6 @@ export class SubSchemeTypeComponent implements OnInit {
         this.maxArrayItems = arrayValue.maxItems ?? null;
         this.uniqueArrayItems = arrayValue.uniqueItems || false;
         this.deprecatedArray = arrayValue.deprecated || false;
-        this.arrayItemsSub = arrayValue.items || false;
         this.isNullableArray = false;
       }
 
@@ -480,7 +491,6 @@ export class SubSchemeTypeComponent implements OnInit {
         this.minDictionaryProperties = dictionaryValue.minProperties ?? null;
         this.maxDictionaryProperties = dictionaryValue.maxProperties ?? null;
         this.deprecatedDictionary = dictionaryValue.deprecated || false;
-        this.additionalPropertiesDisc = dictionaryValue.additionalProperties;
       }
     }
     this.checkAndInitializeSelectedType();
@@ -488,6 +498,17 @@ export class SubSchemeTypeComponent implements OnInit {
     setTimeout(() => {
       this.scrollToSelected();
     }, 0);
+  }
+
+  private typeNameOf(schema: SchemaObject): string | undefined {
+    if (schema.$ref) return schema.$ref.split('/').pop();
+    const combined = (['allOf', 'anyOf', 'oneOf'] as const).find(
+      (key) => schema[key],
+    );
+    if (combined) return combined;
+    if (schema.enum) return 'enum';
+    if (schema.additionalProperties) return 'dictionary';
+    return [schema.type ?? []].flat().find((type) => type !== 'null');
   }
 
   private behaviorOf({ readOnly, writeOnly }: SchemaObject): Type {
@@ -590,6 +611,31 @@ export class SubSchemeTypeComponent implements OnInit {
 
   removeEnumValue(index: number) {
     this.enumValues.splice(index, 1);
+
+    if (this.enumValues.length === 0 && this.selectedArrayItems.enum) {
+      this.selectedType = undefined;
+      delete this.selectedArrayItems.type;
+    }
+
+    this.onEnumValuesChange();
+  }
+
+  onEnumValuesChange() {
+    const replaced = setEnumValues(
+      this.selectedArrayItems,
+      this.enumValues,
+      this.enumReplacesType,
+    );
+    if (replaced) {
+      this.enumReplacesType = false;
+      this.enumDefault = null;
+      this.enumExample = null;
+    }
+    this.updateSwaggerSpec();
+  }
+
+  trackByIndex(index: number): number {
+    return index;
   }
 
   clearEnumValues() {
@@ -759,56 +805,53 @@ export class SubSchemeTypeComponent implements OnInit {
 
   onSchemeSelect(scheme: NamedSchema) {
     this.selectedRefSchema = scheme.name;
+    const schema = this.nestedSchema();
+    delete schema.type;
+    clearTypeKeywords(schema);
+    schema.$ref =
+      modelRefPrefix(this.apiDataService.getSelectedSwaggerSpecValue()) +
+      scheme.name;
+    this.selectedType = { name: scheme.name };
+    this.updateSwaggerSpec();
     this.scrollToSelected();
   }
 
   updateRowData(selectedType: Type | string[] | undefined): void {
-    this.resetFieldsForNewType(this.selectedCol, this.rowData);
+    const names = Array.isArray(selectedType)
+      ? selectedType
+      : selectedType
+        ? [selectedType.name]
+        : [];
+    const [name] = names;
+    const schema = this.nestedSchema();
+    this.resetFields();
 
-    if (this.selectedCol?.type === 'array') {
-      if (this.selectedCol.items) {
-        if (Array.isArray(this.selectedCol.items)) {
-          this.selectedCol.items.forEach(
-            (item: SchemaObject) => (item.type = (selectedType as Type).name),
-          );
-        } else if (typeof this.selectedCol.items === 'object') {
-          this.selectedCol.items.type = (selectedType as Type).name;
-        }
-      } else {
-        this.selectedCol.items = {
-          type: (selectedType as Type).name,
-        };
-        if ((selectedType as Type).name === 'array') {
-          this.selectedCol.items.items = {};
-        } else if ((selectedType as Type).name === 'object') {
-          this.selectedCol.items.properties = {};
-        } else if ((selectedType as Type).name === 'dictionary') {
-          this.selectedCol.items.additionalProperties = {};
-        }
-      }
-    } else if (this.selectedCol?.type === 'dictionary') {
-      if (this.selectedCol.additionalProperties) {
-        if (typeof this.selectedCol.additionalProperties === 'object') {
-          this.selectedCol.additionalProperties.type = (
-            selectedType as Type
-          ).name;
-        }
-      } else {
-        this.selectedCol.additionalProperties = {
-          type: (selectedType as Type).name,
-        };
-      }
-    } else {
-      console.log(
-        `Type '${this.selectedCol?.type}' is neither array nor dictionary, updating type directly.`,
-      );
-      this.selectedCol.type = (selectedType as Type).name;
+    // `enum` is written with its first value: an empty list allows nothing.
+    this.enumReplacesType = name === 'enum' && !schema.enum;
+    if (name === 'enum') return;
+
+    clearKeys(schema, ['type', '$ref', 'readOnly', 'writeOnly', 'deprecated']);
+    if (names.length > 1) schema.type = names;
+    else if (name) schema.type = name === 'dictionary' ? 'object' : name;
+    clearTypeKeywords(schema);
+
+    if (names.length === 1) {
+      if (name === 'object') schema.properties = {};
+      else if (name === 'array') schema.items = {};
+      else if (name === 'dictionary') schema.additionalProperties = {};
     }
-    // The reset replaced the object that this panel edits.
-    this.selectedArrayItems =
-      this.selectedCol.items ??
-      this.selectedCol.additionalProperties ??
-      this.selectedCol;
+    this.updateSwaggerSpec();
+  }
+
+  /** The items or dictionary value schema, which this picker edits. */
+  private nestedSchema(): SchemaObject {
+    const key = this.nestedKey;
+    const current: unknown = this.selectedCol[key];
+    if (!current || typeof current !== 'object' || Array.isArray(current)) {
+      this.selectedCol[key] = {};
+    }
+    this.selectedArrayItems = this.selectedCol[key]!;
+    return this.selectedArrayItems;
   }
 
   onMarkAsExample(index: number) {
@@ -825,7 +868,7 @@ export class SubSchemeTypeComponent implements OnInit {
     this.onFieldChange('enumDefault', this.enumDefault || null);
   }
 
-  resetFieldsForNewType(selectedCol: SchemaObject, rowData: SchemaRow) {
+  private resetFields() {
     this.minProperties = null;
     this.maxProperties = null;
     this.allowAdditionalProperties = true;
@@ -878,67 +921,22 @@ export class SubSchemeTypeComponent implements OnInit {
     this.enumValue = '';
     this.enumValues = [];
     this.showEnumInput = false;
+    this.enumReplacesType = false;
 
     this.selectedArrayBehavior = undefined;
     this.minArrayItems = null;
     this.maxArrayItems = null;
     this.uniqueArrayItems = false;
     this.deprecatedArray = false;
-    this.arrayItemsSub = null;
     this.isNullableArray = false;
 
     this.selectedDictionaryBehavior = undefined;
     this.minDictionaryProperties = null;
     this.maxDictionaryProperties = null;
     this.deprecatedDictionary = false;
-    this.additionalPropertiesDisc = null;
 
     this.minItems = null;
     this.maxItems = null;
     this.uniqueItems = false;
-    this.selectedCol.format = undefined;
-
-    (['properties', 'additionalProperties', 'items'] as const).forEach(
-      (key) => {
-        if (selectedCol && selectedCol[key]) {
-          delete selectedCol[key];
-        } else {
-          rowData.showAddButton = false;
-        }
-      },
-    );
-
-    //TODO: Only showAddButton when its object or item or dictionary has object
-    if (selectedCol?.type === 'object') {
-      selectedCol.properties = {};
-      rowData.showAddButton = true;
-    } else if (selectedCol?.type === 'array') {
-      selectedCol.items = {};
-      rowData.showAddButton = true;
-    } else if (selectedCol?.type === 'dictionary') {
-      selectedCol.additionalProperties = {};
-      rowData.showAddButton = true;
-    } else {
-      rowData.showAddButton = false;
-    }
-    delete selectedCol.readOnly;
-    delete selectedCol.writeOnly;
-    delete selectedCol.example;
-    delete selectedCol.default;
-    delete selectedCol.format;
-    delete selectedCol.multipleOf;
-    delete selectedCol.maximum;
-    delete selectedCol.minimum;
-    delete selectedCol.maxItems;
-    delete selectedCol.minItems;
-    delete selectedCol.maxProperties;
-    delete selectedCol.minProperties;
-    delete selectedCol.deprecated;
-    delete selectedCol.uniqueItems;
-    delete selectedCol.exclusiveMinimum;
-    delete selectedCol.exclusiveMaximum;
-    delete selectedCol.items;
-    delete selectedCol.additionalProperties;
-    delete selectedCol.properties;
   }
 }
