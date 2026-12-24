@@ -304,6 +304,7 @@
       "OPERATION_ID": "Operation ID eingeben..."
     },
     "MESSAGES": {
+      "IS_REFERENCE": "Dies ist ein Verweis auf {{ref}}. Er ist hier schreibgeschützt.",
       "PARAMETERS_CONTENT": "Parameterinhalt kommt hier hin...",
       "NO_BODY_CONTENT": "Kein Body-Inhalt",
       "NO_HEADERS_DEFINED": "Keine Header definiert",

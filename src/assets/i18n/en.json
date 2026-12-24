@@ -305,6 +305,7 @@
       "OPERATION_ID": "Enter operation ID..."
     },
     "MESSAGES": {
+      "IS_REFERENCE": "This is a reference to {{ref}}. It is read-only here.",
       "PARAMETERS_CONTENT": "Parameters content goes here...",
       "NO_BODY_CONTENT": "No body content",
       "NO_HEADERS_DEFINED": "No headers defined",

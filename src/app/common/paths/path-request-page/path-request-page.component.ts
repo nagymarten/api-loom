@@ -40,6 +40,7 @@ import {
 } from '../../../models/swagger.types';
 import { Subscription } from 'rxjs';
 import { sameContent } from '../../utils/same-content';
+import { RefPreviewComponent } from '../../components/ref-preview/ref-preview.component';
 
 @Component({
   selector: 'app-path-request-page',
@@ -61,6 +62,7 @@ import { sameContent } from '../../utils/same-content';
     TranslateModule,
     MessageModule,
     ConfirmDialogModule,
+    RefPreviewComponent,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './path-request-page.component.html',
@@ -79,6 +81,7 @@ export class PathRequestPageComponent implements OnInit, OnChanges, OnDestroy {
   selectedSchema: SchemaObject | null | undefined;
   filterText = '';
   description = '';
+  reference: string | undefined;
   requestBodyContent: Record<string, MediaTypeObject> = {};
   selectedContentType = '';
   requestBodyContentAsArray: ContentEntry[] = [];
@@ -106,7 +109,11 @@ export class PathRequestPageComponent implements OnInit, OnChanges, OnDestroy {
       .subscribe(() => {
         const operation = this.storedOperation();
         const content = operation?.requestBody?.content ?? {};
-        if (operation && !sameContent(content, this.requestBodyContent)) {
+        if (
+          operation &&
+          (operation.requestBody?.$ref !== this.reference ||
+            !sameContent(content, this.requestBodyContent))
+        ) {
           this.initializeRequestBody();
         }
       });
@@ -304,6 +311,7 @@ export class PathRequestPageComponent implements OnInit, OnChanges, OnDestroy {
     const stored = this.storedOperation()?.requestBody ?? {};
     const requestBody = JSON.parse(JSON.stringify(stored)) as typeof stored;
 
+    this.reference = requestBody.$ref;
     this.description = requestBody.description || '';
     this.requestBodyContent = requestBody.content ?? {};
     this.requestBodyContentAsArray = Object.entries(
