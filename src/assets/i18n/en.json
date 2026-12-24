@@ -59,6 +59,12 @@
   },
   "SIDEBAR": {
     "REFERENCES": {
+      "CONFIRM_DELETE": {
+        "MESSAGE": "Are you sure you want to delete the document '{{name}}'? This can't be undone.",
+        "HEADER": "Confirm Deletion",
+        "ACCEPT": "Delete",
+        "REJECT": "Cancel"
+      },
       "MODIFY_REFERENCE": "Rename Reference",
       "ENTER_NEW_REFERENCE_NAME": "Enter new reference name",
       "LABEL": "References",

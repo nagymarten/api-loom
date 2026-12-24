@@ -58,6 +58,12 @@
   },
   "SIDEBAR": {
     "REFERENCES": {
+      "CONFIRM_DELETE": {
+        "MESSAGE": "Biztosan törölni szeretné a(z) '{{name}}' dokumentumot? Ez nem vonható vissza.",
+        "HEADER": "Törlés megerősítése",
+        "ACCEPT": "Törlés",
+        "REJECT": "Mégse"
+      },
       "MODIFY_REFERENCE": "Hivatkozás átnevezése",
       "ENTER_NEW_REFERENCE_NAME": "Írja be az új hivatkozás nevét",
       "LABEL": "Hivatkozások",

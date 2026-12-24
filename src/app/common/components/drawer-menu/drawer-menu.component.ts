@@ -478,6 +478,19 @@ export class DrawerMenuComponent implements OnInit {
   }
 
   deleteReference(key: string): void {
+    const text = 'SIDEBAR.REFERENCES.CONFIRM_DELETE';
+    this.confirmationService.confirm({
+      message: this.translate.instant(`${text}.MESSAGE`, { name: key }),
+      header: this.translate.instant(`${text}.HEADER`),
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonStyleClass: 'p-button-danger',
+      acceptLabel: this.translate.instant(`${text}.ACCEPT`),
+      rejectLabel: this.translate.instant(`${text}.REJECT`),
+      accept: () => this.removeReference(key),
+    });
+  }
+
+  private removeReference(key: string): void {
     try {
       const isDeletedSelected = this.selectedSwaggerKey === key;
 
