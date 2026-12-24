@@ -2,12 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import {
   ActivatedRoute,
   convertToParamMap,
+  ParamMap,
   provideRouter,
 } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateModule } from '@ngx-translate/core';
 import { MessageService } from 'primeng/api';
-import { of } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { OperationObject } from '../../models/swagger.types';
 import { ApiDataService } from '../../services/api-data.service';
 import { PathsComponent } from './paths.component';
@@ -16,9 +17,14 @@ describe('PathsComponent texts in their fields', () => {
   let page: HTMLElement;
   let toast: jasmine.Spy;
   let destroy: () => void;
+  let settle: () => Promise<void>;
+  let route: BehaviorSubject<ParamMap>;
+
+  const at = (path: string) => convertToParamMap({ path, method: 'get' });
 
   const render = async (operation: OperationObject) => {
     localStorage.clear();
+    route = new BehaviorSubject(at('/a'));
     TestBed.configureTestingModule({
       imports: [PathsComponent, TranslateModule.forRoot()],
       providers: [
@@ -26,23 +32,25 @@ describe('PathsComponent texts in their fields', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: {
-            paramMap: of(convertToParamMap({ path: '/a', method: 'get' })),
-          },
+          useValue: { paramMap: route },
         },
       ],
     });
     const apiData = TestBed.inject(ApiDataService);
     apiData.storeSwaggerSpec('Shop', {
       openapi: '3.0.3',
-      paths: { '/a': { get: operation } },
+      paths: { '/a': { get: operation }, '/b': { get: { summary: 'b' } } },
     });
     apiData.setSelectedSwaggerSpec('Shop');
     toast = spyOn(MessageService.prototype, 'add');
     const fixture = TestBed.createComponent(PathsComponent);
-    fixture.detectChanges();
-    // ngModel writes its first value in a microtask.
-    await new Promise((resolve) => setTimeout(resolve));
+    settle = async () => {
+      fixture.detectChanges();
+      // ngModel writes its value in a microtask.
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+    };
+    await settle();
     page = fixture.nativeElement;
     destroy = () => fixture.destroy();
   };
@@ -52,8 +60,8 @@ describe('PathsComponent texts in their fields', () => {
     localStorage.clear();
   });
 
-  const stored = () =>
-    TestBed.inject(ApiDataService).getSwaggerSpecByKey('Shop')!.paths['/a'][
+  const stored = (path = '/a') =>
+    TestBed.inject(ApiDataService).getSwaggerSpecByKey('Shop')!.paths[path][
       'get'
     ];
   const description = () =>
@@ -101,5 +109,65 @@ describe('PathsComponent texts in their fields', () => {
 
     expect(enter.defaultPrevented).toBeFalse();
     expect(stored().description).toBe('a');
+  });
+
+  const ways = {
+    'another operation opens': () => {
+      route.next(at('/b'));
+      return settle();
+    },
+    'the page goes away': async () => destroy(),
+    'the tab goes away': async () => {
+      window.dispatchEvent(new Event('pagehide'));
+    },
+  };
+
+  for (const [event, leave] of Object.entries(ways)) {
+    it(`saves half-typed texts to their operation when ${event}`, async () => {
+      const limit = { name: 'limit', in: 'query' as const, description: 'a' };
+      await render({ description: 'a', parameters: [limit] });
+      const ofParameter = page.querySelector<HTMLTextAreaElement>(
+        'app-parameters textarea',
+      )!;
+
+      ofParameter.value = 'Page size';
+      send(ofParameter, 'input');
+      description().value = 'half';
+      send(description(), 'input');
+      await leave();
+
+      expect(stored()).toEqual({
+        description: 'half',
+        parameters: [{ ...limit, description: 'Page size' }],
+      });
+      expect(stored('/b')).toEqual({ summary: 'b' });
+    });
+  }
+
+  it('shows the texts of the operation that opens', async () => {
+    await render({ description: 'a' });
+    description().value = 'half';
+    send(description(), 'input');
+
+    await ways['another operation opens']();
+
+    expect(description().value).toBe('');
+  });
+
+  it('keeps a half-typed text when something else is saved', async () => {
+    await render({ summary: 'old', description: 'a' });
+    description().value = 'half';
+    send(description(), 'input');
+
+    const apiData = TestBed.inject(ApiDataService);
+    const spec = apiData.getSelectedSwaggerSpecValue()!;
+    spec.paths['/a']['get'].summary = 'new';
+    apiData.updateSwaggerSpec(spec);
+    await settle();
+
+    expect(description().value).toBe('half');
+    expect(page.querySelector<HTMLInputElement>('#summary_label')!.value).toBe(
+      'new',
+    );
   });
 });

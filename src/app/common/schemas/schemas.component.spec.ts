@@ -8,6 +8,8 @@ import { ApiDataService } from '../../services/api-data.service';
 import { SchemasComponent } from './schemas.component';
 
 describe('SchemasComponent', () => {
+  let destroy: () => void;
+
   const render = (
     params: Record<string, string>,
     model: SchemaObject = {},
@@ -29,6 +31,7 @@ describe('SchemasComponent', () => {
     apiData.setSelectedSwaggerSpec('Shop');
     const fixture = TestBed.createComponent(SchemasComponent);
     fixture.detectChanges();
+    destroy = () => fixture.destroy();
     return fixture.nativeElement as HTMLElement;
   };
 
@@ -97,7 +100,7 @@ describe('SchemasComponent', () => {
     expect(describeModel(page, value + 'c').description).toBe('a\n\n- bc');
   });
 
-  it('does not write a half-typed description to the next model', () => {
+  it('saves a half-typed description to its own model, not to the next', () => {
     const params = { schema: 'User' };
     const route = new BehaviorSubject<Record<string, string>>(params);
     const page = render(params, {}, route);
@@ -110,7 +113,23 @@ describe('SchemasComponent', () => {
 
     const spec = TestBed.inject(ApiDataService).getSwaggerSpecByKey('Shop')!;
     expect('description' in spec.components!.schemas!['Pet']).toBeFalse();
+    expect(storedModel().description).toBe('half');
   });
+
+  for (const [way, leave] of [
+    ['page', () => destroy()],
+    ['tab', () => window.dispatchEvent(new Event('pagehide'))],
+  ] as const) {
+    it(`saves a half-typed description when the ${way} goes away`, () => {
+      const field = render({ schema: 'User' }).querySelector('textarea')!;
+      field.value = 'half';
+      field.dispatchEvent(new Event('input'));
+
+      leave();
+
+      expect(storedModel().description).toBe('half');
+    });
+  }
 
   it('leaves Enter in the description to the browser, which adds a line', () => {
     const page = render({ schema: 'User' });

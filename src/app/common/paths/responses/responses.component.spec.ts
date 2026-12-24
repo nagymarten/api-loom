@@ -41,6 +41,21 @@ describe('ResponsesComponent edits', () => {
     expect(emitted['200']).toEqual({ description: 'fine', headers: next });
   });
 
+  it('saves a header that was just typed when another status opens', () => {
+    open('3.1.0', {
+      '200': { description: 'ok', headers: next },
+      '404': { description: 'none' },
+    });
+
+    component.headerParams[0].description = 'typed';
+    component.debouncedEmitUpdate();
+    component.onResponseClick('404');
+
+    expect(emitted['200'].headers!['X-Next'].description).toBe('typed');
+    expect(emitted['404']).toEqual({ description: 'none' });
+    expect(component.headerParams).toEqual([]);
+  });
+
   it('writes a renamed header under its new name and skips an unnamed one', () => {
     open('3.1.0', { '200': { description: 'ok', headers: next } });
 

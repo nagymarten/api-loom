@@ -5,6 +5,7 @@ import {
   Output,
   QueryList,
   ViewChildren,
+  OnDestroy,
   OnInit,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -47,7 +48,7 @@ import { ParameterObject } from '../../../models/swagger.types';
   styleUrl: './parameters.component.css',
   providers: [MessageService],
 })
-export class ParametersComponent implements OnInit {
+export class ParametersComponent implements OnInit, OnDestroy {
   @Input() specVersion: '2.0' | '3.0' | '3.1.0' | '3.0.0' = '2.0';
   @Input()
   set parameters(value: ParameterObject[]) {
@@ -115,9 +116,19 @@ export class ParametersComponent implements OnInit {
 
   debouncedEmitUpdate(delay = 300) {
     clearTimeout(this.debounceTimer);
-    this.debounceTimer = setTimeout(() => {
-      this.emitParametersUpdate();
-    }, delay);
+    this.debounceTimer = setTimeout(() => this.flushUpdate(), delay);
+  }
+
+  /** Emits an update that still waits for its delay. */
+  flushUpdate(): void {
+    if (this.debounceTimer === undefined) return;
+    clearTimeout(this.debounceTimer);
+    this.debounceTimer = undefined;
+    this.emitParametersUpdate();
+  }
+
+  ngOnDestroy(): void {
+    this.flushUpdate();
   }
 
   emitParametersUpdate() {

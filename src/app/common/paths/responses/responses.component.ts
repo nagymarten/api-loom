@@ -11,6 +11,7 @@ import {
   ViewChildren,
   OnInit,
   AfterViewInit,
+  OnDestroy,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -96,7 +97,7 @@ import {
   standalone: true,
   providers: [MessageService],
 })
-export class ResponsesComponent implements OnInit, AfterViewInit {
+export class ResponsesComponent implements OnInit, AfterViewInit, OnDestroy {
   private _responses: Record<string, ResponseObject> = {};
 
   @Input() specVersion: '2.0' | '3.0' | '3.1.0' | '3.0.0' = '2.0';
@@ -694,9 +695,19 @@ export class ResponsesComponent implements OnInit, AfterViewInit {
 
   debouncedEmitUpdate(delay = 300) {
     clearTimeout(this.debounceTimer);
-    this.debounceTimer = setTimeout(() => {
-      this.emitResponsesUpdate();
-    }, delay);
+    this.debounceTimer = setTimeout(() => this.flushUpdate(), delay);
+  }
+
+  /** Emits an update that still waits for its delay. */
+  flushUpdate(): void {
+    if (this.debounceTimer === undefined) return;
+    clearTimeout(this.debounceTimer);
+    this.debounceTimer = undefined;
+    this.emitResponsesUpdate();
+  }
+
+  ngOnDestroy(): void {
+    this.flushUpdate();
   }
 
   selectContentType(contentType: string): void {
@@ -758,6 +769,7 @@ export class ResponsesComponent implements OnInit, AfterViewInit {
   onResponseClick(status: string) {
     if (!this.responses[status]) return;
 
+    this.flushUpdate();
     this.selectedStatus = status;
     this.selectedResponseData = this.responses[status];
     this.fetchResponses(this.responses);

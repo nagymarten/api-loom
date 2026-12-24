@@ -1,5 +1,6 @@
 import {
   Component,
+  HostListener,
   OnInit,
   OnDestroy,
   ViewChild,
@@ -140,9 +141,9 @@ export class SchemasComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.route.params.subscribe((params) => {
+      this.saveTyped();
       this.schemas = params['schemas'];
       this.schema = params['schema'];
-      this.typedDescription = undefined;
       this.fetchModelDetails();
     });
 
@@ -173,6 +174,17 @@ export class SchemasComponent implements OnInit, OnDestroy {
       summary: this.translate.instant('SCHEMAS.TOAST.TITLE_UPDATED'),
       detail: '',
     });
+  }
+
+  /** Saves a description that was typed without leaving its field. */
+  @HostListener('window:pagehide')
+  saveTyped(): void {
+    try {
+      this.onSchemaDescriptionBlur();
+    } catch (error) {
+      // A failed save is already shown to the user and must not stop the navigation.
+      console.error('Error saving the typed text:', error);
+    }
   }
 
   onSchemaDescriptionBlur(): void {
@@ -472,6 +484,7 @@ export class SchemasComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.saveTyped();
     if (this.swaggerSubscription) {
       this.swaggerSubscription.unsubscribe();
     }
