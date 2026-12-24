@@ -30,7 +30,9 @@ import {
   clearKeys,
   clearTypeKeywords,
   isExclusive,
+  isNullable,
   limitOf,
+  nullKeywordOf,
   setEnumValues,
   setSchemaField,
 } from '../../utils/schema-fields';
@@ -320,7 +322,10 @@ export class SubSchemeTypeComponent implements OnChanges {
 
       const types = [schema.type ?? []].flat().filter((t) => t !== 'null');
       const type = types.length === 1 ? types[0] : undefined;
-      const nullable = [schema.type].flat().includes('null');
+      const nullable = isNullable(
+        schema,
+        nullKeywordOf(this.apiDataService.getSelectedSwaggerSpecValue()),
+      );
       if (types.length > 1 && !schema.$ref && !schema.enum) {
         this.loadMultipleTypes(schema, types);
         this.isNullableMultiselect = nullable;
@@ -352,7 +357,7 @@ export class SubSchemeTypeComponent implements OnChanges {
         this.stringMinLength = this.selectedArrayItems.minLength ?? null;
         this.stringMaxLength = this.selectedArrayItems.maxLength ?? null;
         this.isStringDeprecated = this.selectedArrayItems.deprecated || false;
-        this.isNullableString = false;
+        this.isNullableString = nullable;
       } else if (
         Array.isArray(this.selectedArrayItems.type) &&
         this.selectedArrayItems.type.includes('string') &&
@@ -400,7 +405,7 @@ export class SubSchemeTypeComponent implements OnChanges {
           this.selectedArrayItems.exclusiveMaximum,
         );
         this.deprecatedInteger = this.selectedArrayItems.deprecated || false;
-        this.isNullableInteger = false;
+        this.isNullableInteger = nullable;
       } else if (
         Array.isArray(this.selectedArrayItems.type) &&
         this.selectedArrayItems.type.includes('integer') &&
@@ -775,7 +780,7 @@ export class SubSchemeTypeComponent implements OnChanges {
     if (!this.selectedArrayItems) return;
 
     const spec = this.apiDataService.getSelectedSwaggerSpecValue();
-    const numericExclusive = !!spec?.openapi?.startsWith('3.1');
+    const numericExclusive = String(spec?.openapi).startsWith('3.1');
     if (
       setSchemaField(
         this.selectedArrayItems,
@@ -783,6 +788,7 @@ export class SubSchemeTypeComponent implements OnChanges {
         value,
         this,
         numericExclusive,
+        nullKeywordOf(spec),
       )
     ) {
       this.updateSwaggerSpec();

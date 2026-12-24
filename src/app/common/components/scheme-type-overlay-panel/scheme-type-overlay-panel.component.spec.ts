@@ -284,6 +284,61 @@ describe('SchemeTypeOverlayPanelComponent opening another row', () => {
     expect(component.isNullableObject).toBeFalse();
   });
 
+  const documents = [
+    [{ swagger: '2.0' }, 'x-nullable'],
+    [{ openapi: '3.0.3' }, 'nullable'],
+  ] as const;
+  const switches = [
+    ['string', 'isNullableString'],
+    ['integer', 'isNullableInteger'],
+    ['number', 'isNullableNumber'],
+    ['boolean', 'isNullableBoolean'],
+    ['array', 'isNullableArray'],
+    ['object', 'isNullableObject'],
+  ] as const;
+
+  documents.forEach(([version, keyword]) => {
+    it(`reads and writes ${keyword}, and drops it with the type`, async () => {
+      const nullable = (type: string) =>
+        ({ type, [keyword]: true }) as unknown as SchemaObject;
+      const apiData = TestBed.inject(ApiDataService);
+      spyOn(apiData, 'getSelectedSwaggerSpecValue').and.returnValue({
+        ...version,
+        paths: {},
+      });
+
+      for (const [type, field] of switches) {
+        const schema = nullable(type);
+        await openRow(schema, type);
+        expect(component[field]).withContext(type).toBeTrue();
+
+        component.onFieldChange(field, false);
+        expect(schema).toEqual({ type });
+
+        component.onFieldChange(field, true);
+        expect(schema).toEqual(nullable(type));
+      }
+
+      const schema = nullable('string');
+      await openRow(schema);
+      component.selectedType = { name: 'integer' };
+      component.onTypeSelect();
+      expect(JSON.parse(JSON.stringify(schema))).toEqual({ type: 'integer' });
+    });
+  });
+
+  it('switches null in a document whose version is a number', async () => {
+    const spec = JSON.parse('{"openapi": 3.0, "paths": {}}');
+    const apiData = TestBed.inject(ApiDataService);
+    spyOn(apiData, 'getSelectedSwaggerSpecValue').and.returnValue(spec);
+    const schema: SchemaObject = { type: 'string' };
+    await openRow(schema);
+
+    component.onFieldChange('isNullableString', true);
+
+    expect(schema).toEqual({ type: 'string', nullable: true });
+  });
+
   it('loads the fields of a type written as a list of one', async () => {
     await openRow({ type: 'integer', minimum: 1 }, 'integer');
     await openRow({ type: ['integer'], minimum: 7 }, 'integer');

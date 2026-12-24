@@ -29,7 +29,9 @@ import {
   clearKeys,
   clearTypeKeywords,
   isExclusive,
+  isNullable,
   limitOf,
+  nullKeywordOf,
   setEnumValues,
   setSchemaField,
 } from '../../utils/schema-fields';
@@ -599,12 +601,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
         : selectedCol.type;
 
     const types = [selectedCol.type].flat();
+    const nullable = this.isNullable(selectedCol);
     if (types.includes('object') || selectedCol.properties) {
       this.minProperties = selectedCol.minProperties ?? null;
       this.maxProperties = selectedCol.maxProperties ?? null;
       this.allowAdditionalProperties = allowsOtherProperties(selectedCol);
       this.deprecated = selectedCol.deprecated || false;
-      this.isNullableObject = types.includes('null');
+      this.isNullableObject = nullable;
     }
     if (type === 'string') {
       this.selectedStringFormat = {
@@ -623,7 +626,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.stringMinLength = selectedCol.minLength ?? null;
       this.stringMaxLength = selectedCol.maxLength ?? null;
       this.isStringDeprecated = selectedCol.deprecated || false;
-      this.isNullableString = false;
+      this.isNullableString = nullable;
     } else if (
       Array.isArray(selectedCol.type) &&
       selectedCol.type.includes('string') &&
@@ -667,7 +670,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.exclusiveMinInteger = isExclusive(selectedCol.exclusiveMinimum);
       this.exclusiveMaxInteger = isExclusive(selectedCol.exclusiveMaximum);
       this.deprecatedInteger = selectedCol.deprecated || false;
-      this.isNullableInteger = false;
+      this.isNullableInteger = nullable;
     } else if (
       Array.isArray(selectedCol.type) &&
       selectedCol.type.includes('integer') &&
@@ -713,7 +716,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.exclusiveMinNumber = isExclusive(selectedCol.exclusiveMinimum);
       this.exclusiveMaxNumber = isExclusive(selectedCol.exclusiveMaximum);
       this.deprecatedNumber = selectedCol.deprecated || false;
-      this.isNullableNumber = false;
+      this.isNullableNumber = nullable;
     } else if (
       Array.isArray(selectedCol.type) &&
       selectedCol.type.includes('number') &&
@@ -757,7 +760,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       }
 
       this.deprecatedBoolean = selectedCol.deprecated || false;
-      this.isNullableBoolean = false;
+      this.isNullableBoolean = nullable;
     } else if (
       Array.isArray(selectedCol.type) &&
       selectedCol.type.includes('boolean') &&
@@ -818,7 +821,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.deprecatedArray = arrayValue.deprecated || false;
       this.arrayItems = arrayValue.items || false;
 
-      this.isNullableArray = false;
+      this.isNullableArray = nullable;
     } else if (
       Array.isArray(selectedCol.type) &&
       selectedCol.type.includes('array') &&
@@ -903,6 +906,11 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.multipleFormats = [];
   }
 
+  private isNullable(schema: SchemaObject): boolean {
+    const spec = this.apiDataService.getSelectedSwaggerSpecValue();
+    return isNullable(schema, nullKeywordOf(spec));
+  }
+
   private loadMultiselectFields(schema: SchemaObject): void {
     this.minimumMultiselect = limitOf(schema, 'minimum');
     this.maximumMultiselect = limitOf(schema, 'maximum');
@@ -933,7 +941,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.selectedMultipleFormat = {
       name: (schema.format || null) as string,
     };
-    this.isNullableMultiselect = [schema.type].flat().includes('null');
+    this.isNullableMultiselect = this.isNullable(schema);
   }
 
   async checkAndInitializeSelectedType() {
@@ -1061,9 +1069,16 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     if (!this.selectedCol) return;
 
     const spec = this.apiDataService.getSelectedSwaggerSpecValue();
-    const numericExclusive = !!spec?.openapi?.startsWith('3.1');
+    const numericExclusive = String(spec?.openapi).startsWith('3.1');
     if (
-      setSchemaField(this.selectedCol, field, value, this, numericExclusive)
+      setSchemaField(
+        this.selectedCol,
+        field,
+        value,
+        this,
+        numericExclusive,
+        nullKeywordOf(spec),
+      )
     ) {
       this.updateSwaggerSpec();
     }
@@ -1171,6 +1186,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       'items',
       'additionalProperties',
       'description',
+      'nullable',
+      'x-nullable',
     ] as const;
     resetKeys.forEach((key) => {
       if (selectedCol[key]) {

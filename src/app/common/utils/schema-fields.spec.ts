@@ -1,15 +1,25 @@
-import { SchemaObject } from '../../models/swagger.types';
-import { limitOf, setSchemaField } from './schema-fields';
+import { ExtendedSwaggerSpec, SchemaObject } from '../../models/swagger.types';
+import {
+  isNullable,
+  limitOf,
+  NullKeyword,
+  nullKeywordOf,
+  setSchemaField,
+} from './schema-fields';
 
 describe('setSchemaField', () => {
   const edit = (
     schema: object,
     field: string,
     value: unknown,
-    { form = {}, numericExclusive = false } = {},
+    {
+      form = {},
+      numericExclusive = false,
+      nullKeyword = 'type' as NullKeyword,
+    } = {},
   ) => {
     const edited = structuredClone(schema) as SchemaObject;
-    setSchemaField(edited, field, value, form, numericExclusive);
+    setSchemaField(edited, field, value, form, numericExclusive, nullKeyword);
     return edited as unknown;
   };
   const integer = { type: 'integer', minimum: 1, maximum: 10 };
@@ -34,9 +44,12 @@ describe('setSchemaField', () => {
   it('reports no change for an untouched field', () => {
     const schema: SchemaObject = { type: 'integer', minimum: 0, default: 0 };
 
-    expect(setSchemaField(schema, 'minimumInteger', '0', {}, true)).toBeFalse();
-    expect(setSchemaField(schema, 'maximumInteger', '', {}, true)).toBeFalse();
-    expect(setSchemaField(schema, 'defaultInteger', '0', {}, true)).toBeFalse();
+    const change = (field: string, value: string) =>
+      setSchemaField(schema, field, value, {}, true, 'type');
+
+    expect(change('minimumInteger', '0')).toBeFalse();
+    expect(change('maximumInteger', '')).toBeFalse();
+    expect(change('defaultInteger', '0')).toBeFalse();
     expect(schema).toEqual({ type: 'integer', minimum: 0, default: 0 });
   });
 
@@ -121,6 +134,62 @@ describe('setSchemaField', () => {
     expect(edit({ type: 'string' }, 'isNullableString', true)).toEqual({
       type: ['string', 'null'],
     });
+  });
+
+  const documents = [
+    [{ swagger: '2.0' }, 'x-nullable', { type: 'string', 'x-nullable': true }],
+    [{ openapi: '3.0.3' }, 'nullable', { type: 'string', nullable: true }],
+    [{ openapi: '3.1.0' }, 'type', { type: ['string', 'null'] }],
+  ] as const;
+
+  documents.forEach(([version, nullKeyword, nullable]) => {
+    const name = Object.entries(version).flat().join(' ');
+    const others = {
+      format: 'email',
+      minLength: 0,
+      default: '',
+      'x-keep': { id: 'k' },
+    };
+
+    it(`switches null on and off in ${name} and keeps the other keywords`, () => {
+      const spec = version as unknown as ExtendedSwaggerSpec;
+      expect(nullKeywordOf(spec)).toBe(nullKeyword);
+
+      const plain = { type: 'string', ...others };
+      const on = edit(plain, 'isNullableString', true, { nullKeyword });
+
+      expect(on).toEqual({ ...others, ...nullable });
+      expect(isNullable(on as SchemaObject, nullKeyword)).toBeTrue();
+      expect(
+        edit(on as object, 'isNullableString', false, { nullKeyword }),
+      ).toEqual(plain);
+    });
+
+    it(`switches off a list with null in ${name}`, () => {
+      const list = { type: ['string', 'null'], ...others };
+
+      expect(isNullable(list, nullKeyword)).toBeTrue();
+      expect(edit(list, 'isNullableString', false, { nullKeyword })).toEqual({
+        type: 'string',
+        ...others,
+      });
+    });
+  });
+
+  it('knows a version that is written as a number', () => {
+    const keywordOf = (json: string) => nullKeywordOf(JSON.parse(json));
+
+    expect(keywordOf('{"openapi": 3.0}')).toBe('nullable');
+    expect(keywordOf('{"openapi": 3.1}')).toBe('type');
+    expect(keywordOf('{"swagger": 2.0}')).toBe('x-nullable');
+    expect(keywordOf('{}')).toBe('type');
+  });
+
+  it('reads nullable only where the version has it', () => {
+    expect(isNullable({ type: 'string', nullable: true }, 'type')).toBeFalse();
+    expect(
+      isNullable({ type: 'string', nullable: false }, 'nullable'),
+    ).toBeFalse();
   });
 
   it('reads a limit from either keyword', () => {

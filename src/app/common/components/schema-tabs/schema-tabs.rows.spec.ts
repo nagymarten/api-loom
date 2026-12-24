@@ -9,12 +9,13 @@ import { SchemaTabsComponent } from './schema-tabs.component';
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 
 describe('SchemaTabsComponent rows', () => {
-  const rowsOf = (schema: SchemaObject): TreeNode[] => {
+  let component: SchemaTabsComponent;
+  const rowsOf = (schema: SchemaObject, version = '3.0.0'): TreeNode[] => {
     TestBed.configureTestingModule({
       providers: [{ provide: Router, useValue: {} }],
     });
     const translate = { setDefaultLang: () => undefined, use: () => undefined };
-    const component = TestBed.runInInjectionContext(
+    component = TestBed.runInInjectionContext(
       () =>
         new SchemaTabsComponent(
           {} as MessageService,
@@ -28,7 +29,7 @@ describe('SchemaTabsComponent rows', () => {
     component.nameOfId = 'myappika';
     component.apiDataService = {
       getSelectedSwaggerSpecValue: () => ({
-        openapi: '3.0.0',
+        ...(version === '2.0' ? { swagger: version } : { openapi: version }),
         paths: {},
         components: { schemas: { Address, Order: schema } },
       }),
@@ -135,6 +136,45 @@ describe('SchemaTabsComponent rows', () => {
     expect('properties' in member).toBeFalse();
     expect(rows[0].data.type).toBe('object or null');
     expect(rows[0].data.showAddButton).toBeTrue();
+  });
+
+  const nullableIn: Record<string, (schema: SchemaObject) => SchemaObject> = {
+    '2.0': (schema) =>
+      ({ ...schema, 'x-nullable': true }) as unknown as SchemaObject,
+    '3.0.3': (schema) => ({ ...schema, nullable: true }),
+    '3.1.0': (schema) => ({ ...schema, type: [schema.type as string, 'null'] }),
+  };
+
+  Object.entries(nullableIn).forEach(([version, nullable]) => {
+    it(`names null in the types of a ${version} document and keeps their buttons`, () => {
+      const text = nullable({ type: 'string', format: 'uuid' });
+      const rows = rowsOf(
+        nullable({
+          type: 'object',
+          properties: {
+            text,
+            list: nullable({ type: 'array', items: text }),
+            empty: nullable({ type: 'array', items: {} }),
+            map: { type: 'object', additionalProperties: text },
+            address: nullable({ type: 'object', properties: { a: {} } }),
+          },
+        }),
+        version,
+      );
+      const labels = rows.map(({ data }) => data.type);
+
+      expect(labels).toEqual([
+        'string<uuid> or null',
+        'array[string or null] or null',
+        'array or null',
+        'dictionary[string, string<uuid> or null]',
+        'object or null',
+      ]);
+      labels.forEach((label) =>
+        expect(component.isSpecialType(label)).withContext(label).toBeTrue(),
+      );
+      expect(component.jsonTree[0].data.name).toContain('object or null {');
+    });
   });
 
   it('ends at a model that references itself', () => {

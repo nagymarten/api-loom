@@ -1,6 +1,13 @@
-import { NamedOption, SchemaObject } from '../../models/swagger.types';
+import {
+  ExtendedSwaggerSpec,
+  NamedOption,
+  SchemaObject,
+} from '../../models/swagger.types';
 
 type Limit = 'minimum' | 'maximum';
+
+/** The keyword that allows null; `type` stands for `null` in a list of types. */
+export type NullKeyword = 'type' | 'nullable' | 'x-nullable';
 
 const EXCLUSIVE = {
   minimum: 'exclusiveMinimum',
@@ -27,6 +34,8 @@ const COUNTS: Record<string, string> = {
 const STRING_KEYWORDS = ['pattern', 'minLength', 'maxLength'] as const;
 
 const TYPE_KEYWORDS = [
+  'nullable',
+  'x-nullable',
   'example',
   'default',
   'format',
@@ -100,6 +109,36 @@ export function limitOf(schema: SchemaObject, limit: Limit): number | null {
   return typeof exclusive === 'number' ? exclusive : (schema[limit] ?? null);
 }
 
+/** Swagger 2.0 has no keyword for null, so its common extension is used. */
+export function nullKeywordOf(spec: ExtendedSwaggerSpec | null): NullKeyword {
+  if (spec?.swagger) return 'x-nullable';
+  // An unquoted 3.0 is parsed as the number 3.
+  return /^3(\.0|$)/.test(String(spec?.openapi)) ? 'nullable' : 'type';
+}
+
+export function isNullable(
+  schema: SchemaObject,
+  nullKeyword: NullKeyword,
+): boolean {
+  return (
+    [schema.type].flat().includes('null') ||
+    (schema as Record<string, unknown>)[nullKeyword] === true
+  );
+}
+
+/** The type as OpenAPI 3.1 writes it: a nullable one is a list with `null`. */
+export function typeWithNull(
+  schema: SchemaObject,
+  nullKeyword: NullKeyword,
+): string | string[] | undefined {
+  const types = [schema.type ?? []].flat();
+  return !types.length ||
+    types.includes('null') ||
+    !isNullable(schema, nullKeyword)
+    ? schema.type
+    : [...types, 'null'];
+}
+
 export function allowsOtherProperties(schema: SchemaObject): boolean {
   return (schema.additionalProperties as unknown) !== false;
 }
@@ -114,6 +153,7 @@ export function setSchemaField(
   value: unknown,
   form: object,
   numericExclusive: boolean,
+  nullKeyword: NullKeyword,
 ): boolean {
   const target = schema as Record<string, unknown>;
   const write = (key: string, next: unknown): boolean => {
@@ -199,7 +239,8 @@ export function setSchemaField(
 
   if (/^isNullable/.test(field)) {
     const types = [schema.type ?? 'string'].flat().filter((t) => t !== 'null');
-    if (value) types.push('null');
+    if (nullKeyword !== 'type') write(nullKeyword, value || undefined);
+    else if (value) types.push('null');
     schema.type = types.length === 1 ? types[0] : types;
     return true;
   }
