@@ -203,6 +203,8 @@ export interface SchemaRow {
   editDisabled?: boolean;
   showAddButton?: boolean;
   showReferenceButton?: boolean;
+  /** The model that the reference of the row points to. */
+  refModel?: string;
   isRootNode?: boolean;
   isReferenceChild?: boolean;
   isSubschemeChild?: boolean;

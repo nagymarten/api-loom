@@ -33,7 +33,7 @@ import {
   NamedSchema,
   SchemaObject,
 } from '../../../models/swagger.types';
-import { modelsOf } from '../../utils/models';
+import { modelNameOf, modelsOf } from '../../utils/models';
 import {
   isNullable,
   NullKeyword,
@@ -578,6 +578,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
               description: referencedSchema?.description || '',
               type: this.formatType(referencedSchema?.type || ''),
               showReferenceButton: true,
+              refModel: this.modelNameOf(subSchema.$ref),
               editDisabled: true,
               childOfSchema: true,
               uniqueId: subSchema[`x-${this.nameOfId}`]?.id || 'no-id',
@@ -753,6 +754,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
                   description: subProperty?.description || '',
                   type: this.formatPropertyType(subProperty),
                   showReferenceButton: !!subProperty?.$ref,
+                  refModel: this.modelNameOf(subProperty?.$ref),
                   editDisabled: !!subProperty?.$ref,
                   isReferenceChild: false,
                   isRootNode: false,
@@ -908,6 +910,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
               description: property?.description || '',
               type: refSchemaName || '',
               showReferenceButton: !!property?.$ref,
+              refModel: this.modelNameOf(property.$ref),
               editDisabled: false,
               isReferenceChild: false,
               isRootNode: false,
@@ -1099,6 +1102,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
                   description: subProperty?.description || '',
                   type: this.formatPropertyType(subProperty),
                   showReferenceButton: !!subProperty?.$ref,
+                  refModel: this.modelNameOf(subProperty?.$ref),
                   editDisabled: !!subProperty?.$ref,
                   isReferenceChild: false,
                   isRootNode: false,
@@ -1437,6 +1441,10 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
     }
 
     return 'any';
+  }
+
+  private modelNameOf(ref: string | undefined): string | undefined {
+    return modelNameOf(this.apiDataService.getSelectedSwaggerSpecValue(), ref);
   }
 
   handleGoRefScheme(event: string): void {

@@ -1,5 +1,7 @@
 <p-button
-  *ngIf="rowData.showReferenceButton && col.field === 'name'"
+  *ngIf="
+    rowData.showReferenceButton && rowData.refModel && col.field === 'name'
+  "
   [rounded]="true"
   [text]="true"
   [raised]="true"

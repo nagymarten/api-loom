@@ -138,6 +138,7 @@ export class SchemasComponent implements OnInit, OnDestroy {
     this.route.params.subscribe((params) => {
       this.schemas = params['schemas'];
       this.schema = params['schema'];
+      this.selectedSchemaName = params['schema'] ?? '';
       this.fetchModelDetails();
     });
 
@@ -147,6 +148,7 @@ export class SchemasComponent implements OnInit, OnDestroy {
     }
   }
   onSchemaTitelBlur(event: Event): void {
+    if (!this.selectedSchema) return;
     const newName = (event.target as HTMLInputElement).value.trim();
     if (newName === this.selectedSchemaName) return;
 
@@ -171,12 +173,13 @@ export class SchemasComponent implements OnInit, OnDestroy {
   }
 
   onSchemaDescriptionBlur(event: Event): void {
+    if (!this.selectedSchema) return;
     const description = (event.target as HTMLInputElement).value;
-    if ((this.selectedSchema!.description ?? '') === description) return;
+    if ((this.selectedSchema.description ?? '') === description) return;
 
-    if (description) this.selectedSchema!.description = description;
-    else delete this.selectedSchema!.description;
-    this.onSchemaUpdated(this.selectedSchema!);
+    if (description) this.selectedSchema.description = description;
+    else delete this.selectedSchema.description;
+    this.onSchemaUpdated(this.selectedSchema);
     this.fetchModelDetails();
 
     this.messageService.add({
@@ -385,21 +388,14 @@ export class SchemasComponent implements OnInit, OnDestroy {
       .getSelectedSwaggerSpec()
       .subscribe({
         next: (swaggerSpec: ExtendedSwaggerSpec | null) => {
-          const schemas = modelsOf(swaggerSpec);
-          if (schemas) {
-            // console.log('Fetched schemas:', schemas);
-
-            this.apiSchemas = Object.keys(schemas).map((schemaName) => ({
-              name: schemaName,
-              details: schemas[schemaName],
-            }));
-
-            if (this.schema) {
-              this.onSelectSchema(this.schema);
-              // console.log('Selected Schema nmae? :', this.schema);
-              // console.log('Selected Schema:', this.selectedSchema);
-            }
-          }
+          const schemas = modelsOf(swaggerSpec) ?? {};
+          this.apiSchemas = Object.keys(schemas).map((schemaName) => ({
+            name: schemaName,
+            details: schemas[schemaName],
+          }));
+          this.selectedSchema = this.apiSchemas.find(
+            ({ name }) => name === this.selectedSchemaName,
+          )?.details;
         },
         error: (error) => {
           console.error('Error fetching Swagger spec:', error);
@@ -414,24 +410,6 @@ export class SchemasComponent implements OnInit, OnDestroy {
     if (this.selectedSchema) {
       this.selectedSchemaTitle = this.selectedSchema.title || '';
       this.selectedSchemaDescription = this.selectedSchema.description || '';
-    }
-  }
-
-  onSelectSchema(eventOrSchemaName: Event | string): void {
-    let schemaName: string;
-
-    if (typeof eventOrSchemaName === 'string') {
-      schemaName = eventOrSchemaName;
-    } else {
-      const selectElement = eventOrSchemaName.target as HTMLSelectElement;
-      schemaName = selectElement.value;
-    }
-
-    const selectedSchema = this.apiSchemas.find((s) => s.name === schemaName);
-
-    if (selectedSchema) {
-      this.selectedSchema = selectedSchema.details;
-      this.selectedSchemaName = selectedSchema.name;
     }
   }
 

@@ -16,6 +16,6 @@ export class RefButtonComponent {
   @Output() goRefSchemeClick = new EventEmitter<string>();
 
   goRefScheme(_event: Event) {
-    this.goRefSchemeClick.emit(this.rowData.type);
+    this.goRefSchemeClick.emit(this.rowData.refModel);
   }
 }

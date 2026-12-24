@@ -53,6 +53,27 @@ describe('SchemaTabsComponent rows', () => {
     expect(rows.map(({ data }) => data.type)).toEqual(['Address', 'Address']);
   });
 
+  const targets = (rows: TreeNode[]) => rows.map(({ data }) => data.refModel);
+  const elsewhere = { $ref: 'other.yaml#/components/schemas/Address' };
+
+  for (const way of ['allOf', 'oneOf', 'anyOf'] as const) {
+    it(`links a member of ${way} to its model`, () => {
+      const members = [ref('Address'), ref('Missing'), elsewhere];
+      const rows = rowsOf({ [way]: members } as SchemaObject);
+
+      expect(targets(rows)).toEqual(['Address', undefined, undefined]);
+    });
+  }
+
+  it('links a property to its model, not to one of another file', () => {
+    const rows = rowsOf({
+      type: 'object',
+      properties: { a: ref('Address'), b: ref('Missing'), c: elsewhere },
+    });
+
+    expect(targets(rows)).toEqual(['Address', undefined, undefined]);
+  });
+
   it('lists a reference that is not in the document', () => {
     const rows = rowsOf({
       type: 'object',
