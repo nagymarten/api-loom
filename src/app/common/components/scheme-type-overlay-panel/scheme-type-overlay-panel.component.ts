@@ -29,6 +29,8 @@ import {
   allowsTypeList,
   clearKeys,
   clearTypeKeywords,
+  CombineKeyword,
+  combineWith,
   hasAdditionalSchema,
   isExclusive,
   isNullable,
@@ -44,6 +46,12 @@ import { Popover, PopoverModule } from 'primeng/popover';
 import { EnumOverlayPanelComponent } from '../enum-overlay-panel/enum-overlay-panel.component';
 import { SubSchemeTypeComponent } from '../sub-scheme-type/sub-scheme-type.component';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+
+const COMBINE_KEYWORD_OF: Record<string, CombineKeyword> = {
+  AND: 'allOf',
+  OR: 'anyOf',
+  XOR: 'oneOf',
+};
 
 interface Type {
   name: string;
@@ -1160,55 +1168,16 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   }
 
   onCombineTypeChange() {
-    if (this.selectedCombineType) {
-      this.selectedCol.combineType = this.selectedCombineType.name;
+    const keyword = COMBINE_KEYWORD_OF[this.selectedCombineType?.name ?? ''];
+    if (!keyword || !combineWith(this.selectedCol, keyword)) return;
 
-      this.resetFieldsForCombineType(this.selectedCol, this.rowData);
-    } else {
-      console.warn('No combine type selected.');
-    }
-  }
-
-  resetFieldsForCombineType(
-    selectedCol: SchemaObject,
-    rowData: SchemaRow,
-  ): void {
-    const combineKeys = ['allOf', 'anyOf', 'oneOf'] as const;
-    combineKeys.forEach((key) => {
-      if (selectedCol[key]) {
-        delete selectedCol[key];
-      }
-    });
-
-    if (selectedCol.type) {
-      delete selectedCol.type;
-    }
-
-    const resetKeys = [
-      'combineType',
-      'properties',
-      'items',
-      'additionalProperties',
-      'description',
-      'nullable',
-      'x-nullable',
-    ] as const;
-    resetKeys.forEach((key) => {
-      if (selectedCol[key]) {
-        delete selectedCol[key];
-      }
-    });
-
-    if (this.selectedCombineType?.name === 'AND') {
-      selectedCol.allOf = [];
-      rowData.showAddButton = true;
-    } else if (this.selectedCombineType?.name === 'OR') {
-      selectedCol.anyOf = [];
-      rowData.showAddButton = true;
-    } else if (this.selectedCombineType?.name === 'XOR') {
-      selectedCol.oneOf = [];
-      rowData.showAddButton = true;
-    }
+    this.rowData.showAddButton = true;
+    this.isMultiselect = false;
+    this.selectedMultipleTypes = [];
+    this.selectedRefSchema = '';
+    this.selectedType = { name: keyword };
+    this.resetFields();
+    this.loadFields(this.selectedCol);
   }
 
   updateRowData(selectedType: string | string[]) {
@@ -1230,7 +1199,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.onFieldChange('enumDefault', this.enumDefault);
   }
 
-  resetFieldsForNewType(selectedCol: SchemaObject, rowData: SchemaRow): void {
+  private resetFields(): void {
     this.minProperties = null;
     this.maxProperties = null;
     this.allowAdditionalProperties = true;
@@ -1301,7 +1270,10 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.minItems = null;
     this.maxItems = null;
     this.uniqueItems = false;
-    this.selectedCol.format = undefined;
+  }
+
+  resetFieldsForNewType(selectedCol: SchemaObject, rowData: SchemaRow): void {
+    this.resetFields();
 
     clearTypeKeywords(selectedCol);
     clearKeys(selectedCol, ['$ref', 'readOnly', 'writeOnly', 'deprecated']);

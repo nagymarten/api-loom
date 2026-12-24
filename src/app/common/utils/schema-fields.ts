@@ -59,6 +59,10 @@ const TYPE_KEYWORDS = [
   'oneOf',
 ] as const;
 
+const COMBINE_KEYWORDS = ['allOf', 'anyOf', 'oneOf'] as const;
+
+export type CombineKeyword = (typeof COMBINE_KEYWORDS)[number];
+
 const nameOf = (value: unknown): unknown =>
   value instanceof Object ? (value as NamedOption).name : value;
 
@@ -82,6 +86,33 @@ export function clearTypeKeywords(schema: SchemaObject): void {
   if (![schema.type].flat().includes('string')) {
     clearKeys(schema, STRING_KEYWORDS);
   }
+}
+
+/** Moves the members to `keyword`. A plain type or reference becomes the first member. False when nothing changed. */
+export function combineWith(
+  schema: SchemaObject,
+  keyword: CombineKeyword,
+): boolean {
+  if (schema[keyword]) return false;
+
+  const former = COMBINE_KEYWORDS.find((key) => schema[key]);
+  if (former) {
+    schema[keyword] = schema[former];
+    delete schema[former];
+    return true;
+  }
+
+  const moved = schema.$ref
+    ? (['$ref'] as const)
+    : (['type', ...TYPE_KEYWORDS, ...STRING_KEYWORDS] as const);
+  const member = Object.fromEntries(
+    moved
+      .filter((key) => schema[key] !== undefined)
+      .map((key) => [key, schema[key]]),
+  ) as SchemaObject;
+  clearKeys(schema, moved);
+  schema[keyword] = Object.keys(member).length ? [member] : [];
+  return true;
 }
 
 /** Writes the non-empty values as `enum`. With `replaceType`, returns true once one removed the former type. */

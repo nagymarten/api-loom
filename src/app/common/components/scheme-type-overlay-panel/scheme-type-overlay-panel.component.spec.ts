@@ -457,3 +457,86 @@ describe('SchemeTypeOverlayPanelComponent opening another row', () => {
     expect(second.$ref).toBe('#/components/schemas/Dog');
   });
 });
+
+describe('SchemeTypeOverlayPanelComponent combining schemas', () => {
+  const keywords = { AND: 'allOf', OR: 'anyOf', XOR: 'oneOf' } as const;
+  const cat = { $ref: '#/components/schemas/Cat' };
+  const dog = { $ref: '#/components/schemas/Dog' };
+
+  const combine = (schema: SchemaObject, way: string) => {
+    const translate = { setDefaultLang: () => undefined, use: () => undefined };
+    const component = TestBed.runInInjectionContext(
+      () =>
+        new SchemeTypeOverlayPanelComponent(
+          TestBed.inject(ApiDataService),
+          translate as unknown as TranslateService,
+        ),
+    );
+    component.selectedCol = schema;
+    component.rowData = {} as typeof component.rowData;
+    component.selectedCombineType = { name: way };
+    component.onCombineTypeChange();
+    return component;
+  };
+
+  beforeEach(() => localStorage.clear());
+
+  for (const from of Object.values(keywords)) {
+    for (const [way, to] of Object.entries(keywords)) {
+      it(`keeps the members and the texts from ${from} to ${to}`, () => {
+        const texts = { title: 't', description: 'd', deprecated: true };
+        const schema: SchemaObject = { ...texts, [from]: [dog, cat] };
+
+        combine(schema, way);
+
+        expect(schema).toEqual({ ...texts, [to]: [dog, cat] });
+      });
+    }
+  }
+
+  it('makes a reference the first member', () => {
+    const schema: SchemaObject = { ...cat, description: 'd' };
+
+    combine(schema, 'AND');
+
+    expect(schema).toEqual({ description: 'd', allOf: [cat] });
+  });
+
+  it('makes a plain type the first member, with its keywords', () => {
+    const object = {
+      type: 'object',
+      properties: { city: { type: 'string' } },
+      required: ['city'],
+      additionalProperties: false,
+      nullable: true,
+    } as unknown as SchemaObject;
+    const text = { type: 'string', minLength: 0, enum: ['a'], default: 'a' };
+
+    for (const type of [object, text]) {
+      const outer = { description: 'd', 'x-row': { id: 'r' } };
+      const schema: SchemaObject = { ...type, ...outer };
+      combine(schema, 'XOR');
+      expect(schema).toEqual({
+        ...outer,
+        oneOf: [type],
+      });
+    }
+  });
+
+  it('starts with an empty list without a type', () => {
+    const schema: SchemaObject = { description: 'd' };
+
+    const component = combine(schema, 'OR');
+
+    expect(schema).toEqual({ description: 'd', anyOf: [] });
+    expect(component.rowData.showAddButton).toBeTrue();
+  });
+
+  it('shows the fields of the combined schema, not of the former type', () => {
+    const schema: SchemaObject = { type: 'object', minProperties: 2 };
+    const component = combine(schema, 'AND');
+
+    expect(component.selectedType).toEqual({ name: 'allOf' });
+    expect(component.minProperties).toBeNull();
+  });
+});
