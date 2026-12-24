@@ -326,29 +326,14 @@ export class SubSchemeTypeComponent implements OnChanges {
         this.isNullableMultiselect = nullable;
       }
 
-      if (
-        this.selectedArrayItems.type === 'object' ||
-        this.selectedArrayItems.properties
-      ) {
+      if (types.includes('object') || this.selectedArrayItems.properties) {
         this.minProperties = this.selectedArrayItems.minProperties ?? null;
         this.maxProperties = this.selectedArrayItems.maxProperties ?? null;
         this.allowAdditionalProperties = allowsOtherProperties(
           this.selectedArrayItems,
         );
         this.deprecated = this.selectedArrayItems.deprecated || false;
-        this.isNullableObject = false;
-      } else if (
-        Array.isArray(this.selectedArrayItems.type) &&
-        this.selectedArrayItems.type.includes('object') &&
-        this.selectedArrayItems.type.includes('null')
-      ) {
-        this.minProperties = this.selectedArrayItems.minProperties ?? null;
-        this.maxProperties = this.selectedArrayItems.maxProperties ?? null;
-        this.allowAdditionalProperties = allowsOtherProperties(
-          this.selectedArrayItems,
-        );
-        this.deprecated = this.selectedArrayItems.deprecated || false;
-        this.isNullableObject = true;
+        this.isNullableObject = nullable;
       }
       if (this.selectedArrayItems.type === 'string') {
         this.selectedStringFormat = {

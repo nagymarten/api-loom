@@ -275,6 +275,15 @@ describe('SchemeTypeOverlayPanelComponent opening another row', () => {
     expect(component.multipleFormats.length).toBe(formats);
   });
 
+  it('shows a nullable object with properties as nullable', async () => {
+    const row = 'object or null';
+    await openRow({ type: ['object', 'null'], properties: { a: {} } }, row);
+    expect(component.isNullableObject).toBeTrue();
+
+    await openRow({ type: 'object', properties: { a: {} } }, 'object {1}');
+    expect(component.isNullableObject).toBeFalse();
+  });
+
   it('loads the fields of a type written as a list of one', async () => {
     await openRow({ type: 'integer', minimum: 1 }, 'integer');
     await openRow({ type: ['integer'], minimum: 7 }, 'integer');

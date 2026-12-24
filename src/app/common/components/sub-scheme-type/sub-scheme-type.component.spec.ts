@@ -160,6 +160,17 @@ describe('SubSchemeTypeComponent', () => {
     expect(component.isNullableBoolean).toBeTrue();
   });
 
+  it('shows a nullable object with properties as nullable', async () => {
+    const component = (
+      await create({
+        type: 'array',
+        items: { type: ['object', 'null'], properties: { a: {} } },
+      })
+    ).componentInstance;
+
+    expect(component.isNullableObject).toBeTrue();
+  });
+
   it('forgets the multi-select of the schema shown before', async () => {
     const first = { type: 'array', items: { type: 'integer' } };
     const fixture = await create(first);
