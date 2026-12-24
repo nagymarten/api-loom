@@ -19,6 +19,7 @@ import { TabsModule } from 'primeng/tabs';
 import { ButtonModule } from 'primeng/button';
 import { ResponsesComponent } from './responses/responses.component';
 import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import {
@@ -42,6 +43,7 @@ import { sameContent } from '../utils/same-content';
     ButtonModule,
     ResponsesComponent,
     InputTextModule,
+    TextareaModule,
     FloatLabelModule,
     CommonModule,
     FormsModule,
@@ -306,11 +308,9 @@ export class PathsComponent implements OnInit, OnDestroy {
     }
   }
 
-  onPathFieldBlur(
-    event: Event,
-    field: 'summary' | 'operationId' | 'description',
-  ): void {
-    const value = (event.target as HTMLInputElement).value;
+  onPathFieldBlur(field: 'summary' | 'operationId' | 'description'): void {
+    // The element's own value can differ from an untouched text, for example in its line breaks.
+    const value = this[field];
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
     const operation =
       swaggerSpec?.paths?.[this.apiPath]?.[this.method.toLowerCase()];

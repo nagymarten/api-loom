@@ -1,6 +1,7 @@
 import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { TranslateService } from '@ngx-translate/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ResponseObject } from '../../../models/swagger.types';
 import { ResponsesComponent } from './responses.component';
@@ -86,5 +87,36 @@ describe('ResponsesComponent edits', () => {
     component.responses = {};
 
     expect(component.selectedResponseData).toBeNull();
+  });
+});
+
+describe('ResponsesComponent header description', () => {
+  it('keeps its line breaks when it is edited', async () => {
+    TestBed.configureTestingModule({
+      imports: [ResponsesComponent, TranslateModule.forRoot()],
+      providers: [provideNoopAnimations(), MessageService, ConfirmationService],
+    });
+    const fixture = TestBed.createComponent(ResponsesComponent);
+    const component = fixture.componentInstance;
+    component.specVersion = '3.0.0';
+    component.responses = {
+      '200': {
+        description: 'ok',
+        headers: { 'X-Next': { description: 'one\n- two', schema: {} } },
+      },
+    };
+    let emitted: Record<string, ResponseObject> = {};
+    component.responsesChange.subscribe((value) => (emitted = value));
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const field: HTMLTextAreaElement = fixture.nativeElement.querySelector(
+      'textarea#header-description-0',
+    );
+    field.value += '!';
+    field.dispatchEvent(new Event('input'));
+    component.emitResponsesUpdate();
+
+    expect(emitted['200'].headers!['X-Next'].description).toBe('one\n- two!');
   });
 });

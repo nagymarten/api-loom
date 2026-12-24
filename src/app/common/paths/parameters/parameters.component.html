@@ -65,13 +65,15 @@
       ></p-select>
 
       <p-floatlabel variant="on" class="flex-1 min-w-[200px] text-[13px]">
-        <input
-          type="text"
-          pInputText
+        <textarea
+          pTextarea
           [(ngModel)]="headerParam.description"
-          class="flex-1 min-w-[200px] text-[13px]"
+          rows="1"
+          style="resize: vertical"
+          class="description field-sizing-content max-h-60 min-w-[200px] w-full text-[13px]"
           (ngModelChange)="debouncedEmitUpdate()"
-        /><label for="keyInput">{{ "PATHS.DESCRIPTION" | translate }}</label>
+        ></textarea
+        ><label for="keyInput">{{ "PATHS.DESCRIPTION" | translate }}</label>
       </p-floatlabel>
 
       <div class="flex items-center gap-1 ml-1.5">
@@ -187,13 +189,15 @@
       ></p-select>
 
       <p-floatlabel variant="on" class="flex-1 min-w-[200px] text-[13px]">
-        <input
-          type="text"
-          pInputText
+        <textarea
+          pTextarea
           [(ngModel)]="queryParam.description"
-          class="flex-1 min-w-[200px] text-[13px]"
+          rows="1"
+          style="resize: vertical"
+          class="description field-sizing-content max-h-60 min-w-[200px] w-full text-[13px]"
           (ngModelChange)="debouncedEmitUpdate()"
-        /><label for="keyInput">{{ "PATHS.DESCRIPTION" | translate }}</label>
+        ></textarea
+        ><label for="keyInput">{{ "PATHS.DESCRIPTION" | translate }}</label>
       </p-floatlabel>
       <div class="flex items-center gap-1 ml-1.5">
         <p-button
@@ -305,13 +309,15 @@
       ></p-select>
 
       <p-floatlabel variant="on" class="flex-1 min-w-[200px] text-[13px]">
-        <input
-          type="text"
-          pInputText
+        <textarea
+          pTextarea
           [(ngModel)]="cookieParam.description"
-          class="flex-1 min-w-[200px] text-[13px]"
+          rows="1"
+          style="resize: vertical"
+          class="description field-sizing-content max-h-60 min-w-[200px] w-full text-[13px]"
           (ngModelChange)="debouncedEmitUpdate()"
-        /><label for="keyInput">{{ "PATHS.DESCRIPTION" | translate }}</label>
+        ></textarea
+        ><label for="keyInput">{{ "PATHS.DESCRIPTION" | translate }}</label>
       </p-floatlabel>
 
       <div class="flex items-center gap-1 ml-1.5">

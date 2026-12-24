@@ -1,3 +1,5 @@
+import { TestBed } from '@angular/core/testing';
+import { TranslateModule } from '@ngx-translate/core';
 import { ParameterObject } from '../../../models/swagger.types';
 import { ParametersComponent } from './parameters.component';
 
@@ -40,5 +42,39 @@ describe('ParametersComponent edits', () => {
       header,
       jasmine.objectContaining({ in: 'cookie' }),
     ]);
+  });
+});
+
+describe('ParametersComponent descriptions', () => {
+  it('keep their line breaks when they are edited', async () => {
+    TestBed.configureTestingModule({
+      imports: [ParametersComponent, TranslateModule.forRoot()],
+    });
+    const fixture = TestBed.createComponent(ParametersComponent);
+    const component = fixture.componentInstance;
+    component.specVersion = '3.0.0';
+    component.parameters = ['header', 'query', 'cookie'].map((place) => ({
+      name: 'a',
+      in: place,
+      description: 'one\n- two',
+    }));
+    let emitted: ParameterObject[] = [];
+    component.parametersChange.subscribe((list) => (emitted = list));
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const fields: HTMLTextAreaElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('textarea.description'),
+    );
+    for (const field of fields) {
+      field.value += '!';
+      field.dispatchEvent(new Event('input'));
+    }
+    component.emitParametersUpdate();
+
+    expect(fields.length).toBe(3);
+    expect(emitted.map(({ description }) => description)).toEqual(
+      Array(3).fill('one\n- two!'),
+    );
   });
 });

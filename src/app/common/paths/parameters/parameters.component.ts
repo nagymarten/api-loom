@@ -16,6 +16,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
@@ -36,6 +37,7 @@ import { ParameterObject } from '../../../models/swagger.types';
     ButtonModule,
     MessageModule,
     InputTextModule,
+    TextareaModule,
     SelectModule,
     TooltipModule,
     TypeDetailsPopcoverComponent,

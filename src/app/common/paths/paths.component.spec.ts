@@ -58,8 +58,8 @@ describe('operation texts', () => {
     field: 'summary' | 'operationId' | 'description',
     value: string,
   ) => {
-    const target = { value };
-    component.onPathFieldBlur({ target } as unknown as Event, field);
+    component[field] = value;
+    component.onPathFieldBlur(field);
   };
 
   const stored = () => apiData.getSwaggerSpecByKey('Shop')!.paths['/a']['get'];

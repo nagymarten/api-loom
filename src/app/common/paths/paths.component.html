@@ -12,8 +12,8 @@
       [(ngModel)]="summary"
       autocomplete="off"
       [placeholder]="'PATHS.PLACEHOLDERS.SUMMARY' | translate"
-      (blur)="onPathFieldBlur($event, 'summary')"
-      (keydown.enter)="onPathFieldBlur($event, 'summary')"
+      (blur)="onPathFieldBlur('summary')"
+      (keydown.enter)="onPathFieldBlur('summary')"
     />
   </div>
   <div>
@@ -26,22 +26,24 @@
       [(ngModel)]="operationId "
       autocomplete="off"
       [placeholder]="'PATHS.PLACEHOLDERS.OPERATION_ID' | translate"
-      (blur)="onPathFieldBlur($event , 'operationId')"
-      (keydown.enter)="onPathFieldBlur($event, 'operationId')"
+      (blur)="onPathFieldBlur('operationId')"
+      (keydown.enter)="onPathFieldBlur('operationId')"
     />
   </div>
 
   <div>
     <strong style="color: var(--p-primary-color)">{{ "DESCRIPTION" | translate }}</strong>
-    <input
-      pInputText
+    <textarea
+      pTextarea
       id="description_label"
       [(ngModel)]="description"
+      rows="4"
+      style="resize: vertical"
+      class="w-full"
       autocomplete="off"
       [placeholder]="'PATHS.PLACEHOLDERS.DESCRIPTION' | translate"
-      (blur)="onPathFieldBlur($event , 'description')"
-      (keydown.enter)="onPathFieldBlur($event, 'description')"
-    />
+      (blur)="onPathFieldBlur('description')"
+    ></textarea>
   </div>
 
   <div class="mt-8">
