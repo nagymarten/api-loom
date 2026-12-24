@@ -480,21 +480,6 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
   }
 
   toggleOverlay(event: Event, rowData: SchemaRow, selectedCol: SchemaObject) {
-    const cleanString = (value: string) =>
-      value
-        .replace(/\{\d+\}/g, '')
-        .replace(/\s*or\s+null\s*$/i, '')
-        .replace(/<[^>]*>/g, '')
-        .trim();
-
-    const extractRootType = (value: string): string => {
-      const match = value.match(/^(\w+)\[/);
-      if (match) {
-        return match[1].trim();
-      }
-      return value.split(' or ')[0].trim();
-    };
-
     const extractSchemaName = (value: string): string => {
       const trimmedValue = value.trim();
       const schemaName = trimmedValue.split('/').pop();
@@ -503,67 +488,60 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
 
     this.resetRowSelection();
 
+    this.selectedRef = selectedCol;
     if (!selectedCol.$ref) {
-      if (Array.isArray(selectedCol?.type)) {
-        const filteredTypes = selectedCol.type.filter(
-          (type: string | null) => type !== null && type !== 'null',
+      const filteredTypes = [selectedCol.type ?? []]
+        .flat()
+        .filter((type: string | null) => type !== null && type !== 'null');
+
+      if (filteredTypes.length >= 2) {
+        this.isMultiselect = true;
+        this.isMultiselectAndMoreThanOne = true;
+
+        this.selectedMultipleTypes = filteredTypes.map((type: string) => ({
+          name: type.toLowerCase(),
+        }));
+
+        this.temporaryMultiSelectMenu = this.multiselectMenu.filter(
+          (menuItem) =>
+            menuItem.label !== 'Boolean' &&
+            this.selectedMultipleTypes.some(
+              (selectedType) =>
+                menuItem.label &&
+                selectedType.name === menuItem.label.toLowerCase(),
+            ),
         );
 
-        if (filteredTypes.length >= 2) {
-          this.isMultiselect = true;
-          this.isMultiselectAndMoreThanOne = true;
+        if (
+          !this.temporaryMultiSelectMenu.some(
+            (menuItem) => menuItem.label === 'Common',
+          )
+        ) {
+          this.temporaryMultiSelectMenu.push({ label: 'Common' });
+        }
 
-          this.selectedMultipleTypes = filteredTypes.map((type: string) => ({
-            name: type.toLowerCase(),
-          }));
+        if (
+          this.selectedMultipleTypes.some(
+            (selectedType) => selectedType.name === 'integer',
+          )
+        ) {
+          this.multipleFormats.push(...this.intFormats);
+        }
 
-          this.temporaryMultiSelectMenu = this.multiselectMenu.filter(
-            (menuItem) =>
-              menuItem.label !== 'Boolean' &&
-              this.selectedMultipleTypes.some(
-                (selectedType) =>
-                  menuItem.label &&
-                  selectedType.name === menuItem.label.toLowerCase(),
-              ),
-          );
+        if (
+          this.selectedMultipleTypes.some(
+            (selectedType) => selectedType.name === 'number',
+          )
+        ) {
+          this.multipleFormats.push(...this.numberFormats);
+        }
 
-          if (
-            !this.temporaryMultiSelectMenu.some(
-              (menuItem) => menuItem.label === 'Common',
-            )
-          ) {
-            this.temporaryMultiSelectMenu.push({ label: 'Common' });
-          }
-
-          if (
-            this.selectedMultipleTypes.some(
-              (selectedType) => selectedType.name === 'integer',
-            )
-          ) {
-            this.multipleFormats.push(...this.intFormats);
-          }
-
-          if (
-            this.selectedMultipleTypes.some(
-              (selectedType) => selectedType.name === 'number',
-            )
-          ) {
-            this.multipleFormats.push(...this.numberFormats);
-          }
-
-          if (
-            this.selectedMultipleTypes.some(
-              (selectedType) => selectedType.name === 'string',
-            )
-          ) {
-            this.multipleFormats.push(...this.stringFormats);
-          }
-        } else {
-          const cleanedValue = cleanString(rowData.type!);
-          const rootType = extractRootType(cleanedValue);
-          const originalType = { name: rootType.toLowerCase() };
-          this.selectedType = originalType;
-          this.selectedRef = selectedCol;
+        if (
+          this.selectedMultipleTypes.some(
+            (selectedType) => selectedType.name === 'string',
+          )
+        ) {
+          this.multipleFormats.push(...this.stringFormats);
         }
       } else if (selectedCol.allOf || selectedCol.anyOf || selectedCol.oneOf) {
         if (selectedCol.allOf) {
@@ -576,17 +554,16 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       } else if (selectedCol.enum) {
         this.selectedType = { name: 'enum' };
       } else {
-        if (selectedCol.additionalProperties) {
+        if (selectedCol.additionalProperties && !selectedCol.properties) {
           this.selectedType = { name: 'dictionary' };
         } else {
           console.log('selectedCol.type', selectedCol);
           this.selectedType = {
-            name: ((selectedCol.type as string) ?? '').toLowerCase(),
+            name: (filteredTypes[0] ?? '').toLowerCase(),
           };
         }
       }
     } else {
-      this.selectedRef = selectedCol;
       this.selectedType = { name: extractSchemaName(selectedCol.$ref) };
     }
 

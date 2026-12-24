@@ -138,6 +138,45 @@ describe('SchemaTabsComponent rows', () => {
     expect(rows[0].data.showAddButton).toBeTrue();
   });
 
+  it('names every type of the items and values, with a button', () => {
+    const several = { type: ['string', 'integer'] };
+    const text = { type: 'string' };
+    const map = { type: 'object', additionalProperties: text };
+    const rows = rowsOf({
+      type: 'object',
+      properties: {
+        list: { type: 'array', items: several },
+        lists: {
+          type: 'object',
+          additionalProperties: { type: 'array', items: several },
+        },
+        maps: { type: 'object', additionalProperties: map },
+        listsOfMaps: {
+          type: 'object',
+          additionalProperties: { type: 'array', items: map },
+        },
+      },
+    });
+    const labels = rows.map(({ data }) => data.type);
+
+    expect(labels).toEqual([
+      'array[string or integer]',
+      'dictionary[string, array[string or integer]]',
+      'dictionary[string, dictionary[string, string]]',
+      'dictionary[string, array[dictionary[string, string]]]',
+    ]);
+    labels.forEach((label) =>
+      expect(component.isSpecialType(label)).withContext(label).toBeTrue(),
+    );
+  });
+
+  it('gives no button to an unknown type in a dictionary', () => {
+    rowsOf({ type: 'object' });
+
+    expect(component.isSpecialType('dictionary[string, file]')).toBeFalse();
+    expect(component.isSpecialType('dictionary[integer, any]')).toBeFalse();
+  });
+
   const nullableIn: Record<string, (schema: SchemaObject) => SchemaObject> = {
     '2.0': (schema) =>
       ({ ...schema, 'x-nullable': true }) as unknown as SchemaObject,
@@ -175,6 +214,66 @@ describe('SchemaTabsComponent rows', () => {
       );
       expect(component.jsonTree[0].data.name).toContain('object or null {');
     });
+  });
+
+  Object.entries(nullableIn).forEach(([version, nullable]) => {
+    it(`names null of enums, dictionaries and combined schemas in ${version}`, () => {
+      const text = { type: 'string' };
+      const map = nullable({ type: 'object', additionalProperties: text });
+      const either = nullable({ type: 'object', oneOf: [text, text] });
+      const object = nullable({ type: 'object', properties: { a: text } });
+      const rows = rowsOf(
+        nullable({
+          type: 'object',
+          properties: {
+            status: nullable({ type: 'string', enum: ['a', 'b'] }),
+            map,
+            maps: { type: 'object', additionalProperties: map },
+            lists: {
+              type: 'object',
+              additionalProperties: nullable({ type: 'array', items: text }),
+            },
+            either,
+          },
+        }),
+        version,
+      );
+      const labels = rows.map(({ data }) => data.type);
+
+      expect(labels).toEqual([
+        'enum or null',
+        'dictionary[string, string] or null',
+        'dictionary[string, dictionary[string, string] or null]',
+        'dictionary[string, array[string] or null]',
+        'oneOf or null {2}',
+      ]);
+      labels.forEach((label) =>
+        expect(component.isSpecialType(label)).withContext(label).toBeTrue(),
+      );
+      expect(component.jsonTree[0].data.name).toBe('object or null {5}');
+
+      const top = (schema: SchemaObject) => {
+        component.selectedSchema = schema;
+        component.fetchModelDetails();
+        return component.jsonTree[0];
+      };
+      const status = nullable({ type: 'string', enum: ['a', 'b'] });
+      expect(top(status).data.name).toBe('enum or null {2}');
+      expect(top(either).data.name).toBe('oneOf or null {2}');
+      expect(top(nullable(text)).data.name).toBe('string or null');
+      expect(top({ allOf: [object] }).children![0].data.name).toMatch(
+        /^object or null/,
+      );
+    });
+  });
+
+  it('counts no types in the top row', () => {
+    rowsOf({ type: ['string', 'integer'] });
+    expect(component.jsonTree[0].data.name).toBe('string or integer');
+
+    component.selectedSchema = { type: ['null'] };
+    component.fetchModelDetails();
+    expect(component.jsonTree[0].data.name).toBe('null');
   });
 
   it('ends at a model that references itself', () => {

@@ -246,15 +246,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
       return refSchemaName;
     }
 
-    if (Array.isArray(schema?.type)) {
-      const nonNullTypes = schema.type.filter((t: string) => t !== 'null');
-      const formattedType =
-        nonNullTypes.join(' or ') +
-        (schema.type.includes('null') ? ' or null' : '');
-      return this.formatTypeWithCount(formattedType, schema.type.length);
-    }
-
-    return schema?.allOf
+    const label = schema?.allOf
       ? this.formatTypeWithCount('allOf', Object.keys(schema.allOf).length)
       : schema?.oneOf
         ? this.formatTypeWithCount('oneOf', Object.keys(schema.oneOf).length)
@@ -262,14 +254,33 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
           ? this.formatTypeWithCount('anyOf', Object.keys(schema.anyOf).length)
           : schema?.properties
             ? this.formatTypeWithCount(
-                isNullable(schema, this.nullKeyword)
-                  ? 'object or null'
-                  : 'object',
+                this.nonNullTypes(schema).join(' or ') || 'object',
                 Object.keys(schema.properties).length,
               )
             : schema?.enum
               ? this.formatTypeWithCount('enum', schema.enum.length)
-              : [this.typeOf(schema) || 'unknown'].flat().join(' or ');
+              : this.nonNullTypes(schema).join(' or ') ||
+                [schema?.type ?? 'unknown'].flat().join();
+
+    return this.withNull(label, schema);
+  }
+
+  private nonNullTypes(schema: SchemaObject): string[] {
+    return [schema?.type ?? []].flat().filter((type) => type !== 'null');
+  }
+
+  /** Adds "or null" to the label of a nullable schema, before its count. */
+  private withNull(label: string, schema: SchemaObject): string {
+    return !schema ||
+      !isNullable(schema, this.nullKeyword) ||
+      /(^| or )null( \{\d+\})?$/.test(label)
+      ? label
+      : label.replace(/( \{\d+\})?$/, ' or null$1');
+  }
+
+  private nameNull(node: TreeNode, schema: SchemaObject): void {
+    node.data.name = this.withNull(node.data.name, schema);
+    node.data.type = this.withNull(node.data.type, schema);
   }
 
   modifyExtensions = (schema: SchemaObject): SchemaObject => {
@@ -585,6 +596,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
               );
 
               resolvedChildren.forEach((resolvedChild) => {
+                this.nameNull(resolvedChild, referencedSchema);
                 disableEditOnAllChildren(resolvedChild);
                 referenceChildren(resolvedChild);
                 childNode.children!.push(resolvedChild);
@@ -836,6 +848,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
           );
 
           resolvedSubSchemas.forEach((resolvedChild) => {
+            this.nameNull(resolvedChild, subSchema);
             if (resolvedChild.data) {
               resolvedChild.data.editDisabled = true;
             }
@@ -911,6 +924,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
               );
 
               resolvedChildren.forEach((resolvedChild) => {
+                this.nameNull(resolvedChild, referencedSchema);
                 disableEditOnAllChildren(resolvedChild);
                 referenceChildren(resolvedChild);
                 childNode.children!.push(resolvedChild);
@@ -931,11 +945,13 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
             data: {
               name: propertyKey,
               description: property?.description || '',
-              type:
+              type: this.withNull(
                 this.formatTypeWithCount(
                   combinedType,
                   Object.keys(property[combinedType]!).length,
-                ) || '',
+                ),
+                property,
+              ),
               showReferenceButton: !!property?.$ref,
               editDisabled: !!property?.$ref,
               isReferenceChild: false,
@@ -1010,7 +1026,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
             data: {
               name: propertyKey,
               description: property?.description || '',
-              type: 'enum',
+              type: this.withNull('enum', property),
               showReferenceButton: !!property?.$ref,
               editDisabled: !!property?.$ref,
               isReferenceChild: false,
@@ -1342,38 +1358,26 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
   }
 
   handleAdditionalProperties(property: SchemaObject): string {
-    const additionalProps = property.additionalProperties;
+    const valueType = this.valueTypeOf(property.additionalProperties);
+    return this.withNull(`dictionary[string, ${valueType}]`, property);
+  }
 
-    if (!additionalProps) {
-      return 'dictionary[string, any]';
+  private valueTypeOf(values: SchemaObject | undefined): string {
+    if (!values) return 'any';
+
+    const types = this.nonNullTypes(values);
+    const type = types.length === 1 ? types[0] : undefined;
+
+    if (type === 'array' && values.items) {
+      const itemType = values.items.additionalProperties
+        ? this.handleAdditionalProperties(values.items)
+        : [this.typeOf(values.items) ?? 'any'].flat().join(' or ');
+      return this.withNull(`array[${itemType}]`, values);
     }
-
-    if (additionalProps.type === 'array' && additionalProps.items) {
-      const arrayType = additionalProps.items.type || 'any';
-      const nestedType = additionalProps.items.additionalProperties
-        ? this.handleAdditionalProperties({
-            additionalProperties: additionalProps.items.additionalProperties,
-          })
-        : arrayType;
-
-      return `dictionary[string, array[${nestedType}]]`;
+    if (type === 'object' && values.additionalProperties) {
+      return this.handleAdditionalProperties(values);
     }
-
-    if (
-      additionalProps.type === 'object' &&
-      additionalProps.additionalProperties
-    ) {
-      const nestedDictionaryType = this.handleAdditionalProperties({
-        additionalProperties: additionalProps.additionalProperties,
-      });
-      return `dictionary[string, ${nestedDictionaryType}]`;
-    }
-
-    if (additionalProps.type === 'object' && additionalProps.properties) {
-      return 'dictionary[string, object]';
-    }
-
-    return `dictionary[string, ${this.formatPropertyType(additionalProps)}]`;
+    return this.formatPropertyType(values);
   }
 
   private checkNestedProperties(nestedProps: SchemaObject): boolean {
@@ -1479,25 +1483,15 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
     };
 
     const isObjectWithNumber = (typeStr: string): boolean => {
-      const match = typeStr.match(/^(object|allOf|anyOf|oneOf)\s*\{\d+\}$/);
+      const match = typeStr.match(
+        /^(object|allOf|anyOf|oneOf)( or null)?\s*\{\d+\}$/,
+      );
       return match !== null;
     };
 
     const validateDictionaryType = (typeStr: string): boolean => {
-      const match = typeStr.match(/^dictionary\[(.+), (.+)\]$/);
-      if (match) {
-        const keyType = match[1].trim();
-        const valueType = match[2].trim();
-        return (
-          keyType === 'string' &&
-          (specialTypes.includes(cleanType(valueType)) ||
-            stringFormats.includes(cleanType(valueType)) ||
-            numberFormats.includes(cleanType(valueType)) ||
-            intFormats.includes(cleanType(valueType)) ||
-            validateGenericType(valueType))
-        );
-      }
-      return false;
+      const match = cleanType(typeStr).match(/^dictionary\[string, (.+)\]$/);
+      return !!match && this.isSpecialType(match[1]);
     };
 
     const validateGenericType = (typeStr: string): boolean => {
@@ -1543,7 +1537,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
           stringFormats.includes(cleanType(innerType)) ||
           numberFormats.includes(cleanType(innerType)) ||
           intFormats.includes(cleanType(innerType)) ||
-          validateGenericType(innerType)
+          this.isSpecialType(innerType)
         );
       }
 

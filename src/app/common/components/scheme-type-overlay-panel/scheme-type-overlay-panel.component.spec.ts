@@ -284,6 +284,34 @@ describe('SchemeTypeOverlayPanelComponent opening another row', () => {
     expect(component.isNullableObject).toBeFalse();
   });
 
+  it('opens a nullable enum, dictionary and combined schema as what it is', async () => {
+    const kinds = {
+      enum: { type: ['string', 'null'], enum: ['a'] },
+      dictionary: { type: ['object', 'null'], additionalProperties: {} },
+      oneOf: { type: ['object', 'null'], oneOf: [{}] },
+      array: { type: ['array', 'null'], items: {} },
+      object: {
+        type: ['object', 'null'],
+        properties: {},
+        additionalProperties: {},
+      },
+    };
+    for (const [name, schema] of Object.entries(kinds)) {
+      await openRow(schema, 'object or null {1}');
+      expect(component.selectedType).toEqual({ name });
+    }
+  });
+
+  it('takes the second of two models chosen in a row', async () => {
+    const schema: SchemaObject = { type: 'string' };
+    await openRow(schema);
+
+    component.onSchemeSelect({ name: 'Cat', details: {} });
+    component.onSchemeSelect({ name: 'Dog', details: {} });
+
+    expect(schema.$ref).toBe('#/components/schemas/Dog');
+  });
+
   const documents = [
     [{ swagger: '2.0' }, 'x-nullable'],
     [{ openapi: '3.0.3' }, 'nullable'],
