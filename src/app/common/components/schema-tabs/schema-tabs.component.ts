@@ -494,7 +494,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
               )
             : schema?.enum
               ? this.formatTypeWithCount('enum', schema.enum.length)
-              : schema?.type || 'unknown';
+              : this.typeName(schema);
 
     if (!rootNode) {
       this.modifyExtensions(schema);
@@ -1412,6 +1412,17 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
     }
 
     return false;
+  }
+
+  private typeName(schema: SchemaObject): string {
+    if (!Array.isArray(schema?.type)) {
+      return schema?.type || 'unknown';
+    }
+    // The tree walk matches exactly 'array' and 'object', so these two drop "or null".
+    const [first, ...rest] = schema.type.filter((t: string) => t !== 'null');
+    return !rest.length && (first === 'array' || first === 'object')
+      ? first
+      : this.formatPropertyType(schema);
   }
 
   formatPropertyType(property: SchemaObject): string {
