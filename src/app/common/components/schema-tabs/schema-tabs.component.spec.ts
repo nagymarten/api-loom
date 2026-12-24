@@ -79,6 +79,20 @@ describe('SchemaTabsComponent property edits', () => {
     expect(items.required).toEqual(['id']);
   });
 
+  it('finds and updates a property of a nullable array item', () => {
+    schema.properties!['tags'].type = ['array', 'null'];
+    const key = schema.properties!['tags'].items!.properties!['key'];
+
+    expect(component.findFieldInSchema({ uniqueId: 'key' }, schema)).toBe(key);
+    expect(
+      component.updateFieldInSchemaById(
+        { type: 'integer', ...id('key') },
+        schema,
+      ),
+    ).toBeTrue();
+    expect(key.type).toBe('integer');
+  });
+
   it('keeps both properties when the new name is taken', () => {
     component.updateSchemaField('tags', row('name'));
 
@@ -124,11 +138,13 @@ describe('SchemaTabsComponent property edits', () => {
     it('leaves additionalProperties as it is', () => {
       const open = { additionalProperties: true as unknown as SchemaObject };
 
-      expect(add({ type: 'object', properties: { a: text }, ...open })).toEqual({
-        type: 'object',
-        properties: { a: text, '': text },
-        ...open,
-      });
+      expect(add({ type: 'object', properties: { a: text }, ...open })).toEqual(
+        {
+          type: 'object',
+          properties: { a: text, '': text },
+          ...open,
+        },
+      );
       expect(add({ type: 'object', additionalProperties: text })).toEqual({
         type: 'object',
         properties: { '': text },

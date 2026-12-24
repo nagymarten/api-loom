@@ -349,7 +349,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
       }
     }
 
-    if (schema.type === 'array' && schema.items) {
+    if (schema.items) {
       const updated = this.updateFieldInSchemaById(
         event,
         schema.items,
@@ -430,7 +430,6 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
     const swaggerSpec = this.apiDataService.getSelectedSwaggerSpecValue();
     const schemas = modelsOf(swaggerSpec);
     if (schemas) {
-
       this.apiSchemas = Object.keys(schemas).map((schemaName) => ({
         name: schemaName,
         details: schemas[schemaName],
@@ -1691,8 +1690,11 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
       ...(schema.allOf ?? []),
       ...(schema.anyOf ?? []),
       ...(schema.oneOf ?? []),
-      ...[schema.items, schema.additionalItems, schema.additionalProperties]
-        .flat(),
+      ...[
+        schema.items,
+        schema.additionalItems,
+        schema.additionalProperties,
+      ].flat(),
     ];
     for (const child of children) {
       const found = this.findProperty(child as SchemaObject, uniqueId);
@@ -1837,8 +1839,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
       this.setRequired(found.owner, found.key, false);
     }
     const deleted =
-      !!found ||
-      deleteFieldByUniqueId(this.selectedSchema, rowData.uniqueId);
+      !!found || deleteFieldByUniqueId(this.selectedSchema, rowData.uniqueId);
 
     if (deleted) {
       this.deleteRowEvent.emit();
@@ -2048,7 +2049,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
       }
     }
 
-    if (schema.type === 'array' && schema.items) {
+    if (schema.items) {
       if (this.isRowDataMatching(rowData, schema.items)) {
         return schema.items;
       }
