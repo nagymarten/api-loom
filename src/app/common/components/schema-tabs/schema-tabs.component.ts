@@ -659,9 +659,10 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
                   });
                 } else if (
                   resolvedChild.data &&
-                  resolvedChild.data.type === 'array'
+                  resolvedChild.data.type === 'array' &&
+                  items.items
                 ) {
-                  processItemsRecursively(items.items!, parentNode);
+                  processItemsRecursively(items.items, parentNode);
                 } else if (
                   items.additionalProperties &&
                   items.additionalProperties.properties
@@ -1188,9 +1189,10 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
                   });
                 } else if (
                   resolvedChild.data &&
-                  resolvedChild.data.type === 'array'
+                  resolvedChild.data.type === 'array' &&
+                  items.items
                 ) {
-                  processItemsRecursively(items.items!, parentNode);
+                  processItemsRecursively(items.items, parentNode);
                 } else if (
                   items.additionalProperties &&
                   items.additionalProperties.properties
