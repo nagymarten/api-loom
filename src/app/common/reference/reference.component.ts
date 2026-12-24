@@ -302,14 +302,13 @@ export class ReferenceComponent implements OnInit, OnDestroy {
   }
 
   addScopeToFlow(key: string, flow: string): void {
-    const scopes = this.securitySchemes[key]?.flows?.[flow]?.scopes;
-    if (scopes) {
-      scopes[`scope_${Object.keys(scopes).length + 1}`] = '';
-    } else {
-      this.securitySchemes[key].flows![flow].scopes = {
-        scope_1: '',
-      };
-    }
+    const scopes = (this.securitySchemes[key].flows![flow].scopes ??= {});
+    let index = Object.keys(scopes).length + 1;
+    while (`scope_${index}` in scopes) index++;
+
+    const name = `scope_${index}`;
+    scopes[name] = '';
+    ((this.editableScopes[key] ??= {})[flow] ??= {})[name] = name;
   }
 
   isEmptySecurity(entry: SecurityRequirement): boolean {
