@@ -24,6 +24,15 @@ describe('SubSchemeTypeComponent', () => {
     return fixture;
   };
   const stored = (schema: object) => JSON.parse(JSON.stringify(schema));
+  const leaveEveryField = async (
+    fixture: Awaited<ReturnType<typeof create>>,
+  ) => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    (fixture.nativeElement as HTMLElement)
+      .querySelectorAll('input')
+      .forEach((input) => input.dispatchEvent(new Event('blur')));
+  };
   const select = async (container: object, name: string) => {
     const component = (await create(container)).componentInstance;
     component.selectedType = { name };
@@ -120,5 +129,93 @@ describe('SubSchemeTypeComponent', () => {
       type: 'array',
       items: { type: 'array', items: { type: 'integer' } },
     });
+  });
+
+  it('keeps the limits of nullable items when the fields are left', async () => {
+    for (const items of [
+      { type: ['number', 'null'], minimum: 1, maximum: 5, multipleOf: 2 },
+      { type: ['array', 'null'], minItems: 2, maxItems: 4, items: {} },
+      { type: ['integer', 'null'], minimum: 1 },
+      { type: ['string', 'null'], minLength: 1 },
+    ]) {
+      TestBed.resetTestingModule();
+      const array = { type: 'array', items };
+      const before = stored(array);
+
+      await leaveEveryField(await create(array));
+
+      expect(stored(array)).toEqual(before);
+    }
+  });
+
+  it('shows a nullable boolean as it is', async () => {
+    const component = (
+      await create({
+        type: 'array',
+        items: { type: ['boolean', 'null'], default: true },
+      })
+    ).componentInstance;
+
+    expect(component.defaultBoolean).toEqual({ name: 'true' });
+    expect(component.isNullableBoolean).toBeTrue();
+  });
+
+  it('forgets the multi-select of the schema shown before', async () => {
+    const first = { type: 'array', items: { type: 'integer' } };
+    const fixture = await create(first);
+    const component = fixture.componentInstance;
+    component.onMultislectChange(true);
+    component.onSelectedMultipleTypesChange([
+      { name: 'integer' },
+      { name: 'string' },
+    ]);
+    component.exclusiveMinMultiselect = true;
+    component.onFieldChange('minimumMultiselect', '10');
+    component.minimumMultiselect = 10;
+
+    const second: SchemaObject = {
+      type: 'array',
+      items: { type: 'integer', minimum: 50, maximum: 60 },
+    };
+    fixture.componentRef.setInput('selectedCol', second);
+    fixture.componentRef.setInput('selectedArrayItems', second.items);
+    await leaveEveryField(fixture);
+
+    expect(component.isMultiselect).toBeFalse();
+    expect(component.selectedMultipleTypes).toEqual([]);
+    expect(component.temporaryMultiSelectMenu).toEqual([]);
+    expect(stored(second)).toEqual({
+      type: 'array',
+      items: { type: 'integer', minimum: 50, maximum: 60 },
+    });
+  });
+
+  it('fills the multi-select from items with several types', async () => {
+    const array = {
+      type: 'array',
+      items: {
+        type: ['integer', 'string', 'null'],
+        minimum: 1,
+        maxLength: 3,
+        readOnly: true,
+      },
+    };
+    const before = stored(array);
+    const fixture = await create(array);
+    const component = fixture.componentInstance;
+
+    expect(component.isMultiselect).toBeTrue();
+    expect(component.selectedType).toBeUndefined();
+    expect(component.selectedMultipleTypes).toEqual([
+      { name: 'integer' },
+      { name: 'string' },
+    ]);
+    expect(component.minimumMultiselect).toBe(1);
+    expect(component.stringMultiselectMaxLength).toBe(3);
+    expect(component.selectedMultiselectBehavior).toEqual({ name: 'ReadOnly' });
+    expect(component.isNullableMultiselect).toBeTrue();
+
+    await leaveEveryField(fixture);
+    expect(stored(array)).toEqual(before);
   });
 });

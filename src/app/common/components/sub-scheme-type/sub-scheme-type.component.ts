@@ -301,8 +301,7 @@ export class SubSchemeTypeComponent implements OnChanges {
     const schema = this.selectedCol[this.nestedKey];
     this.selectedArrayItems = schema as SchemaObject;
     this.resetFields();
-    this.selectedType = undefined;
-    this.selectedRefSchema = '';
+    this.resetSelection();
     this.filteredSchemas = [...this.apiSchemas];
 
     if (schema && typeof schema === 'object') {
@@ -318,6 +317,14 @@ export class SubSchemeTypeComponent implements OnChanges {
         ? ((schema.example as string) ?? '')
         : null;
       this.deprecatedEnum = schema.deprecated || false;
+
+      const types = [schema.type ?? []].flat().filter((t) => t !== 'null');
+      const type = types.length === 1 ? types[0] : undefined;
+      const nullable = [schema.type].flat().includes('null');
+      if (types.length > 1 && !schema.$ref && !schema.enum) {
+        this.loadMultipleTypes(schema, types);
+        this.isNullableMultiselect = nullable;
+      }
 
       if (
         this.selectedArrayItems.type === 'object' ||
@@ -439,7 +446,7 @@ export class SubSchemeTypeComponent implements OnChanges {
         this.isNullableInteger = true;
       }
 
-      if (this.selectedArrayItems.type === 'number') {
+      if (type === 'number') {
         const number = this.selectedArrayItems;
         this.selectedNumberFormat = { name: number.format as string };
         this.selectedNumberBehavior = this.behaviorOf(number);
@@ -451,16 +458,18 @@ export class SubSchemeTypeComponent implements OnChanges {
         this.exclusiveMinNumber = isExclusive(number.exclusiveMinimum);
         this.exclusiveMaxNumber = isExclusive(number.exclusiveMaximum);
         this.deprecatedNumber = number.deprecated || false;
+        this.isNullableNumber = nullable;
       }
 
-      if (this.selectedArrayItems.type === 'boolean') {
+      if (type === 'boolean') {
         const boolean = this.selectedArrayItems;
         this.selectedBooleanBehavior = this.behaviorOf(boolean);
         this.defaultBoolean = { name: String(!!boolean.default) };
         this.deprecatedBoolean = boolean.deprecated || false;
+        this.isNullableBoolean = nullable;
       }
 
-      if (this.selectedArrayItems.type === 'array') {
+      if (type === 'array') {
         const arrayValue = this.selectedArrayItems;
 
         if (arrayValue.writeOnly) {
@@ -475,7 +484,7 @@ export class SubSchemeTypeComponent implements OnChanges {
         this.maxArrayItems = arrayValue.maxItems ?? null;
         this.uniqueArrayItems = arrayValue.uniqueItems || false;
         this.deprecatedArray = arrayValue.deprecated || false;
-        this.isNullableArray = false;
+        this.isNullableArray = nullable;
       }
 
       if (this.selectedArrayItems.additionalProperties) {
@@ -498,6 +507,46 @@ export class SubSchemeTypeComponent implements OnChanges {
     setTimeout(() => {
       this.scrollToSelected();
     }, 0);
+  }
+
+  private resetSelection() {
+    this.selectedType = undefined;
+    this.selectedRefSchema = '';
+    this.selectedCombineType = undefined;
+    this.searchQuery = '';
+    this.isMultiselect = false;
+    this.isMultiselectAndMoreThanOne = false;
+    this.selectedMultipleTypes = [];
+    this.temporaryMultiSelectMenu = [];
+    this.multipleFormats = [];
+    this.activeMultiselectTabIndex = undefined;
+  }
+
+  private loadMultipleTypes(schema: SchemaObject, types: string[]) {
+    this.selectedType = undefined;
+    this.isMultiselect = true;
+    this.selectedMultipleTypes = types.map((name) => ({ name }));
+    this.showMultipleTypes();
+
+    this.minimumMultiselect = limitOf(schema, 'minimum');
+    this.maximumMultiselect = limitOf(schema, 'maximum');
+    this.exclusiveMinMultiselect = isExclusive(schema.exclusiveMinimum);
+    this.exclusiveMaxMultiselect = isExclusive(schema.exclusiveMaximum);
+    this.multipleOfMultiselect = schema.multipleOf ?? null;
+    this.stringMultiselectPattern = schema.pattern || '';
+    this.stringMultiselectMinLength = schema.minLength ?? null;
+    this.stringMultiselectMaxLength = schema.maxLength ?? null;
+    this.minMultiselectArrayItems = schema.minItems ?? null;
+    this.maxMultiselectArrayItems = schema.maxItems ?? null;
+    this.uniqueMultiselectArrayItems = schema.uniqueItems || false;
+    this.minMultiselectProperties = schema.minProperties ?? null;
+    this.maxMultiselectProperties = schema.maxProperties ?? null;
+    this.allowMultiselectAdditionalProperties = allowsOtherProperties(schema);
+    this.exampleMultiselect = (schema.example as string) ?? '';
+    this.defaultMultiselect = (schema.default as string) ?? '';
+    this.selectedMultipleFormat = { name: (schema.format || null) as string };
+    this.selectedMultiselectBehavior = this.behaviorOf(schema);
+    this.deprecatedMultiselect = schema.deprecated || false;
   }
 
   private typeNameOf(schema: SchemaObject): string | undefined {
@@ -527,50 +576,8 @@ export class SubSchemeTypeComponent implements OnChanges {
     });
 
     if (this.selectedMultipleTypes.length >= 2) {
-      this.isMultiselectAndMoreThanOne = true;
       this.selectedType = undefined;
-
-      this.temporaryMultiSelectMenu = this.multiselectMenu.filter(
-        (menuItem) =>
-          menuItem.label !== 'Boolean' &&
-          this.selectedMultipleTypes.some(
-            (selectedType) =>
-              menuItem.label &&
-              (selectedType as Type).name === menuItem.label.toLowerCase(),
-          ),
-      );
-
-      if (
-        !this.temporaryMultiSelectMenu.some(
-          (menuItem) => menuItem.label === 'Common',
-        )
-      ) {
-        this.temporaryMultiSelectMenu.push({ label: 'Common' });
-      }
-
-      if (
-        this.selectedMultipleTypes.some(
-          (selectedType) => (selectedType as Type).name === 'integer',
-        )
-      ) {
-        this.multipleFormats.push(...this.intFormats);
-      }
-
-      if (
-        this.selectedMultipleTypes.some(
-          (selectedType) => (selectedType as Type).name === 'number',
-        )
-      ) {
-        this.multipleFormats.push(...this.numberFormats);
-      }
-
-      if (
-        this.selectedMultipleTypes.some(
-          (selectedType) => (selectedType as Type).name === 'string',
-        )
-      ) {
-        this.multipleFormats.push(...this.stringFormats);
-      }
+      this.showMultipleTypes();
     } else if (this.selectedMultipleTypes.length === 1) {
       this.isMultiselectAndMoreThanOne = false;
       this.selectedType = { name: this.selectedMultipleTypes[0].name };
@@ -580,6 +587,51 @@ export class SubSchemeTypeComponent implements OnChanges {
     }
 
     this.updateRowData(this.selectedMultipleTypes.map((type) => type.name));
+  }
+
+  private showMultipleTypes() {
+    this.isMultiselectAndMoreThanOne = true;
+    this.temporaryMultiSelectMenu = this.multiselectMenu.filter(
+      (menuItem) =>
+        menuItem.label !== 'Boolean' &&
+        this.selectedMultipleTypes.some(
+          (selectedType) =>
+            menuItem.label &&
+            (selectedType as Type).name === menuItem.label.toLowerCase(),
+        ),
+    );
+
+    if (
+      !this.temporaryMultiSelectMenu.some(
+        (menuItem) => menuItem.label === 'Common',
+      )
+    ) {
+      this.temporaryMultiSelectMenu.push({ label: 'Common' });
+    }
+
+    if (
+      this.selectedMultipleTypes.some(
+        (selectedType) => (selectedType as Type).name === 'integer',
+      )
+    ) {
+      this.multipleFormats.push(...this.intFormats);
+    }
+
+    if (
+      this.selectedMultipleTypes.some(
+        (selectedType) => (selectedType as Type).name === 'number',
+      )
+    ) {
+      this.multipleFormats.push(...this.numberFormats);
+    }
+
+    if (
+      this.selectedMultipleTypes.some(
+        (selectedType) => (selectedType as Type).name === 'string',
+      )
+    ) {
+      this.multipleFormats.push(...this.stringFormats);
+    }
   }
 
   getTabIndex(label: string): number {
@@ -938,5 +990,26 @@ export class SubSchemeTypeComponent implements OnChanges {
     this.minItems = null;
     this.maxItems = null;
     this.uniqueItems = false;
+
+    this.minimumMultiselect = null;
+    this.maximumMultiselect = null;
+    this.exclusiveMinMultiselect = false;
+    this.exclusiveMaxMultiselect = false;
+    this.multipleOfMultiselect = null;
+    this.stringMultiselectPattern = '';
+    this.stringMultiselectMinLength = null;
+    this.stringMultiselectMaxLength = null;
+    this.minMultiselectArrayItems = null;
+    this.maxMultiselectArrayItems = null;
+    this.uniqueMultiselectArrayItems = false;
+    this.minMultiselectProperties = null;
+    this.maxMultiselectProperties = null;
+    this.allowMultiselectAdditionalProperties = true;
+    this.exampleMultiselect = '';
+    this.defaultMultiselect = '';
+    this.selectedMultipleFormat = undefined;
+    this.selectedMultiselectBehavior = undefined;
+    this.deprecatedMultiselect = false;
+    this.isNullableMultiselect = false;
   }
 }
