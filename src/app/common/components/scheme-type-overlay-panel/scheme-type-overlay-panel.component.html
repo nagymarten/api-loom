@@ -926,6 +926,7 @@
                         type="text"
                         pInputText
                         [(ngModel)]="enumValues[i]"
+                        (ngModelChange)="onEnumValuesChange()"
                         [placeholder]="
                           'SCHEME_OVERLAY.ENTER_ENUM_VALUE' | translate
                         "

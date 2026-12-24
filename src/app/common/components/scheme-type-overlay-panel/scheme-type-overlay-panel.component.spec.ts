@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SchemaObject } from '../../../models/swagger.types';
 import { ApiDataService } from '../../../services/api-data.service';
 import { SchemeTypeOverlayPanelComponent } from './scheme-type-overlay-panel.component';
@@ -77,5 +77,109 @@ describe('SchemeTypeOverlayPanelComponent changing the type', () => {
       description: 'd',
       readOnly: true,
     });
+  });
+
+  const chooseEnum = (schema: SchemaObject) => {
+    const component = open(schema);
+    component.selectedType = { name: 'enum' };
+    component.onTypeSelect();
+    return component;
+  };
+  const type = (component: SchemeTypeOverlayPanelComponent, value: string) => {
+    component.addEnumValue();
+    component.enumValues[component.enumValues.length - 1] = value;
+    component.onEnumValuesChange();
+  };
+
+  it('leaves the schema alone until enum has a value', () => {
+    const schema: SchemaObject = { type: 'string', pattern: '^a' };
+    chooseEnum(schema).addEnumValue();
+
+    expect(stored(schema)).toEqual({ type: 'string', pattern: '^a' });
+  });
+
+  it('replaces the old type and its keywords with the typed values', () => {
+    const schema: SchemaObject = {
+      type: 'string',
+      pattern: '^a',
+      default: 'ab',
+      description: 'd',
+      readOnly: true,
+    };
+    const component = chooseEnum(schema);
+    type(component, 'x');
+    type(component, 'y');
+
+    expect(stored(schema)).toEqual({
+      enum: ['x', 'y'],
+      description: 'd',
+      readOnly: true,
+    });
+  });
+
+  it('removes enum with its last value, and keeps a type that enum never replaced', () => {
+    const enumOnly: SchemaObject = { enum: ['a'] };
+    const component = open(enumOnly);
+    component.enumValues = ['a'];
+    component.removeEnumValue(0);
+    expect(stored(enumOnly)).toEqual({});
+
+    const text: SchemaObject = { type: 'string' };
+    const chosen = chooseEnum(text);
+    chosen.addEnumValue();
+    chosen.removeEnumValue(0);
+    expect(stored(text)).toEqual({ type: 'string' });
+  });
+
+  it('keeps the type of an enum whose value is emptied and typed again', () => {
+    const schema = { type: 'integer', enum: [1] } as unknown as SchemaObject;
+    const component = open(schema);
+    component.enumValues = [''];
+    component.onEnumValuesChange();
+    component.enumValues = ['2'];
+    component.onEnumValuesChange();
+
+    expect(stored(schema)).toEqual({ type: 'integer', enum: ['2'] });
+  });
+
+  it('saves what is typed in the value field, without the values of the row opened before', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [SchemeTypeOverlayPanelComponent, TranslateModule.forRoot()],
+    });
+    const fixture = TestBed.createComponent(SchemeTypeOverlayPanelComponent);
+    const component = fixture.componentInstance;
+    const second: SchemaObject = { type: 'string' };
+    component.apiSchemas = [];
+    component.rowData = { type: 'string' } as typeof component.rowData;
+    const button = document.body.appendChild(document.createElement('button'));
+    fixture.detectChanges();
+    const openRow = async (schema: SchemaObject) => {
+      component.selectedCol = schema;
+      button.onclick = (event) =>
+        component.toggleOverlay(event, component.rowData, schema);
+      button.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+
+    await openRow({ enum: ['other'] });
+    component.op.hide();
+    await openRow(second);
+    component.selectedType = { name: 'enum' };
+    component.onTypeSelect();
+    component.addEnumValue();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const inputs = document.querySelectorAll<HTMLInputElement>(
+      'input[placeholder="SCHEME_OVERLAY.ENTER_ENUM_VALUE"]',
+    );
+    expect(inputs.length).toBe(1);
+    inputs[0].value = 'x';
+    inputs[0].dispatchEvent(new Event('input'));
+
+    expect(stored(second)).toEqual({ enum: ['x'] });
+    fixture.destroy();
+    button.remove();
   });
 });

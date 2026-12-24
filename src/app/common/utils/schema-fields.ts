@@ -75,6 +75,24 @@ export function clearTypeKeywords(schema: SchemaObject): void {
   }
 }
 
+/** Writes the non-empty values as `enum`. With `replaceType`, returns true once one removed the former type. */
+export function setEnumValues(
+  schema: SchemaObject,
+  values: readonly string[],
+  replaceType: boolean,
+): boolean {
+  const next = values.filter((value) => value !== '');
+  const replaced = replaceType && next.length > 0;
+  if (replaced) {
+    delete schema.type;
+    clearTypeKeywords(schema);
+    delete schema.$ref;
+  }
+  if (next.length) schema.enum = next;
+  else delete schema.enum;
+  return replaced;
+}
+
 /** The limit, also when OpenAPI 3.1 holds it in the exclusive keyword. */
 export function limitOf(schema: SchemaObject, limit: Limit): number | null {
   const exclusive = schema[EXCLUSIVE[limit]];
