@@ -312,6 +312,7 @@
       "OPERATION_ID": "Művelet azonosító megadása..."
     },
     "MESSAGES": {
+      "IS_REFERENCE": "Ez egy hivatkozás erre: {{ref}}. Itt csak olvasható.",
       "PARAMETERS_CONTENT": "A paraméterek tartalma ide kerül...",
       "NO_BODY_CONTENT": "Nincs törzs tartalom",
       "NO_HEADERS_DEFINED": "Nincsenek meghatározott fejlécek",
