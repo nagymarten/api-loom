@@ -281,6 +281,46 @@ describe('SchemaTabsComponent rows', () => {
     });
   });
 
+  Object.entries(nullableIn).forEach(([version, nullable]) => {
+    ['oneOf', 'anyOf', 'allOf'].forEach((keyword) => {
+      it(`lists the properties of a nullable object in ${keyword} in ${version}`, () => {
+        const inner = { type: 'string' } as SchemaObject;
+        const member = nullable({ type: 'object', properties: { inner } });
+        const [row] = rowsOf({ [keyword]: [member] } as SchemaObject, version);
+
+        expect(row.data.name).toBe('object or null {1}');
+        expect(names(row.children!)).toEqual(['inner']);
+
+        component.updateSchemaField('renamed', row.children![0].data);
+        expect(Object.keys(member.properties!)).toEqual(['renamed']);
+      });
+    });
+
+    it(`lists the members of a nullable combined schema in oneOf in ${version}`, () => {
+      const text = { type: 'string' };
+      const member = nullable({ type: 'object', allOf: [text, text] });
+      const [row] = rowsOf({ oneOf: [member] }, version);
+
+      expect(row.data.name).toBe('allOf or null {2}');
+      expect(row.children!.length).toBe(2);
+    });
+  });
+
+  it('names every type of a member that has properties', () => {
+    const [row] = rowsOf(
+      {
+        oneOf: [
+          { type: ['object', 'string'], properties: { inner: {} } },
+          { type: ['string', 'null'] },
+        ],
+      },
+      '3.1.0',
+    );
+
+    expect(row.data.name).toBe('object or string {1}');
+    expect(names(row.children!)).toEqual(['inner']);
+  });
+
   it('counts no types in the top row', () => {
     rowsOf({ type: ['string', 'integer'] });
     expect(component.jsonTree[0].data.name).toBe('string or integer');
