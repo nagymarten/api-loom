@@ -63,6 +63,68 @@ describe('SchemeTypeOverlayPanelComponent changing the type', () => {
     });
   });
 
+  const tick = (schema: SchemaObject, ...names: string[]) => {
+    const component = open(schema);
+    component.isMultiselect = true;
+    component.onMultislectChange();
+    component.onSelectedMultipleTypesChange(names.map((name) => ({ name })));
+    return component;
+  };
+
+  it('removes nothing when a second type is added', () => {
+    for (const schema of [
+      { type: 'object', properties: { a: {} }, required: ['a'] },
+      { type: 'array', items: { type: 'string' }, minItems: 0 },
+      { type: 'integer', minimum: 0, maximum: 5, default: 1 },
+    ] as SchemaObject[]) {
+      const before = stored(schema);
+      const type = schema.type as string;
+
+      tick(schema, type, 'string');
+
+      expect(stored(schema)).toEqual({ ...before, type: [type, 'string'] });
+    }
+  });
+
+  it('keeps null when a second type is added', () => {
+    const schema: SchemaObject = { type: ['string', 'null'], minLength: 1 };
+
+    const component = tick(schema, 'string', 'integer');
+
+    expect(stored(schema)).toEqual({
+      type: ['string', 'integer', 'null'],
+      minLength: 1,
+    });
+    expect(component.isNullableMultiselect).toBeTrue();
+  });
+
+  it('removes what belongs to an unticked type, and shows the rest', () => {
+    const schema: SchemaObject = {
+      type: ['object', 'string'],
+      properties: { a: {} },
+      required: ['a'],
+      minLength: 1,
+    };
+
+    const component = tick(schema, 'string');
+
+    expect(stored(schema)).toEqual({ type: 'string', minLength: 1 });
+    expect(component.stringMinLength).toBe(1);
+  });
+
+  it('starts the multi-select with the types of the schema', () => {
+    const dictionary: SchemaObject = {
+      type: 'object',
+      additionalProperties: { type: 'string' },
+    };
+    const component = open(dictionary);
+    component.selectedType = { name: 'dictionary' };
+
+    component.onMultislectChange();
+
+    expect(component.selectedMultipleTypes).toEqual([{ name: 'object' }]);
+  });
+
   it('leaves only what applies next to a reference', () => {
     const schema: SchemaObject = {
       type: 'string',

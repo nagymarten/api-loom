@@ -1,5 +1,7 @@
 import { ExtendedSwaggerSpec, SchemaObject } from '../../models/swagger.types';
 import {
+  clearTypeKeywords,
+  setTypeList,
   allowsTypeList,
   isNullable,
   keepOneType,
@@ -248,5 +250,113 @@ describe('allowsTypeList', () => {
     expect(allows({ openapi: '3.0.3' })).toBeFalse();
     expect(allows({ openapi: '3.1.0' })).toBeTrue();
     expect(allows({ swagger: '2.0' })).toBeTrue();
+  });
+});
+
+describe('setTypeList', () => {
+  const own: Record<string, SchemaObject> = {
+    object: {
+      properties: { a: {} },
+      required: ['a'],
+      additionalProperties: {},
+      minProperties: 0,
+      maxProperties: 9,
+    },
+    array: { items: {}, minItems: 0, maxItems: 9, uniqueItems: true },
+    integer: {
+      minimum: 0,
+      maximum: 9,
+      exclusiveMinimum: 0,
+      exclusiveMaximum: 9,
+      multipleOf: 3,
+    },
+    string: { pattern: '^a', minLength: 0, maxLength: 9 },
+  };
+  const change = (schema: SchemaObject, names: string[]) => {
+    const copy = structuredClone(schema);
+    setTypeList(copy, names);
+    return copy;
+  };
+
+  for (const [type, keywords] of Object.entries(own)) {
+    const common: SchemaObject = {
+      format: 'f',
+      enum: ['a'],
+      example: 'a',
+      default: 'a',
+      readOnly: true,
+      deprecated: true,
+      description: 'd',
+    };
+    const other = type === 'string' ? 'integer' : 'string';
+
+    it(`removes nothing when a type is added to ${type}`, () => {
+      const schema = { ...common, ...keywords };
+
+      expect(change({ type, ...schema }, [type, 'boolean'])).toEqual({
+        type: [type, 'boolean'],
+        ...schema,
+      });
+    });
+
+    it(`removes only what belongs to ${type} when it is unticked`, () => {
+      const schema = { type: [type, other], ...common, ...keywords };
+
+      expect(change({ ...schema, ...own[other] }, [other])).toEqual({
+        type: other,
+        readOnly: true,
+        deprecated: true,
+        description: 'd',
+        ...own[other],
+      });
+    });
+  }
+
+  it('keeps the limits of a number while integer is still listed', () => {
+    const schema = { type: ['number', 'integer'], minimum: 1 };
+
+    expect(change(schema, ['integer'])).toEqual({
+      type: 'integer',
+      minimum: 1,
+    });
+  });
+
+  it('keeps null in every form', () => {
+    expect(change({ type: ['string', 'null'] }, ['string', 'integer'])).toEqual(
+      { type: ['string', 'integer', 'null'] },
+    );
+    const extension = { 'x-nullable': true } as unknown as SchemaObject;
+    expect(
+      change({ type: ['string', 'integer'], ...extension }, ['integer']),
+    ).toEqual({ type: 'integer', ...extension });
+  });
+
+  it('removes nothing from a schema that has no type yet', () => {
+    for (const schema of [{ enum: ['a'] }, { properties: { a: {} } }]) {
+      expect(change(schema, ['string'])).toEqual({ type: 'string', ...schema });
+    }
+  });
+
+  it('replaces a combined schema', () => {
+    expect(change({ allOf: [{}] }, ['string'])).toEqual({ type: 'string' });
+  });
+
+  it('replaces a reference, and leaves no type behind when all are unticked', () => {
+    expect(change({ $ref: '#/a' }, ['string'])).toEqual({ type: 'string' });
+    expect(change({ type: ['string', 'null'] }, [])).toEqual({});
+  });
+});
+
+describe('clearTypeKeywords', () => {
+  it('clears the keywords of the type itself for a new single type', () => {
+    const schema = {
+      type: 'object',
+      additionalProperties: {},
+      nullable: true,
+      pattern: '^a',
+    };
+    clearTypeKeywords(schema);
+
+    expect(schema as SchemaObject).toEqual({ type: 'object' });
   });
 });

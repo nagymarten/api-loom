@@ -39,6 +39,8 @@ import {
   nullKeywordOf,
   setEnumValues,
   setSchemaField,
+  setTypeList,
+  typesOf,
 } from '../../utils/schema-fields';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -488,17 +490,17 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
       this.selectedType = undefined;
     }
 
-    this.updateRowData(this.selectedMultipleTypes.map((type) => type.name));
+    const names = this.selectedMultipleTypes.map((type) => type.name);
+    setTypeList(this.selectedCol, names);
+    this.rowData.showAddButton = names.includes('object');
+    this.resetFields();
+    this.loadFields(this.selectedCol);
   }
 
   onMultislectChange() {
-    this.selectedMultipleTypes = [];
-
-    if (this.isMultiselect && this.selectedMultipleTypes.length === 1) {
-      this.selectedType = this.selectedMultipleTypes[0];
-    } else if (this.selectedType) {
-      this.selectedMultipleTypes.push(this.selectedType);
-    }
+    this.selectedMultipleTypes = typesOf(this.selectedCol).map((name) => ({
+      name,
+    }));
   }
 
   toggleOverlay(event: Event, rowData: SchemaRow, selectedCol: SchemaObject) {
@@ -1180,7 +1182,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.loadFields(this.selectedCol);
   }
 
-  updateRowData(selectedType: string | string[]) {
+  updateRowData(selectedType: string) {
     this.selectedCol.type = selectedType;
     this.resetFieldsForNewType(this.selectedCol, this.rowData);
     this.loadMultiselectFields(this.selectedCol);

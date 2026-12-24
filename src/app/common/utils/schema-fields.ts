@@ -59,6 +59,29 @@ const TYPE_KEYWORDS = [
   'oneOf',
 ] as const;
 
+const NUMBER_KEYWORDS = [
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+] as const;
+
+const KEYWORDS_OF: Record<string, readonly (keyof SchemaObject)[]> = {
+  object: [
+    'properties',
+    'required',
+    'additionalProperties',
+    'minProperties',
+    'maxProperties',
+  ],
+  array: ['items', 'minItems', 'maxItems', 'uniqueItems'],
+  number: NUMBER_KEYWORDS,
+  integer: NUMBER_KEYWORDS,
+  string: STRING_KEYWORDS,
+  null: ['nullable', 'x-nullable'],
+};
+
 const COMBINE_KEYWORDS = ['allOf', 'anyOf', 'oneOf'] as const;
 
 export type CombineKeyword = (typeof COMBINE_KEYWORDS)[number];
@@ -80,12 +103,40 @@ export function clearKeys(
   keys.forEach((key) => delete schema[key]);
 }
 
-/** Removes the keywords of a former type. A schema that still allows strings keeps the string limits. */
-export function clearTypeKeywords(schema: SchemaObject): void {
-  clearKeys(schema, TYPE_KEYWORDS);
-  if (![schema.type].flat().includes('string')) {
-    clearKeys(schema, STRING_KEYWORDS);
-  }
+/** The types without `null`. */
+export function typesOf(schema: SchemaObject | undefined): string[] {
+  return [schema?.type ?? []].flat().filter((type) => type !== 'null');
+}
+
+/** Removes the keywords of a former type, except those of the types in `kept`. */
+export function clearTypeKeywords(
+  schema: SchemaObject,
+  kept: readonly string[] = typesOf(schema).filter((type) => type === 'string'),
+): void {
+  const keep = new Set(kept.flatMap((type) => KEYWORDS_OF[type] ?? []));
+  clearKeys(
+    schema,
+    [...TYPE_KEYWORDS, ...STRING_KEYWORDS].filter((key) => !keep.has(key)),
+  );
+}
+
+/** Writes the types of a multi-select. `null` stays, and so do the keywords of every type that is still listed. */
+export function setTypeList(
+  schema: SchemaObject,
+  names: readonly string[],
+): void {
+  const former = typesOf(schema);
+  const replaces =
+    !former.length &&
+    (!!schema.$ref || COMBINE_KEYWORDS.some((key) => schema[key]));
+  const onlyAdds = !replaces && former.every((type) => names.includes(type));
+  const types = [...names];
+  if (types.length && [schema.type].flat().includes('null')) types.push('null');
+
+  delete schema.$ref;
+  if (types.length) schema.type = types.length === 1 ? types[0] : types;
+  else delete schema.type;
+  if (!onlyAdds) clearTypeKeywords(schema, [...names, 'null']);
 }
 
 /** Moves the members to `keyword`. A plain type or reference becomes the first member. False when nothing changed. */
