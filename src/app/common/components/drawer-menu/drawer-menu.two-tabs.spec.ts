@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import Keycloak from 'keycloak-js';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { of } from 'rxjs';
 import { ApiDataService } from '../../../services/api-data.service';
 import { DrawerMenuComponent } from './drawer-menu.component';
 
@@ -26,6 +27,7 @@ describe('DrawerMenuComponent after a change in another tab', () => {
           useValue: {
             setDefaultLang: () => undefined,
             use: () => undefined,
+            stream: () => of({}),
             instant: (key: string) => key,
           },
         },
