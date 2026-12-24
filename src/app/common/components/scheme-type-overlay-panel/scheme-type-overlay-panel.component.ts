@@ -598,22 +598,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
         ? selectedCol.type[0]
         : selectedCol.type;
 
-    if (type === 'object' || selectedCol.properties) {
+    const types = [selectedCol.type].flat();
+    if (types.includes('object') || selectedCol.properties) {
       this.minProperties = selectedCol.minProperties ?? null;
       this.maxProperties = selectedCol.maxProperties ?? null;
       this.allowAdditionalProperties = allowsOtherProperties(selectedCol);
       this.deprecated = selectedCol.deprecated || false;
-      this.isNullableObject = false;
-    } else if (
-      Array.isArray(selectedCol.type) &&
-      selectedCol.type.includes('object') &&
-      selectedCol.type.includes('null')
-    ) {
-      this.minProperties = selectedCol.minProperties ?? null;
-      this.maxProperties = selectedCol.maxProperties ?? null;
-      this.allowAdditionalProperties = allowsOtherProperties(selectedCol);
-      this.deprecated = selectedCol.deprecated || false;
-      this.isNullableObject = true;
+      this.isNullableObject = types.includes('null');
     }
     if (type === 'string') {
       this.selectedStringFormat = {
