@@ -780,7 +780,7 @@ export class SubSchemeTypeComponent implements OnChanges {
     if (!this.selectedArrayItems) return;
 
     const spec = this.apiDataService.getSelectedSwaggerSpecValue();
-    const numericExclusive = !!spec?.openapi?.startsWith('3.1');
+    const numericExclusive = String(spec?.openapi).startsWith('3.1');
     if (
       setSchemaField(
         this.selectedArrayItems,

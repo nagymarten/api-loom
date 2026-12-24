@@ -1069,7 +1069,7 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     if (!this.selectedCol) return;
 
     const spec = this.apiDataService.getSelectedSwaggerSpecValue();
-    const numericExclusive = !!spec?.openapi?.startsWith('3.1');
+    const numericExclusive = String(spec?.openapi).startsWith('3.1');
     if (
       setSchemaField(
         this.selectedCol,

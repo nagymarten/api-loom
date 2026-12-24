@@ -112,7 +112,8 @@ export function limitOf(schema: SchemaObject, limit: Limit): number | null {
 /** Swagger 2.0 has no keyword for null, so its common extension is used. */
 export function nullKeywordOf(spec: ExtendedSwaggerSpec | null): NullKeyword {
   if (spec?.swagger) return 'x-nullable';
-  return spec?.openapi?.startsWith('3.0') ? 'nullable' : 'type';
+  // An unquoted 3.0 is parsed as the number 3.
+  return /^3(\.0|$)/.test(String(spec?.openapi)) ? 'nullable' : 'type';
 }
 
 export function isNullable(

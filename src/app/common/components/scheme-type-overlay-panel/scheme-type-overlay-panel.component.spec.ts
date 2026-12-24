@@ -327,6 +327,18 @@ describe('SchemeTypeOverlayPanelComponent opening another row', () => {
     });
   });
 
+  it('switches null in a document whose version is a number', async () => {
+    const spec = JSON.parse('{"openapi": 3.0, "paths": {}}');
+    const apiData = TestBed.inject(ApiDataService);
+    spyOn(apiData, 'getSelectedSwaggerSpecValue').and.returnValue(spec);
+    const schema: SchemaObject = { type: 'string' };
+    await openRow(schema);
+
+    component.onFieldChange('isNullableString', true);
+
+    expect(schema).toEqual({ type: 'string', nullable: true });
+  });
+
   it('loads the fields of a type written as a list of one', async () => {
     await openRow({ type: 'integer', minimum: 1 }, 'integer');
     await openRow({ type: ['integer'], minimum: 7 }, 'integer');

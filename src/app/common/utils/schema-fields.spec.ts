@@ -176,6 +176,15 @@ describe('setSchemaField', () => {
     });
   });
 
+  it('knows a version that is written as a number', () => {
+    const keywordOf = (json: string) => nullKeywordOf(JSON.parse(json));
+
+    expect(keywordOf('{"openapi": 3.0}')).toBe('nullable');
+    expect(keywordOf('{"openapi": 3.1}')).toBe('type');
+    expect(keywordOf('{"swagger": 2.0}')).toBe('x-nullable');
+    expect(keywordOf('{}')).toBe('type');
+  });
+
   it('reads nullable only where the version has it', () => {
     expect(isNullable({ type: 'string', nullable: true }, 'type')).toBeFalse();
     expect(
