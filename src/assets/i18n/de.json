@@ -58,6 +58,12 @@
   },
   "SIDEBAR": {
     "REFERENCES": {
+      "CONFIRM_DELETE": {
+        "MESSAGE": "Sind Sie sicher, dass Sie das Dokument '{{name}}' löschen möchten? Das kann nicht rückgängig gemacht werden.",
+        "HEADER": "Löschung bestätigen",
+        "ACCEPT": "Löschen",
+        "REJECT": "Abbrechen"
+      },
       "MODIFY_REFERENCE": "Referenz umbenennen",
       "ENTER_NEW_REFERENCE_NAME": "Geben Sie den neuen Referenznamen ein",
       "LABEL": "Referenzen",

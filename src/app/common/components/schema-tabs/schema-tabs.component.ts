@@ -561,6 +561,9 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
         'any',
       ];
 
+      const hasRows = ({ properties, allOf, oneOf, anyOf }: SchemaObject) =>
+        !!(properties ?? allOf ?? oneOf ?? anyOf);
+
       subSchemas.forEach((subSchema: SchemaObject) => {
         this.modifyExtensions(subSchema);
 
@@ -794,7 +797,7 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
           rootNode.children!.push(childNode);
         } else if (
           (subSchema?.type && validTypes.includes(subSchema.type as string)) ||
-          Array.isArray(subSchema?.type)
+          (Array.isArray(subSchema?.type) && !hasRows(subSchema))
         ) {
           let typeLabel: string | string[] = this.typeOf(subSchema)!;
 
@@ -849,6 +852,10 @@ export class SchemaTabsComponent implements OnInit, OnChanges {
           );
 
           resolvedSubSchemas.forEach((resolvedChild) => {
+            if (Array.isArray(subSchema?.type)) {
+              const name = this.getSchemaName(subSchema);
+              Object.assign(resolvedChild.data, { name, type: name });
+            }
             this.nameNull(resolvedChild, subSchema);
             if (resolvedChild.data) {
               resolvedChild.data.editDisabled = true;
