@@ -1188,13 +1188,13 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     const value = this.enumValues[index];
     this.enumExample = this.enumExample === value ? null : value;
 
-    this.onFieldChange('enumExample', this.enumExample || null);
+    this.onFieldChange('enumExample', this.enumExample);
   }
 
   onMarkAsDefault(index: number) {
     const value = this.enumValues[index];
     this.enumDefault = this.enumDefault === value ? null : value;
-    this.onFieldChange('enumDefault', this.enumDefault || null);
+    this.onFieldChange('enumDefault', this.enumDefault);
   }
 
   resetFieldsForNewType(selectedCol: SchemaObject, rowData: SchemaRow): void {
