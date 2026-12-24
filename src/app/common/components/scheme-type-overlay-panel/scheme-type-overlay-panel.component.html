@@ -114,6 +114,7 @@
                       <p-toggleSwitch
                         id="allow_additional_properties"
                         [(ngModel)]="allowAdditionalProperties"
+                        [disabled]="hasAdditionalSchema(selectedCol)"
                         (onChange)="
                           onFieldChange(
                             'allowAdditionalProperties',
@@ -1509,6 +1510,7 @@
                             <p-toggleSwitch
                               id="allow_additional_properties"
                               [(ngModel)]="allowMultiselectAdditionalProperties"
+                              [disabled]="hasAdditionalSchema(selectedCol)"
                               (onChange)="
                                 onFieldChange(
                                   'allowMultiselectAdditionalProperties',

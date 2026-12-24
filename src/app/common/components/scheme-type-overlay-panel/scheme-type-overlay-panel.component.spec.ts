@@ -304,6 +304,44 @@ describe('SchemeTypeOverlayPanelComponent opening another row', () => {
     }
   });
 
+  const additionalSwitch = async (schema: SchemaObject) => {
+    await openRow(schema, 'object {1}');
+    render();
+    await new Promise((resolve) => setTimeout(resolve));
+    render();
+    return document.querySelector<HTMLInputElement>(
+      '.p-popover #allow_additional_properties input',
+    )!;
+  };
+
+  ['object', ['object', 'null'], ['object', 'string']].forEach((type) => {
+    it(`keeps the additional schema of ${type} when its switch is clicked`, async () => {
+      const schema = {
+        type,
+        properties: { x: { type: 'string' } },
+        additionalProperties: { type: 'integer', minimum: 3 },
+      };
+      const before = structuredClone(schema);
+      const input = await additionalSwitch(schema);
+
+      input.click();
+      expect(schema).toEqual(before);
+      input.click();
+      expect(schema).toEqual(before);
+    });
+  });
+
+  it('switches additional properties on and off without a schema', async () => {
+    const open = { type: 'object', properties: {} };
+    const schema: unknown = { ...open, additionalProperties: false };
+    const input = await additionalSwitch(schema as SchemaObject);
+
+    input.click();
+    expect(schema).toEqual(open);
+    input.click();
+    expect(schema).toEqual({ ...open, additionalProperties: false });
+  });
+
   it('takes the second of two models chosen in a row', async () => {
     const schema: SchemaObject = { type: 'string' };
     await openRow(schema);

@@ -116,6 +116,7 @@
                       <p-toggleswitch
                         id="allow_additional_properties"
                         [(ngModel)]="allowAdditionalProperties"
+                        [disabled]="hasAdditionalSchema(selectedArrayItems)"
                         (onChange)="
                           onFieldChange(
                             'allowAdditionalProperties',
@@ -1501,6 +1502,7 @@
                             <p-toggleswitch
                               id="allow_additional_properties"
                               [(ngModel)]="allowMultiselectAdditionalProperties"
+                              [disabled]="hasAdditionalSchema(selectedArrayItems)"
                               (onChange)="
                                 onFieldChange(
                                   'allowMultiselectAdditionalProperties',

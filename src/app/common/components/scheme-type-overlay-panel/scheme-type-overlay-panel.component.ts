@@ -29,6 +29,7 @@ import {
   allowsTypeList,
   clearKeys,
   clearTypeKeywords,
+  hasAdditionalSchema,
   isExclusive,
   isNullable,
   keepOneType,
@@ -304,6 +305,8 @@ export class SchemeTypeOverlayPanelComponent implements OnInit {
     this.translate.setDefaultLang(savedLang);
     this.translate.use(savedLang);
   }
+
+  readonly hasAdditionalSchema = hasAdditionalSchema;
 
   get severalTypes(): boolean {
     return allowsTypeList(this.apiDataService.getSelectedSwaggerSpecValue());

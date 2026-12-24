@@ -43,6 +43,19 @@ describe('setSchemaField', () => {
     expect(edit({ minLength: 1 }, 'stringMinLength', '')).toEqual({});
   });
 
+  ['allowAdditionalProperties', 'allowMultiselectAdditionalProperties'].forEach(
+    (field) => {
+      it(`never replaces or removes a schema with ${field}`, () => {
+        for (const additionalProperties of [{ type: 'integer' }, {}]) {
+          const schema = { type: ['object', 'null'], additionalProperties };
+
+          expect(edit(schema, field, false)).toEqual(schema);
+          expect(edit(schema, field, true)).toEqual(schema);
+        }
+      });
+    },
+  );
+
   it('reports no change for an untouched field', () => {
     const schema: SchemaObject = { type: 'integer', minimum: 0, default: 0 };
 
